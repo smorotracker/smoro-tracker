@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { makeStore } from './store';
+import { shiftAlert } from '../engine/insights';
+import { DayResult } from '../engine/types';
+import { makeStore, Settings } from './store';
 
 // Rule 3: home before 3pm -> ask once "finishing early today?"
 
@@ -83,4 +85,17 @@ export async function setWeekReminder(on: boolean) {
   } catch {
     // Not allowed or not supported: the reminder is a nice-to-have.
   }
+}
+
+/** "On since 6:15am" and "Off at 2:14pm · 7h 29m today", once each a day. Real tracking only. */
+export async function sendShiftAlert(today: DayResult, settings: Settings) {
+  if (settings.demo || !settings.shiftAlerts) return;
+  const store = makeStore(false);
+  const meta = await store.getMeta(today.day);
+  const a = shiftAlert(today, { on: meta.onSent, off: meta.offSent });
+  if (!a) return;
+  // Mark first so two quick wake-ups can't send it twice.
+  await store.saveMeta(today.day, { ...meta, onSent: true, ...(a.kind === 'off' ? { offSent: true } : {}) });
+  if (Platform.OS === 'web') return;
+  await Notifications.scheduleNotificationAsync({ content: { title: a.title, body: a.body, data: { day: today.day } }, trigger: null }).catch(() => {});
 }

@@ -10,15 +10,18 @@ export type Settings = {
   demo: boolean;
   weekReminder: boolean; // Wednesday 5pm: check this pay week
   onboarded: boolean; // welcome screens done
+  shiftAlerts: boolean; // heads-up when clocked on and when the day is done
 };
 
 export type DayMeta = {
   earlyAsked?: boolean;
   earlyAnswer?: 'yes' | 'no';
   note?: string;
+  onSent?: boolean; // "On since" heads-up sent
+  offSent?: boolean; // "Off at" heads-up sent
 };
 
-export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false };
+export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false, shiftAlerts: true };
 
 async function getJSON<T>(key: string, fallback: T): Promise<T> {
   try {

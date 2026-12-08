@@ -30,7 +30,7 @@ export function SettingsScreen() {
     else if (r === 'copied') setDataMsg('Backup copied. Paste it into a note or email to yourself.');
     else if (r === 'failed') setDataMsg("Couldn't make the backup. Try again.");
   };
-  const sw = { trackColor: { true: colors.orange, false: colors.line } };
+  const sw = { trackColor: { true: colors.orange, false: colors.line }, thumbColor: '#FFFFFF', activeThumbColor: '#FFFFFF' };
 
   const toggleTracking = async (on: boolean) => {
     setMsg('');
@@ -87,12 +87,16 @@ export function SettingsScreen() {
       <SectionTitle>Reminders</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row
+          label="On and off alerts"
+          right={<Switch value={settings.shiftAlerts} onValueChange={(v) => void updateSettings({ shiftAlerts: v })} {...sw} />}
+        />
+        <Row
           label="Week check (Wed 5 pm)"
           right={<Switch value={settings.weekReminder} onValueChange={(v) => void updateSettings({ weekReminder: v })} {...sw} />}
           last
         />
       </Card>
-      <Text style={s.note}>A nudge on the last day of the pay week to check your hours.</Text>
+      <Text style={s.note}>On and off alerts tell you Smoro saw you start and finish. Week check is a nudge on the last day of the pay week.</Text>
 
       <SectionTitle>Saved places</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
@@ -262,7 +266,7 @@ const s = StyleSheet.create({
   value: { fontSize: 17, color: colors.sub },
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
-  note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 12 },
+  note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 18, lineHeight: 19 },
   again: { alignSelf: 'center', padding: 8, marginTop: 8 },
   againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },
