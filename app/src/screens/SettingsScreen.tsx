@@ -212,7 +212,7 @@ function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => 
             }}
             style={[s.chip, kind === k && s.chipOn]}
           >
-            <Text style={[s.chipText, kind === k && { color: '#fff' }]}>{KIND_LABEL[k]}</Text>
+            <Text style={[s.chipText, kind === k && { color: colors.bg }]}>{KIND_LABEL[k]}</Text>
           </Pressable>
         ))}
       </View>
@@ -264,7 +264,7 @@ const s = StyleSheet.create({
   buttons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14 },
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },
   chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },
-  chipOn: { backgroundColor: colors.black, borderColor: colors.black },
+  chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: { fontSize: 17, color: colors.text, paddingVertical: 4 },
 });

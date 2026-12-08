@@ -44,7 +44,7 @@ export function DayOffSheet({ r, visible, onClose }: { r: DayResult; visible: bo
       <View style={s.chips}>
         {NOTES.map((n) => (
           <Pressable key={n} onPress={() => setNote(n)} style={[s.chip, note === n && s.chipOn]}>
-            <Text style={[s.chipText, note === n && { color: '#fff' }]}>{n}</Text>
+            <Text style={[s.chipText, note === n && { color: colors.bg }]}>{n}</Text>
           </Pressable>
         ))}
       </View>
@@ -56,7 +56,7 @@ export function DayOffSheet({ r, visible, onClose }: { r: DayResult; visible: bo
               <Text style={s.title}>Half day</Text>
               <Text style={s.small}>Keep this morning</Text>
             </View>
-            <View style={[s.check, half && s.checkOn]}>{half && <Text style={{ color: '#fff', fontWeight: '900' }}>✓</Text>}</View>
+            <View style={[s.check, half && s.checkOn]}>{half && <Text style={{ color: colors.bg, fontWeight: '900' }}>✓</Text>}</View>
           </Pressable>
         </Card>
       )}
@@ -90,7 +90,7 @@ const s = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.line,
   },
-  chipOn: { backgroundColor: colors.black, borderColor: colors.black },
+  chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   check: {
     width: 28,

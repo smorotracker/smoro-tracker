@@ -110,4 +110,5 @@ export type DayResult = {
   dayOff?: DayOff;
   holiday?: string;
   skipped: string[]; // what recalculation would have changed on Codie's fields
+  note?: string; // codie's own words about the day (logbook). Never used by the rules.
 };

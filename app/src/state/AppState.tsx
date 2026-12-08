@@ -28,6 +28,7 @@ type Ctx = {
   setDayOff: (day: string, note: DayOffNote, half: boolean) => Promise<void>;
   clearDayOff: (day: string) => Promise<void>;
   answerEarly: (day: string, a: 'yes' | 'no') => Promise<void>;
+  setNote: (day: string, note: string) => Promise<void>;
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
   removePlace: (id: string) => Promise<void>;
   reload: () => Promise<void>; // after a restore: read settings and data again
@@ -176,6 +177,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await store().saveDayOff(day, null);
       bump();
     },
+    async setNote(day, note) {
+      const st = store();
+      const meta = await st.getMeta(day);
+      await st.saveMeta(day, { ...meta, note: note.trim() || undefined });
+      bump();
+    },
+
     async answerEarly(day, a) {
       await answerEarlyHome(day, settingsRef.current.demo, a);
       await closeAndAsk();

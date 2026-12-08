@@ -81,6 +81,7 @@ export function timesheetText(days: DayResult[], today: string): string {
     const flag = sh.finishEstimated ? '  (finish estimated)' : '';
     const half = d.dayOff ? `  (${d.dayOff.note}, half day)` : '';
     lines.push(`${pad(name, 11)}${pad(`${fmtTime(sh.start.final)} – ${fin}`, 18)}${pad(lunch, 9)}${fmtMins(d.paidMins)}${flag}${half}`);
+    if (d.note) lines.push(`${' '.repeat(11)}${d.note.replace(/\s+/g, ' ')}`);
   }
   lines.push('');
   lines.push(`Total ${fmtMins(w.paidMins)} over ${w.daysWorked} day${w.daysWorked === 1 ? '' : 's'}`);

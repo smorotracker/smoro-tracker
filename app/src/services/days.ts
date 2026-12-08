@@ -39,10 +39,13 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
   };
 }
 
+const withNote = (r: DayResult, note?: string): DayResult => (note ? { ...r, note } : r);
+
 export async function loadDay(settings: Settings, day: string, now = Date.now()): Promise<DayResult> {
   const today = dayKey(now);
   if (day > today) return computeDay({ day, pings: [], places: [], now, showHolidays: settings.holidays });
-  return computeDay(await dayInput(settings, day, now));
+  const [input, meta] = await Promise.all([dayInput(settings, day, now), makeStore(settings.demo).getMeta(day)]);
+  return withNote(computeDay(input), meta.note);
 }
 
 /**
@@ -64,10 +67,11 @@ export async function runCloser(settings: Settings, now = Date.now()): Promise<D
     day = addDays(day, 1);
   }
   const input = await dayInput(settings, today, now);
+  const note = (await store.getMeta(today)).note;
   const result = computeDay(input);
   if (result.closeable && !input.frozen) {
     await store.saveFrozen(today, freeze(input));
-    return computeDay({ ...input, frozen: freeze(input) });
+    return withNote(computeDay({ ...input, frozen: freeze(input) }), note);
   }
-  return result;
+  return withNote(result, note);
 }
