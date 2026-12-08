@@ -132,6 +132,9 @@ export function SettingsScreen() {
       </Card>
       <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>
 
+      <Pressable onPress={() => void updateSettings({ onboarded: false })} style={s.again} accessibilityRole="button">
+        <Text style={s.againText}>Show welcome screens</Text>
+      </Pressable>
       <Text style={s.foot}>Version 1.0.0</Text>
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
@@ -260,6 +263,8 @@ const s = StyleSheet.create({
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 12 },
+  again: { alignSelf: 'center', padding: 8, marginTop: 8 },
+  againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },
   buttons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14 },
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },

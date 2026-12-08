@@ -3,11 +3,12 @@ import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from './src/components/Header';
+import { Onboarding } from './src/components/Onboarding';
 import { Tab, TabBar, TAB_BAR_SPACE } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { AppProvider } from './src/state/AppState';
+import { AppProvider, useApp } from './src/state/AppState';
 import { colors } from './src/theme';
 
 function SavingsScreen() {
@@ -31,26 +32,35 @@ function FadeIn({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('today');
-
   return (
     <SafeAreaProvider>
       <AppProvider>
         <View style={s.outer}>
           <SafeAreaView style={s.phone} edges={['top']}>
             <StatusBar style="light" />
-            <Header onMenu={() => setTab('settings')} onMore={() => setTab('history')} />
-            <FadeIn key={tab}>
-              {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
-              {tab === 'history' && <HistoryScreen />}
-              {tab === 'savings' && <SavingsScreen />}
-              {tab === 'settings' && <SettingsScreen />}
-            </FadeIn>
-            <TabBar tab={tab} onChange={setTab} />
+            <Main />
           </SafeAreaView>
         </View>
       </AppProvider>
     </SafeAreaProvider>
+  );
+}
+
+function Main() {
+  const { ready, settings } = useApp();
+  const [tab, setTab] = useState<Tab>('today');
+  if (ready && !settings.onboarded) return <Onboarding />;
+  return (
+    <>
+      <Header onMenu={() => setTab('settings')} onMore={() => setTab('history')} />
+      <FadeIn key={tab}>
+        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
+        {tab === 'history' && <HistoryScreen />}
+        {tab === 'savings' && <SavingsScreen />}
+        {tab === 'settings' && <SettingsScreen />}
+      </FadeIn>
+      <TabBar tab={tab} onChange={setTab} />
+    </>
   );
 }
 
