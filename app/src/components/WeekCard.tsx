@@ -44,7 +44,7 @@ export function WeekCard({ w, onOpen, title = 'This week', onDay }: { w: WeekSum
         {onOpen && <Feather name="chevron-right" size={22} color={colors.sub} />}
       </View>
       <View style={s.totals}>
-        <Text style={s.big}>{hm(w.paidMins)}</Text>
+        <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(w.paidMins)}</Text>
         <Text style={s.of}>of {w.targetMins / 60}h</Text>
       </View>
       <View style={s.progress}>

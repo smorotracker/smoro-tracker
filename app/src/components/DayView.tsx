@@ -109,7 +109,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
 
       <View style={s.card}>
         <Text style={s.label}>{isToday ? 'Working time today' : 'Working time'}</Text>
-        <Text style={s.big}>{sh ? hm(r.paidMins) : '0h 0m'}</Text>
+        <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{sh ? hm(r.paidMins) : '0h 0m'}</Text>
         {sh && sh.lunchMins.final > 0 && (
           <Text style={s.lunch}>
             Lunch –{sh.lunchMins.final} min{sh.lunchMins.source === 'codie' ? ' · edited' : ''}
