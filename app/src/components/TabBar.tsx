@@ -1,4 +1,5 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { tap } from '../services/haptics';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +29,10 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
           <Pressable
             key={t.key}
             style={[s.item, on && s.active]}
-            onPress={() => onChange(t.key)}
+            onPress={() => {
+              if (t.key !== tab) tap();
+              onChange(t.key);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
           >

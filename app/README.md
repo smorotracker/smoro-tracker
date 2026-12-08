@@ -24,8 +24,20 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
   History by Thu–Wed week, saved places, QLD public holidays.
 - Demo data switch, so the app can be tried without real tracking.
 
+**Added overnight 9 Dec 2026** (display only, no rule changes)
+- This week card (Workday + History): hours of 38, a bar per day, days to check.
+- Send timesheet: plain-text week through the share sheet, with day notes.
+- Payslip check: type the payslip hours for a pay week, see if they match.
+- Day notes for the apprentice logbook, with quick chips.
+- History: Week / Month switch, month calendar, totals (month, since 1 July, average week).
+- Workday: "Full day (7h 36m) at …", then overtime so far.
+- Welcome screens on first open (why location Always, save Home).
+- Wednesday 5 pm week-check reminder (Settings switch).
+- Back up and restore all data as text (Settings, or the … button).
+- … button: quick actions. Haptic taps on iPhone.
+
 **Tested here**
-- 34 rule checks pass: `npm test`
+- 61 checks pass: `npm test`
 - Type check passes: `npm run typecheck`
 - iPhone project generates with the right permissions: `npx expo prebuild --platform ios --no-install`
 - Every screen clicked through in the web preview, no errors.
@@ -62,9 +74,8 @@ Change it first if you want a different one. Apple locks it after the first buil
 
 ## First run on the iPhone
 
-1. Settings → turn **Demo data** off.
-2. Turn **Location tracking** on. Pick **Allow While Using**, then **Change to Always Allow** when asked.
-3. Saved places → **Save where I am** at Home, the Shed and each wholesaler.
+The welcome screens walk through it: allow location, then save Home.
+Then in Settings → Saved places → **Save where I am** at the Shed and each wholesaler.
 
 ## Choices made where the rules were not exact (check with Codie)
 
@@ -75,7 +86,7 @@ Change it first if you want a different one. Apple locks it after the first buil
 5. Wholesaler branches: no branch locations are loaded. Each one is saved by hand
    ("Save where I am"). Auto-detecting any branch needs a list of branch addresses.
 6. Public holidays: Ekka and any Anzac Day weekend extra day are not included.
-7. All data stays on the phone. No backup or export yet. Past days from the
+7. All data stays on the phone. Back it up from Settings. Past days from the
    current tracker are not imported.
 
 ## Where things are
