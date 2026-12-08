@@ -19,7 +19,8 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 - Demo data switch, so the app can be tried without real tracking.
 
 **Tested here**
-- 34 rule checks pass: `npm test`
+- 45 checks pass (rules + wholesaler finding): `npm test`
+- Lint passes: `npm run lint`
 - Type check passes: `npm run typecheck`
 - iPhone project generates with the right permissions: `npx expo prebuild --platform ios --no-install`
 - Every screen clicked through in the web preview, no errors.
@@ -28,6 +29,7 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 - Real background tracking and fences.
 - Apple Maps view (`src/components/map/MapCard.native.tsx`).
 - Notifications and the Yes / No buttons.
+- Wholesaler finding with Apple Maps (`modules/place-search`).
 - Battery use.
 
 ## When you buy the Apple Developer account
@@ -60,14 +62,29 @@ Change it first if you want a different one. Apple locks it after the first buil
 2. Turn **Location tracking** on. Pick **Allow While Using**, then **Change to Always Allow** when asked.
 3. Saved places → **Save where I am** at Home, the Shed and each wholesaler.
 
+## Wholesalers: found automatically
+
+When Codie stops somewhere that is not saved (2 min or more), the phone asks Apple Maps
+what is there (`modules/place-search`, a small iPhone-only module; free, no key).
+If it is L&H, Haymans, Ideal Electrical, CNW, Bunnings or Polyaire within 150 m:
+
+- It is saved straight away where he stopped (60 m circle) and counts as work.
+- No notification. A red dot shows on Settings.
+- Settings → To check: map, name, address (small). **Keep** or **Delete**.
+- Delete: that spot is never auto-saved again. Days already closed do not change (rule 4).
+- No signal: it tries again on the next location update.
+
+Brand names and search words: `src/engine/wholesalers.ts`.
+Needs a real iPhone build to test (the web preview shows a sample one to check).
+
 ## Choices made where the rules were not exact (check with Codie)
 
 1. ~~A Shed visit of any length can clock on.~~ **Confirmed by Codie, 8 Dec 2026.**
 2. Stops under 2 minutes count as driving past, even at the Shed or a wholesaler.
-3. Going back to an earlier job site later in the day keeps its job number.
+3. ~~Going back to an earlier job site later in the day keeps its job number.~~ **Confirmed by Codie, 8 Dec 2026.**
 4. Still at a site at 9:42pm: finish = last reading there, marked "needs verifying".
-5. Wholesaler branches: no branch locations are loaded. Each one is saved by hand
-   ("Save where I am"). Auto-detecting any branch needs a list of branch addresses.
+5. ~~Wholesaler branches.~~ **Decided by Codie, 8 Dec 2026:** both. The app notices
+   wholesalers by itself (below) and "Save where I am" still works by hand.
 6. Public holidays: Ekka and any Anzac Day weekend extra day are not included.
 7. All data stays on the phone. No backup or export yet. Past days from the
    current tracker are not imported.
@@ -80,5 +97,7 @@ Change it first if you want a different one. Apple locks it after the first buil
 | `src/engine/day.ts` | Works out one day |
 | `src/engine/stops.ts` | Pings → stops → route rows |
 | `src/engine/__tests__/` | Rule checks |
+| `src/engine/wholesalers.ts` | Wholesaler brands and matching |
+| `modules/place-search/` | iPhone-only Apple Maps search |
 | `src/services/` | Storage, tracking, notifications, day closer |
 | `src/screens/`, `src/components/` | Screens |

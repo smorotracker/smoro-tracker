@@ -62,6 +62,8 @@ export function makeStore(demo: boolean) {
     saveMeta: (day: string, m: DayMeta) => setJSON(k(`meta:${day}`), m),
     getLastClosed: () => getJSON<string | null>(k('lastClosed'), null),
     saveLastClosed: (day: string) => setJSON(k('lastClosed'), day),
+    getChecked: () => getJSON<{ lat: number; lon: number }[]>(k('checkedSpots'), []),
+    saveChecked: (c: { lat: number; lon: number }[]) => setJSON(k('checkedSpots'), c.slice(-500)),
     getLastPing: () => getJSON<Ping | null>(k('lastPing'), null),
     saveLastPing: (p: Ping) => setJSON(k('lastPing'), p),
   };

@@ -1,7 +1,7 @@
 import { computeDay, DayInput, freeze } from '../engine/day';
 import { demoPings, demoPlaces } from '../engine/demo';
 import { addDays, dayKey } from '../engine/time';
-import { DayResult, Ping } from '../engine/types';
+import { DayResult, Ping, Place } from '../engine/types';
 import { makeStore, Settings, Store } from './store';
 
 // Loads a day's data and runs the engine. Also the day closer.
@@ -16,11 +16,25 @@ async function pingsFor(store: Store, demo: boolean, day: string, now: number): 
   return [...seed, ...cur];
 }
 
+/** Saved places. Demo mode starts with sample places, one of them waiting to be checked. */
+export async function placesFor(demo: boolean): Promise<Place[]> {
+  const store = makeStore(demo);
+  const list = await store.getPlaces();
+  if (!demo || list.length) return list;
+  const seeded = demoPlaces.map((p) =>
+    p.id === 'haymans'
+      ? { ...p, pending: true, detail: 'Haymans Electrical (sample)', address: 'Sample address, Brisbane QLD' }
+      : p,
+  );
+  await store.savePlaces(seeded);
+  return seeded;
+}
+
 export async function dayInput(settings: Settings, day: string, now: number): Promise<DayInput> {
   const store = makeStore(settings.demo);
   const [pings, places, overrides, dayOff, frozen, meta] = await Promise.all([
     pingsFor(store, settings.demo, day, now),
-    settings.demo ? Promise.resolve(demoPlaces) : store.getPlaces(),
+    placesFor(settings.demo),
     store.getOverrides(day),
     store.getDayOff(day),
     store.getFrozen(day),

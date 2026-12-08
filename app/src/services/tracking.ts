@@ -8,6 +8,7 @@ import { Ping, Place } from '../engine/types';
 import { runCloser } from './days';
 import { askEarlyHome } from './notify';
 import { getSettings, makeStore } from './store';
+import { findWholesalers } from './wholesalers';
 
 // Background location tracking. No clock on/off buttons: this runs all the time.
 //
@@ -84,16 +85,19 @@ if (Platform.OS !== 'web') {
     }));
     await recordPings(pings);
 
+    // Stopped somewhere new? Check if it is a wholesaler (auto-save, Codie checks later).
+    const addedPlace = await findWholesalers().catch(() => false);
+
     // Move the "here" fence when the phone has moved away from it.
     const last = pings[pings.length - 1];
-    if (last && (!hereFence || distance(hereFence, last) > HERE_RADIUS)) {
+    if (last && (addedPlace || !hereFence || distance(hereFence, last) > HERE_RADIUS)) {
       hereFence = { lat: last.lat, lon: last.lon };
       await setFences(await makeStore(false).getPlaces(), hereFence).catch(() => {});
     }
     await afterNewData();
   });
 
-  TaskManager.defineTask<{ eventType: Location.LocationGeofencingEventType; region: Location.LocationRegion }>(
+  TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(
     FENCE_TASK,
     async ({ data, error }) => {
       if (error || !data) return;
@@ -103,7 +107,7 @@ if (Platform.OS !== 'web') {
           t: Date.now(),
           lat: region.latitude,
           lon: region.longitude,
-          kind: eventType === Location.LocationGeofencingEventType.Exit ? 'exit' : 'enter',
+          kind: eventType === Location.GeofencingEventType.Exit ? 'exit' : 'enter',
           region: region.identifier,
         },
       ]);
@@ -133,7 +137,7 @@ export async function startTracking(): Promise<StartResult> {
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     accuracy: Location.Accuracy.Balanced,
     distanceInterval: 50,
-    activityType: Location.LocationActivityType.AutomotiveNavigation,
+    activityType: Location.ActivityType.AutomotiveNavigation,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: false,
   });

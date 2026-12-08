@@ -41,7 +41,7 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
     <>
       {r.askEarlyHome && (
         <Card style={{ backgroundColor: colors.black }}>
-          <Text style={[s.bannerTitle]}>You're home early</Text>
+          <Text style={s.bannerTitle}>{"You're home early"}</Text>
           <Text style={s.bannerSub}>Finishing early today?</Text>
           <View style={[s.buttons, { marginHorizontal: 0, marginTop: 12 }]}>
             <Button title="Yes" kind="secondary" onPress={() => answerEarly(r.day, 'yes')} />

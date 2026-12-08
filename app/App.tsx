@@ -6,7 +6,7 @@ import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { AppProvider } from './src/state/AppState';
+import { AppProvider, useApp } from './src/state/AppState';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -23,12 +23,18 @@ export default function App() {
               {tab === 'history' && <HistoryScreen />}
               {tab === 'settings' && <SettingsScreen />}
             </View>
-            <TabBar tab={tab} onChange={setTab} />
+            <Tabs tab={tab} onChange={setTab} />
           </SafeAreaView>
         </View>
       </AppProvider>
     </SafeAreaProvider>
   );
+}
+
+// Red dot on Settings when an auto-saved place needs checking. No notifications.
+function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const { pendingCount } = useApp();
+  return <TabBar tab={tab} onChange={onChange} dot={pendingCount > 0 ? 'settings' : undefined} />;
 }
 
 const s = StyleSheet.create({

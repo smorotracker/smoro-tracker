@@ -10,7 +10,7 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
   { key: 'settings', label: 'Settings', icon: '⚙︎' },
 ];
 
-export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+export function TabBar({ tab, onChange, dot }: { tab: Tab; onChange: (t: Tab) => void; dot?: Tab }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
@@ -18,7 +18,10 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
         const on = t.key === tab;
         return (
           <Pressable key={t.key} style={s.item} onPress={() => onChange(t.key)}>
-            <Text style={[s.icon, { color: on ? colors.orange : colors.sub }]}>{t.icon}</Text>
+            <View>
+              <Text style={[s.icon, { color: on ? colors.orange : colors.sub }]}>{t.icon}</Text>
+              {dot === t.key && <View style={s.dot} accessibilityLabel="Something to check" />}
+            </View>
             <Text style={[s.label, { color: on ? colors.orange : colors.sub }]}>{t.label}</Text>
           </Pressable>
         );
@@ -38,4 +41,15 @@ const s = StyleSheet.create({
   item: { flex: 1, alignItems: 'center' },
   icon: { fontSize: 22 },
   label: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  dot: {
+    position: 'absolute',
+    top: 0,
+    right: -6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#E5322D',
+    borderWidth: 1.5,
+    borderColor: '#fff',
+  },
 });

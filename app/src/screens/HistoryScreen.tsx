@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
@@ -17,8 +17,8 @@ export function HistoryScreen() {
   const { today, settings, version, now, ready } = useApp();
   const [offset, setOffset] = useState(0); // 0 = this week
   const [days, setDays] = useState<DayResult[] | null>(null);
-  const [openDay, setOpenDay] = useState<DayResult | null>(null);
-  const slide = useRef(new Animated.Value(0)).current;
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [slide] = useState(() => new Animated.Value(0));
 
   const start = addDays(payWeekStart(today), offset * 7);
   const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -33,29 +33,25 @@ export function HistoryScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, settings, version, ready]);
 
-  // Keep an open day sheet up to date after edits.
-  useEffect(() => {
-    if (openDay && days) setOpenDay(days.find((d) => d.day === openDay.day) ?? null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days]);
+  // The open day always shows the latest data (after edits).
+  const openDay = (openKey && days?.find((d) => d.day === openKey)) || null;
 
-  const go = (d: number) => {
+  // Swipe and arrows share one stable function (only uses stable values).
+  const [go] = useState(() => (d: number) => {
     slide.setValue(d < 0 ? -60 : 60);
     setOffset((o) => o + d);
     Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
-  };
-  const goRef = useRef(go);
-  goRef.current = go;
+  });
 
-  const pan = useRef(
+  const [pan] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_, g) => {
-        if (g.dx < -50) goRef.current(-1); // swipe left = last week
-        else if (g.dx > 50) goRef.current(1); // swipe right = next week
+        if (g.dx < -50) go(-1); // swipe left = last week
+        else if (g.dx > 50) go(1); // swipe right = next week
       },
     }),
-  ).current;
+  );
 
   const worked = (days ?? []).filter((d) => d.shift && d.day <= today);
   const totalMins = worked.reduce((a, d) => a + d.paidMins, 0);
@@ -119,7 +115,7 @@ export function HistoryScreen() {
                     isToday={d.day === today}
                     isFuture={d.day > today}
                     last={i === days.length - 1}
-                    onPress={() => d.day <= today && setOpenDay(d)}
+                    onPress={() => d.day <= today && setOpenKey(d.day)}
                   />
                 ))}
               </Card>
@@ -129,7 +125,7 @@ export function HistoryScreen() {
         </Animated.View>
       </ScrollView>
 
-      <Sheet visible={!!openDay} title={openDay ? fmtDayLong(openDay.day) : ''} onClose={() => setOpenDay(null)}>
+      <Sheet visible={!!openDay} title={openDay ? fmtDayLong(openDay.day) : ''} onClose={() => setOpenKey(null)}>
         {openDay && <DayView r={openDay} isToday={openDay.day === today} />}
       </Sheet>
     </View>

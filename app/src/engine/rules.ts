@@ -25,6 +25,7 @@ export const RULES = {
 
   // Rule 8: wholesalers
   wholesalerRadiusM: 60,
+  wholesalerSearchM: 150, // how far from the stop Apple Maps results may be (big car parks)
 
   // Stop detection (not in the rules: tuning numbers)
   stopRadiusM: 120, // pings this close are one visit

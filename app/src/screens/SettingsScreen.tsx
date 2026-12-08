@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Logo } from '../components/Logo';
+import { PlaceCheckSheet } from '../components/PlaceCheckSheet';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { RULES } from '../engine/rules';
 import { fmtMins, MIN } from '../engine/time';
-import { PlaceKind } from '../engine/types';
+import { Place, PlaceKind } from '../engine/types';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
@@ -15,6 +16,9 @@ export function SettingsScreen() {
   const { settings, updateSettings, places, lastPing, now, canTrack, removePlace } = useApp();
   const [msg, setMsg] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const [checking, setChecking] = useState<Place | null>(null);
+  const pending = places.filter((p) => p.pending);
+  const saved = places.filter((p) => !p.pending);
   const sw = { trackColor: { true: colors.orange, false: colors.line } };
 
   const toggleTracking = async (on: boolean) => {
@@ -31,6 +35,26 @@ export function SettingsScreen() {
       <View style={s.header}>
         <Text style={s.h1}>Settings</Text>
       </View>
+
+      {pending.length > 0 && (
+        <>
+          <SectionTitle>To check</SectionTitle>
+          <Card style={{ paddingVertical: 4 }}>
+            {pending.map((p, i) => (
+              <Pressable key={p.id} onPress={() => setChecking(p)} style={[s.row, i < pending.length - 1 && s.divider]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={s.redDot} />
+                  <View>
+                    <Text style={s.label}>{p.name}</Text>
+                    <Text style={s.small}>New wholesaler · tap to check</Text>
+                  </View>
+                </View>
+                <Text style={s.chev}>›</Text>
+              </Pressable>
+            ))}
+          </Card>
+        </>
+      )}
 
       <Card style={s.brand}>
         <Logo size={56} />
@@ -71,22 +95,20 @@ export function SettingsScreen() {
 
       <SectionTitle>Saved places</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        {places.length === 0 && <Row label="None yet" value="" last />}
-        {places.map((p, i) => (
+        {saved.length === 0 && <Row label="None yet" value="" last />}
+        {saved.map((p, i) => (
           <Row
             key={p.id}
             label={p.name}
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={s.value}>{KIND_LABEL[p.kind]}</Text>
-                {!settings.demo && (
-                  <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`}>
-                    <Text style={s.remove}>✕</Text>
-                  </Pressable>
-                )}
+                <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`}>
+                  <Text style={s.remove}>✕</Text>
+                </Pressable>
               </View>
             }
-            last={i === places.length - 1}
+            last={i === saved.length - 1}
           />
         ))}
       </Card>
@@ -98,6 +120,7 @@ export function SettingsScreen() {
 
       <Text style={s.foot}>Version 1.0.0</Text>
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
+      <PlaceCheckSheet place={checking} onClose={() => setChecking(null)} />
     </ScrollView>
   );
 }
@@ -166,6 +189,8 @@ const s = StyleSheet.create({
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
   label: { fontSize: 17, color: colors.text, fontWeight: '600' },
   value: { fontSize: 17, color: colors.sub },
+  redDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#E5322D' },
+  chev: { fontSize: 24, color: colors.silver, fontWeight: '600' },
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 12 },

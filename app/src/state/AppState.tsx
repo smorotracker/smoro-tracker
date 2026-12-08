@@ -1,10 +1,9 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { demoPlaces } from '../engine/demo';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
-import { loadDay, runCloser } from '../services/days';
+import { loadDay, placesFor, runCloser } from '../services/days';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications } from '../services/notify';
 import { getSettings, makeStore, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, StartResult, startTracking, stopTracking } from '../services/tracking';
@@ -30,6 +29,8 @@ type Ctx = {
   answerEarly: (day: string, a: 'yes' | 'no') => Promise<void>;
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
   removePlace: (id: string) => Promise<void>;
+  keepPlace: (id: string) => Promise<void>;
+  pendingCount: number;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -60,12 +61,11 @@ export function useDay(day: string) {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [settings, setSettingsState] = useState<Settings>({ tracking: false, holidays: true, demo: true });
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [version, setVersion] = useState(0);
   const [places, setPlaces] = useState<Place[]>([]);
   const [lastPing, setLastPing] = useState<Ping | null>(null);
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  const settingsRef = useRef(settings); // kept in step wherever settings change
   const canTrack = Platform.OS !== 'web';
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -76,7 +76,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const today = await runCloser(s);
     if (today.askEarlyHome) await askEarlyHome(today.day, s.demo);
     const st = makeStore(s.demo);
-    setPlaces(s.demo ? demoPlaces : await st.getPlaces());
+    setPlaces(await placesFor(s.demo));
     setLastPing(await st.getLastPing());
     setNow(Date.now());
     bump();
@@ -183,13 +183,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return true;
     },
     async removePlace(id) {
-      const st = makeStore(false);
-      const next = (await st.getPlaces()).filter((p) => p.id !== id);
+      const st = store();
+      const list = await st.getPlaces();
+      const gone = list.find((p) => p.id === id);
+      const next = list.filter((p) => p.id !== id);
       await st.savePlaces(next);
-      if (!settingsRef.current.demo) setPlaces(next);
-      await refreshFences();
+      // Never auto-save this spot again.
+      if (gone) await st.saveChecked([...(await st.getChecked()), { lat: gone.lat, lon: gone.lon }]);
+      setPlaces(next);
+      if (!settingsRef.current.demo) await refreshFences();
       bump();
     },
+    async keepPlace(id) {
+      const st = store();
+      const next = (await st.getPlaces()).map((p) => (p.id === id ? { ...p, pending: false } : p));
+      await st.savePlaces(next);
+      setPlaces(next);
+      bump();
+    },
+    pendingCount: places.filter((p) => p.pending).length,
   };
 
   return <AppCtx.Provider value={ctx}>{children}</AppCtx.Provider>;

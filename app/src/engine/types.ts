@@ -19,6 +19,9 @@ export type Place = {
   lat: number;
   lon: number;
   radius: number; // metres
+  pending?: boolean; // auto-saved, waiting for Codie to Keep or Delete
+  address?: string;
+  detail?: string; // full name from Apple Maps, e.g. "Haymans Electrical Capalaba"
 };
 
 export type RowKind = 'home' | 'shed' | 'wholesaler' | 'job' | 'transit';
