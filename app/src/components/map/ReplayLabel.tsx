@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fmtMins, fmtTime } from '../../engine/time';
 import { RouteRow } from '../../engine/types';
 import { colors } from '../../theme';
+import { CloseIcon, PlayIcon } from '../icons';
 
 export function ReplayLabel({ row }: { row: RouteRow }) {
   return (
@@ -15,55 +16,53 @@ export function ReplayLabel({ row }: { row: RouteRow }) {
   );
 }
 
+/** Black "▶ Replay" pill, top right of the map. */
 export function ReplayButton({ playing, onPress, disabled }: { playing: boolean; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
       accessibilityLabel={playing ? 'Close replay' : 'Replay day'}
-      style={[s.fab, playing && { backgroundColor: '#fff' }, disabled && { opacity: 0.3 }]}
+      style={({ pressed }) => [s.btn, (disabled || pressed) && { opacity: disabled ? 0.35 : 0.8 }]}
     >
-      <Text style={[s.fabText, playing && { color: colors.black }]}>{playing ? '✕' : '▶'}</Text>
+      {playing ? <CloseIcon color={colors.text} /> : <PlayIcon color={colors.text} />}
+      <Text style={s.btnText}>{playing ? 'Close' : 'Replay'}</Text>
     </Pressable>
   );
 }
 
 export const mapStyles = StyleSheet.create({
-  card: { marginHorizontal: 16, marginBottom: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.mapLand },
-  empty: { height: 120, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { color: colors.sub, fontSize: 15 },
+  card: { borderRadius: 24, overflow: 'hidden', backgroundColor: colors.mapLand, marginTop: 18 },
+  empty: { height: 120, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.raised },
+  emptyText: { color: colors.sub, fontSize: 16 },
 });
 
 const s = StyleSheet.create({
-  fab: {
+  btn: {
     position: 'absolute',
     right: 12,
-    bottom: 12,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.black,
+    top: 12,
+    height: 46,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    backgroundColor: colors.replayBtn,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    gap: 8,
   },
-  fabText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  btnText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   label: {
     position: 'absolute',
     left: 12,
-    top: 12,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    bottom: 12,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  title: { fontSize: 16, fontWeight: '800', color: colors.text },
+  title: { fontSize: 17, fontWeight: '800', color: colors.text },
   sub: { fontSize: 14, color: colors.sub, marginTop: 2 },
 });

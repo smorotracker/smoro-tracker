@@ -37,6 +37,7 @@ export type RouteRow = {
   leaveEstimated?: boolean;
   jobNumber?: number;
   labelEdited?: boolean;
+  address?: string;
   lat?: number;
   lon?: number;
 };

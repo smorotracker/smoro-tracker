@@ -51,7 +51,7 @@ export function MapCard({ rows, trips, replay }: Props) {
     <View style={mapStyles.card}>
       <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
         <Rect x="0" y="0" width={W} height={H} fill={colors.mapLand} />
-        <G stroke="#F7F7F7" strokeWidth={1}>
+        <G stroke={colors.mapGrid} strokeWidth={1}>
           {Array.from({ length: 9 }, (_, i) => (
             <Polyline key={`v${i}`} points={`${i * 40 + 10},0 ${i * 40 + 10},${H}`} />
           ))}
@@ -61,17 +61,17 @@ export function MapCard({ rows, trips, replay }: Props) {
         </G>
 
         {trips.map((t, i) => {
-          let opacity = 0.9;
+          let opacity = 0.95;
           if (step !== null) {
             if (i > step) opacity = 0;
-            else if (i < step) opacity = 0.22;
+            else if (i < step) opacity = 0.2;
           }
           return (
             <Polyline
               key={i}
               points={t.coords.map((c) => { const p = project(c); return `${p.x},${p.y}`; }).join(' ')}
-              stroke={colors.orange}
-              strokeWidth={4}
+              stroke={colors.route}
+              strokeWidth={3.5}
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
@@ -80,19 +80,40 @@ export function MapCard({ rows, trips, replay }: Props) {
           );
         })}
 
+        {/* Home / Shed / wholesalers: white dot with the name. Jobs: blue numbered pin. */}
         {pins.map((p) => {
           const { x, y } = project(p);
+          if (p.named) {
+            const label = p.label ?? p.text;
+            const left = x > W - 70;
+            return (
+              <G key={p.key}>
+                <Circle cx={x} cy={y} r={8} fill="#fff" stroke={colors.route} strokeWidth={1} />
+                <SvgText
+                  x={left ? x - 14 : x + 14}
+                  y={y + 5}
+                  fontSize="13"
+                  fontWeight="600"
+                  fontFamily="Helvetica, Arial, sans-serif"
+                  textAnchor={left ? 'end' : 'start'}
+                  fill={colors.route}
+                >
+                  {label}
+                </SvgText>
+              </G>
+            );
+          }
           return (
             <G key={p.key}>
-              <Circle cx={x} cy={y} r={13} fill={p.named ? colors.black : colors.orange} stroke="#fff" strokeWidth={3} />
+              <Circle cx={x} cy={y} r={13} fill={colors.accent} stroke="#fff" strokeWidth={2} />
               <SvgText
                 x={x}
                 y={y + 5}
-                fontSize="13"
+                fontSize="14"
                 fontWeight="800"
                 fontFamily="Helvetica, Arial, sans-serif"
                 textAnchor="middle"
-                fill={p.named ? '#fff' : colors.black}
+                fill={colors.pinInk}
               >
                 {p.text}
               </SvgText>

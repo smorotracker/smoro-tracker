@@ -17,7 +17,7 @@ export default function App() {
       <AppProvider>
         <View style={s.outer}>
           <SafeAreaView style={s.phone} edges={['top']}>
-            <StatusBar style="dark" />
+            <StatusBar style="light" />
             <View style={{ flex: 1 }}>
               {tab === 'today' && <TodayScreen />}
               {tab === 'history' && <HistoryScreen />}
@@ -38,7 +38,7 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
 }
 
 const s = StyleSheet.create({
-  outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#DADADF' : colors.bg },
+  outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#05080B' : colors.bg },
   // On web (the preview), keep it phone-width and centred.
   phone: {
     flex: 1,

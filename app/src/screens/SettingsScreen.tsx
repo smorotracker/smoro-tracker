@@ -20,7 +20,7 @@ export function SettingsScreen() {
   const [checking, setChecking] = useState<Place | null>(null);
   const pending = places.filter((p) => p.pending);
   const saved = places.filter((p) => !p.pending);
-  const sw = { trackColor: { true: colors.orange, false: colors.line } };
+  const sw = { trackColor: { true: colors.accent, false: colors.border } };
 
   const toggleTracking = async (on: boolean) => {
     setMsg('');
@@ -171,7 +171,7 @@ function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => 
         </View>
       )}
       <Card>
-        <TextInput value={name} onChangeText={setName} placeholder="Name" style={s.input} autoCapitalize="words" />
+        <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={colors.sub} style={s.input} autoCapitalize="words" />
       </Card>
 
       <SectionTitle>Where</SectionTitle>
@@ -185,6 +185,7 @@ function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => 
             value={address}
             onChangeText={setAddress}
             placeholder="e.g. 12 Smith St, Capalaba"
+            placeholderTextColor={colors.sub}
             style={s.input}
             autoCapitalize="words"
           />
@@ -202,7 +203,7 @@ function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => 
 function Chip({ text, on, onPress }: { text: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && s.chipOn]}>
-      <Text style={[s.chipText, on && { color: '#fff' }]}>{text}</Text>
+      <Text style={[s.chipText, on && { color: colors.accentInk }]}>{text}</Text>
     </Pressable>
   );
 }
@@ -223,19 +224,19 @@ const s = StyleSheet.create({
   brandName: { fontSize: 24, fontWeight: '900', color: colors.text },
   small: { fontSize: 14, color: colors.sub },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   label: { fontSize: 17, color: colors.text, fontWeight: '600' },
   value: { fontSize: 17, color: colors.sub },
   redDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#E5322D' },
-  chev: { fontSize: 24, color: colors.silver, fontWeight: '600' },
+  chev: { fontSize: 24, color: colors.border, fontWeight: '600' },
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 12 },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },
   buttons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14 },
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },
-  chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },
-  chipOn: { backgroundColor: colors.black, borderColor: colors.black },
+  chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: { fontSize: 17, color: colors.text, paddingVertical: 4 },
 });

@@ -56,16 +56,18 @@ export function fmtTime(t: number): string {
   const h24 = Math.floor(mod / 60);
   const m = mod % 60;
   const h = h24 % 12 || 12;
-  return `${h}:${pad(m)}${h24 < 12 ? 'am' : 'pm'}`;
+  return `${h}:${pad(m)} ${h24 < 12 ? 'am' : 'pm'}`;
 }
 
 export function fmtMins(mins: number): string {
   const total = Math.max(0, Math.round(mins));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h === 0) return `${m}m`;
-  return `${h}h ${pad(m)}m`;
+  return `${h}h ${m}m`;
 }
+
+/** "26 min" (short spans like transit and lunch) */
+export const fmtMinsShort = (mins: number) => (mins >= 60 ? fmtMins(mins) : `${Math.max(0, Math.round(mins))} min`);
 
 export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

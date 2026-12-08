@@ -14,8 +14,8 @@ export function PlaceMap({ place: _place }: { place: Place }) {
         <Line x1="0" y1="120" x2={W} y2="70" stroke="#fff" strokeWidth={10} />
         <Line x1="110" y1="0" x2="150" y2={H} stroke="#fff" strokeWidth={7} />
         <Line x1="230" y1="0" x2="260" y2={H} stroke="#fff" strokeWidth={5} />
-        <Circle cx={W / 2} cy={H / 2} r={44} fill={colors.orange} opacity={0.15} stroke={colors.orange} strokeWidth={1.5} />
-        <Circle cx={W / 2} cy={H / 2} r={10} fill={colors.black} stroke="#fff" strokeWidth={3} />
+        <Circle cx={W / 2} cy={H / 2} r={44} fill={colors.accent} opacity={0.25} stroke={colors.route} strokeWidth={1.5} />
+        <Circle cx={W / 2} cy={H / 2} r={10} fill={colors.accent} stroke="#fff" strokeWidth={3} />
       </Svg>
     </View>
   );

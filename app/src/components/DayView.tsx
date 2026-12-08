@@ -1,112 +1,155 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { fmtMins, fmtTime } from '../engine/time';
+import { fmtMins, fmtMinsShort, fmtTime } from '../engine/time';
 import { DayResult, RouteRow } from '../engine/types';
+import { lookupAddress } from '../services/tracking';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { DayOffSheet } from './DayOffSheet';
 import { FixTimesSheet } from './FixTimesSheet';
+import { ChevronDown, ChevronUp, PencilIcon } from './icons';
 import { MapCard } from './map/MapCard';
 import { tripsFor, useReplay } from './map/shared';
-import { Button, Card, Pill, SectionTitle } from './ui';
+import { Button, Card, CardLabel, Pill, ui } from './ui';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 function statusPill(r: DayResult, isToday: boolean) {
-  if (r.status === 'dayoff') return <Pill text={r.dayOff?.note ?? 'Day off'} tone="orange" />;
-  if (r.status === 'closed' || r.status === 'finished') return <Pill text="✓ Finished" tone="grey" />;
+  const sh = r.shift;
+  if (r.status === 'dayoff') return <Pill text={r.dayOff?.half ? `${r.dayOff.note} · half day` : r.dayOff?.note ?? 'Day off'} tone="accent" dot />;
   if (r.status === 'none') return <Pill text={isToday ? 'Not started' : 'No work'} tone="grey" />;
+  if (sh?.finish.final != null && (r.status === 'closed' || r.status === 'finished'))
+    return <Pill text={`Off ${fmtTime(sh.finish.final)}`} dot />;
   const last = [...r.rows].reverse().find((x) => x.kind !== 'transit');
-  if (last && last.leave === undefined && last.kind !== 'home') return <Pill text="● On site" tone="green" />;
-  return <Pill text="● Driving" tone="green" />;
+  if (last && last.leave === undefined && last.kind !== 'home') return <Pill text={`On at ${last.label}`} tone="green" dot />;
+  return <Pill text="Driving" tone="green" dot />;
 }
 
-export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
+/** "On at Shed · Off at 2nd job" */
+function onOffText(r: DayResult) {
+  const sh = r.shift;
+  if (!sh) return '';
+  const on = r.rows.find((x) => x.arrive === sh.start.final);
+  const off = r.rows.find((x) => x.leave !== undefined && x.leave === sh.finish.final);
+  return [on && `On at ${on.label}`, off && `Off at ${off.label}`].filter(Boolean).join(' · ');
+}
+
+/** Saved address, or looked up from the map (iPhone only). */
+function useAddress(row: RouteRow | undefined) {
+  const [looked, setLooked] = useState<string | null>(null);
+  const lat = row?.lat;
+  const lon = row?.lon;
+  const known = row?.address;
+  useEffect(() => {
+    if (known || lat === undefined || lon === undefined) return;
+    let live = true;
+    lookupAddress(lat, lon).then((a) => live && setLooked(a));
+    return () => {
+      live = false;
+    };
+  }, [known, lat, lon]);
+  return known ?? looked;
+}
+
+export function DayView({ r, isToday, showDayOff }: { r: DayResult; isToday: boolean; showDayOff?: boolean }) {
   const { answerEarly } = useApp();
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
   const trips = useMemo(() => tripsFor(r.rows, r.path), [r.rows, r.path]);
   const replay = useReplay(trips);
   const stops = r.rows.filter((x) => x.kind !== 'transit' && x.lat !== undefined);
+  const lastSite = [...stops].reverse().find((x) => x.kind !== 'home') ?? stops[stops.length - 1];
+  const address = useAddress(lastSite);
   const sh = r.shift;
   const route = [...r.rows].reverse(); // latest on top, Home at the bottom
 
   const onRowPress = (row: RouteRow) => {
-    if (!replay.playing) return;
+    if (!replay.playing) return false;
     const i = stops.indexOf(row);
     if (i >= 0) replay.jumpTo(i - 1);
+    return true;
   };
 
   return (
     <>
       {r.askEarlyHome && (
-        <Card style={{ backgroundColor: colors.black }}>
+        <Card style={{ borderColor: colors.accent }}>
           <Text style={s.bannerTitle}>{"You're home early"}</Text>
           <Text style={s.bannerSub}>Finishing early today?</Text>
-          <View style={[s.buttons, { marginHorizontal: 0, marginTop: 12 }]}>
-            <Button title="Yes" kind="secondary" onPress={() => answerEarly(r.day, 'yes')} />
-            <View style={{ width: 10 }} />
+          <View style={s.btnRow}>
+            <Button title="Yes" onPress={() => answerEarly(r.day, 'yes')} />
             <Button title="No" kind="secondary" onPress={() => answerEarly(r.day, 'no')} />
           </View>
         </Card>
       )}
 
+      {/* Hours */}
       <Card>
-        <View style={s.rowBetween}>
+        <CardLabel>{isToday ? 'Working time today' : 'Working time'}</CardLabel>
+        <Text style={s.big} adjustsFontSizeToFit numberOfLines={1}>
+          {sh ? fmtMins(r.paidMins) : '0h 0m'}
+        </Text>
+        <Text style={s.lunch}>
+          {sh && sh.lunchMins.final ? `Lunch −${sh.lunchMins.final} min` : 'No lunch taken off'}
+          {sh?.lunchMins.source === 'codie' ? <Text style={s.edited}> · edited</Text> : null}
+        </Text>
+        <View style={s.pillRow}>
           {statusPill(r, isToday)}
-          {r.holiday ? <Text style={s.small}>{r.holiday}</Text> : null}
+          {sh?.finishEstimated && <Pill text="Check finish" tone="amber" />}
+          {r.holiday ? <Pill text={r.holiday} tone="grey" /> : null}
         </View>
-        <Text style={s.big}>{sh ? fmtMins(r.paidMins) : '—'}</Text>
-        <Text style={s.small}>{sh ? (sh.lunchMins.final ? 'worked (lunch taken off)' : 'worked') : 'no hours yet'}</Text>
 
         {sh && (
           <>
+            <View style={[ui.divider, { marginVertical: 20 }]} />
             <View style={s.stats}>
               <Stat label="Start" value={fmtTime(sh.start.final)} edited={sh.start.source === 'codie'} />
-              <Stat
-                label="Finish"
-                value={sh.finish.final === null ? '—' : fmtTime(sh.finish.final)}
-                edited={sh.finish.source === 'codie'}
-              />
-              <Stat label="Lunch" value={`${sh.lunchMins.final}m`} edited={sh.lunchMins.source === 'codie'} />
+              <Stat label="Finish" value={sh.finish.final === null ? '—' : fmtTime(sh.finish.final)} edited={sh.finish.source === 'codie'} />
+              <Stat label="Pay est." value={money(r.pay)} />
             </View>
-            {sh.finishEstimated && (
-              <View style={{ marginTop: 10 }}>
-                <Pill text="Finish needs verifying" tone="amber" />
-              </View>
-            )}
-            <View style={s.payRow}>
-              <Text style={s.payValue}>{money(r.pay)}</Text>
-              <Pill text="Estimate" tone="grey" />
-              {r.overtimeMins > 0 && <Text style={s.small}>incl. {fmtMins(r.overtimeMins)} OT</Text>}
-            </View>
+            {onOffText(r) ? <Text style={s.onOff}>{onOffText(r)}</Text> : null}
+            {r.overtimeMins > 0 && <Text style={s.onOff}>Includes {fmtMins(r.overtimeMins)} overtime</Text>}
           </>
         )}
+
+        <Pressable onPress={() => setFixOpen(true)} style={s.fixLink} accessibilityRole="button">
+          <PencilIcon color={colors.text} />
+          <Text style={s.fixText}>Fix times</Text>
+        </Pressable>
       </Card>
 
+      {/* Last site + map */}
       {r.status !== 'dayoff' && (
-        <>
-          <SectionTitle>Map</SectionTitle>
+        <Card>
+          <View style={s.siteHead}>
+            <View style={{ flex: 1 }}>
+              <CardLabel>Last site</CardLabel>
+              <Text style={s.siteName} numberOfLines={1}>
+                {lastSite?.label ?? '—'}
+              </Text>
+              {address ? <Text style={s.address}>{address}</Text> : null}
+            </View>
+            <Button title="Review / Edit" kind="link" small onPress={() => setFixOpen(true)} />
+          </View>
           <MapCard rows={r.rows} path={r.path} trips={trips} replay={replay} />
-
-          {route.length > 0 && (
-            <>
-              <SectionTitle>{isToday ? "Today's route" : 'Route'}</SectionTitle>
-              <Card style={{ paddingVertical: 4 }}>
-                {route.map((row, i) => (
-                  <RouteRowView key={row.id + i} row={row} last={i === route.length - 1} onPress={() => onRowPress(row)} />
-                ))}
-              </Card>
-            </>
-          )}
-        </>
+        </Card>
       )}
 
-      <View style={s.buttons}>
-        <Button title="Fix times" onPress={() => setFixOpen(true)} />
-        <View style={{ width: 12 }} />
-        <Button title="Day off" kind="secondary" onPress={() => setOffOpen(true)} />
-      </View>
+      {/* Route timeline */}
+      {r.status !== 'dayoff' && route.length > 0 && (
+        <Card>
+          <CardLabel style={{ marginBottom: 14 }}>{isToday ? "Today's route" : 'Route'}</CardLabel>
+          {route.map((row, i) => (
+            <TimelineRow key={row.id + i} row={row} first={i === 0} last={i === route.length - 1} onPress={onRowPress} />
+          ))}
+        </Card>
+      )}
+
+      {showDayOff && (
+        <View style={s.btnRowOuter}>
+          <Button title="Day off" kind="secondary" onPress={() => setOffOpen(true)} />
+        </View>
+      )}
 
       <FixTimesSheet r={r} visible={fixOpen} onClose={() => setFixOpen(false)} />
       <DayOffSheet r={r} visible={offOpen} onClose={() => setOffOpen(false)} />
@@ -117,73 +160,124 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
 function Stat({ label, value, edited }: { label: string; value: string; edited?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={s.statValue}>{value}</Text>
-      <Text style={s.small}>
+      <Text style={s.statValue} adjustsFontSizeToFit numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={s.statLabel}>
         {label}
-        {edited ? <Text style={s.editedTag}> · edited</Text> : null}
+        {edited ? <Text style={s.edited}> · edited</Text> : null}
       </Text>
     </View>
   );
 }
 
-function RouteRowView({ row, last, onPress }: { row: RouteRow; last: boolean; onPress: () => void }) {
+const RAIL = 56;
+
+function TimelineRow({ row, first, last, onPress }: { row: RouteRow; first: boolean; last: boolean; onPress: (r: RouteRow) => boolean }) {
+  const [open, setOpen] = useState(false);
+  const address = useAddress(open ? row : undefined);
+
   if (row.kind === 'transit') {
     return (
-      <View style={[s.routeRow, !last && s.divider]}>
-        <View style={[s.dot, { backgroundColor: colors.line }]}>
-          <Text style={[s.dotText, { color: colors.sub }]}>⋯</Text>
+      <View style={s.tRow}>
+        <View style={s.rail}>
+          <View style={[s.line, s.lineTransit]} />
+          <View style={s.transitDot} />
         </View>
-        <Text style={[s.routeTitle, { color: colors.sub, fontWeight: '600' }]}>Transit</Text>
-        <Text style={s.routeRight}>{fmtMins(row.minutes)}</Text>
+        <Text style={s.transitText}>Transit · {fmtMinsShort(row.minutes)}</Text>
       </View>
     );
   }
-  const named = row.kind !== 'job';
-  const here = row.leave === undefined;
-  const time = row.arrive !== undefined ? fmtTime(row.arrive) : '';
+
+  const current = row.leave === undefined;
+  const time =
+    row.arrive === undefined
+      ? row.leave !== undefined
+        ? `Left ${fmtTime(row.leave)}`
+        : ''
+      : current
+        ? `${fmtTime(row.arrive)} · still here`
+        : `${fmtTime(row.arrive)} – ${fmtTime(row.leave!)}`;
+
   return (
-    <Pressable onPress={onPress} style={[s.routeRow, !last && s.divider]}>
-      <View style={[s.dot, { backgroundColor: named ? colors.black : colors.orange }]}>
-        <Text style={[s.dotText, { color: named ? '#fff' : colors.black }]}>{row.pin}</Text>
+    <Pressable onPress={() => onPress(row) || setOpen(!open)} style={s.tRow} accessibilityRole="button">
+      <View style={s.rail}>
+        {!first && <View style={[s.line, s.lineTop]} />}
+        {!last && <View style={[s.line, s.lineBottom]} />}
+        {current ? (
+          <View style={s.halo}>
+            <View style={s.dotCurrent} />
+          </View>
+        ) : (
+          <View style={[s.dot, row.kind === 'job' && s.dotJob]}>
+            {row.kind === 'job' ? <Text style={s.dotNum}>{row.jobNumber}</Text> : null}
+          </View>
+        )}
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.routeTitle}>
-          {row.label}
-          {row.labelEdited ? <Text style={s.editedTag}> · edited</Text> : null}
-        </Text>
-        <Text style={s.small}>
+      <View style={{ flex: 1, paddingVertical: 14 }}>
+        <View style={s.titleRow}>
+          <Text style={s.rowTitle} numberOfLines={1}>
+            {row.label}
+          </Text>
+          {current && <Pill text="Current" small />}
+          {row.labelEdited && <Text style={s.edited}>edited</Text>}
+        </View>
+        <Text style={s.rowSub}>
           {time}
-          {row.leave !== undefined && row.kind !== 'home' ? ` – ${fmtTime(row.leave)}` : ''}
           {row.kind === 'wholesaler' ? ' · Wholesaler' : ''}
         </Text>
+        {open && (
+          <View style={{ marginTop: 6, gap: 2 }}>
+            {address ? <Text style={s.rowSub}>{address}</Text> : null}
+            {row.leaveEstimated && <Text style={[s.rowSub, { color: colors.amber }]}>Leaving time is a guess</Text>}
+          </View>
+        )}
       </View>
-      {here && row.kind !== 'home' ? <Pill text="Now" tone="green" /> : row.kind !== 'home' ? <Text style={s.routeRight}>{fmtMins(row.minutes)}</Text> : null}
+      <View style={s.rowRight}>
+        <Text style={s.rowDur}>{fmtMins(row.minutes)}</Text>
+        {open ? <ChevronUp color={colors.sub} /> : <ChevronDown color={colors.sub} />}
+      </View>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  small: { fontSize: 14, color: colors.sub },
-  big: { fontSize: 56, fontWeight: '800', color: colors.text, marginTop: 10, letterSpacing: -1 },
-  stats: {
-    flexDirection: 'row',
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.silver,
-  },
-  statValue: { fontSize: 20, fontWeight: '700', color: colors.text },
-  editedTag: { color: colors.orange, fontWeight: '700' },
-  payRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
-  payValue: { fontSize: 22, fontWeight: '800', color: colors.text },
-  routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
-  dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  dotText: { fontSize: 14, fontWeight: '800' },
-  routeTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  routeRight: { fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: 'auto' },
-  buttons: { flexDirection: 'row', marginHorizontal: 16, marginTop: 4 },
-  bannerTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  bannerSub: { color: colors.silver, fontSize: 16, marginTop: 2 },
+  big: { fontSize: 76, lineHeight: 84, fontWeight: '900', color: colors.accent, letterSpacing: -1.5 },
+  lunch: { fontSize: 20, color: colors.sub, marginTop: 4 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18 },
+  stats: { flexDirection: 'row', gap: 10 },
+  statValue: { fontSize: 23, fontWeight: '900', color: colors.text },
+  statLabel: { fontSize: 17, color: colors.sub, marginTop: 4 },
+  onOff: { fontSize: 17, color: colors.sub, marginTop: 16 },
+  edited: { color: colors.accent, fontWeight: '700', fontSize: 14 },
+  fixLink: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, alignSelf: 'flex-start', paddingVertical: 6 },
+  fixText: { fontSize: 20, fontWeight: '600', color: colors.text },
+
+  siteHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  siteName: { fontSize: 34, fontWeight: '900', color: colors.text },
+  address: { fontSize: 18, color: colors.sub, marginTop: 6, lineHeight: 24 },
+
+  tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  rail: { width: RAIL, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  line: { position: 'absolute', width: 2, backgroundColor: colors.raised, left: RAIL / 2 - 1 },
+  lineTop: { top: 0, height: '50%' },
+  lineBottom: { bottom: 0, height: '50%' },
+  lineTransit: { top: 0, bottom: 0, backgroundColor: '#2A4257' },
+  transitDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, opacity: 0.7 },
+  transitText: { fontSize: 17, fontWeight: '600', color: colors.sub, paddingVertical: 12 },
+  dot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  dotJob: { width: 28, height: 28, borderRadius: 14, borderWidth: 0 },
+  dotNum: { fontSize: 14, fontWeight: '800', color: colors.accentInk },
+  halo: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
+  dotCurrent: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accent, borderWidth: 4, borderColor: colors.accentInk },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowTitle: { fontSize: 21, fontWeight: '800', color: colors.text, flexShrink: 1 },
+  rowSub: { fontSize: 17, color: colors.sub, marginTop: 4 },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingTop: 18 },
+  rowDur: { fontSize: 18, fontWeight: '800', color: colors.text },
+
+  bannerTitle: { color: colors.text, fontSize: 24, fontWeight: '900' },
+  bannerSub: { color: colors.sub, fontSize: 18, marginTop: 4 },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  btnRowOuter: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 16 },
 });

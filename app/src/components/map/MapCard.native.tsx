@@ -73,29 +73,36 @@ export function MapCard({ rows, trips, replay }: Props) {
         onMapReady={() => fitAll(false)}
       >
         {trips.map((t, i) => {
-          let color = colors.orange;
+          let color = colors.route;
           if (step !== null) {
             if (i > step) return null;
-            if (i < step) color = 'rgba(255,106,19,0.25)';
+            if (i < step) color = 'rgba(58,74,92,0.22)';
           }
           return <Polyline key={i} coordinates={t.coords.map(ll)} strokeColor={color} strokeWidth={4} lineCap="round" lineJoin="round" />;
         })}
         {pins.map((p) => (
-          <Marker key={p.key} coordinate={ll(p)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-            <View
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: p.named ? colors.black : colors.orange,
-                borderWidth: 3,
-                borderColor: '#fff',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ color: p.named ? '#fff' : colors.black, fontWeight: '800', fontSize: 12 }}>{p.text}</Text>
-            </View>
+          <Marker key={p.key} coordinate={ll(p)} anchor={p.named ? { x: 0.1, y: 0.5 } : { x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+            {p.named ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.route }} />
+                <Text style={{ color: colors.route, fontWeight: '600', fontSize: 13 }}>{p.label}</Text>
+              </View>
+            ) : (
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  backgroundColor: colors.accent,
+                  borderWidth: 2,
+                  borderColor: '#fff',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ color: colors.pinInk, fontWeight: '800', fontSize: 14 }}>{p.text}</Text>
+              </View>
+            )}
           </Marker>
         ))}
       </MapView>

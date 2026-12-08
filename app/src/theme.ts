@@ -1,21 +1,33 @@
-// Smoro look: hi-vis orange, black, silver. iOS-style light greys.
+// Dark navy theme with a light-blue accent (matches Codie's current tracker).
 export const colors = {
-  orange: '#FF6A13',
-  orangeSoft: '#FFE6D6',
-  black: '#111111',
-  silver: '#C9CDD2',
-  bg: '#F2F2F7',
-  card: '#FFFFFF',
-  text: '#111111',
-  sub: '#6B6B70',
-  line: '#E5E5EA',
-  green: '#1E9E55',
-  greenSoft: '#DDF3E6',
-  amber: '#B76E00',
-  amberSoft: '#FFF1D6',
-  mapLand: '#EBEBEB',
+  bg: '#0E141B', // screen
+  card: '#16202B', // cards, tab bar
+  raised: '#1D2C3D', // pills, chips, secondary buttons
+  border: '#1B2530', // card edges, dividers
+  text: '#FFFFFF',
+  sub: '#8A9AAB',
+  accent: '#7DD3FC', // big numbers, active tab, dots
+  accentInk: '#0E141B', // text on accent
+  pressed: '#24364A',
+
+  green: '#4ADE80',
+  greenSoft: 'rgba(74,222,128,0.14)',
+  amber: '#FBBF24',
+  amberSoft: 'rgba(251,191,36,0.14)',
+  red: '#F87171',
+  redDot: '#EF4444',
+
+  // Map (pale grey basemap look)
+  mapLand: '#ECEDEF',
   mapRoad: '#FFFFFF',
-  mapWater: '#D6DEE4',
+  mapGrid: '#F6F6F7',
+  route: '#3A4A5C',
+  pinInk: '#0E141B',
+  replayBtn: '#0B0F14',
+
+  // Brand logo only
+  brandOrange: '#FF6A13',
+  brandSilver: '#C9CDD2',
 };
 
-export const radius = 16;
+export const radius = 28;

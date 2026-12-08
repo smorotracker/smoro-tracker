@@ -126,7 +126,7 @@ export function HistoryScreen() {
       </ScrollView>
 
       <Sheet visible={!!openDay} title={openDay ? fmtDayLong(openDay.day) : ''} onClose={() => setOpenKey(null)}>
-        {openDay && <DayView r={openDay} isToday={openDay.day === today} />}
+        {openDay && <DayView r={openDay} isToday={openDay.day === today} showDayOff />}
       </Sheet>
     </View>
   );
@@ -163,7 +163,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
       {sh && !isFuture ? (
         <Text style={s.hours}>{fmtMins(d.paidMins)}</Text>
       ) : d.dayOff ? (
-        <Pill text={d.dayOff.note} tone="orange" />
+        <Pill text={d.dayOff.note} tone="accent" />
       ) : null}
     </Pressable>
   );
@@ -174,16 +174,16 @@ const s = StyleSheet.create({
   h1: { fontSize: 34, fontWeight: '800', color: colors.text },
   weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 12 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 36, color: colors.orange, fontWeight: '600', marginTop: -4 },
+  arrowText: { fontSize: 36, color: colors.accent, fontWeight: '600', marginTop: -4 },
   weekLabel: { fontSize: 20, fontWeight: '800', color: colors.text },
   small: { fontSize: 14, color: colors.sub },
   big: { fontSize: 32, fontWeight: '800', color: colors.text },
   payRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   payValue: { fontSize: 22, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   dateBox: { width: 44, alignItems: 'center' },
-  dayName: { fontSize: 13, fontWeight: '700', color: colors.orange, textTransform: 'uppercase' },
+  dayName: { fontSize: 13, fontWeight: '700', color: colors.accent, textTransform: 'uppercase' },
   dayNum: { fontSize: 22, fontWeight: '800', color: colors.text },
   times: { fontSize: 16, fontWeight: '600', color: colors.text },
   hours: { fontSize: 18, fontWeight: '800', color: colors.text },

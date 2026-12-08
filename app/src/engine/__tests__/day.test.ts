@@ -231,7 +231,7 @@ describe('edits: auto vs final', () => {
     });
     expect(r.shift?.start.final).toBe(edited);
     expect(r.shift?.start.source).toBe('codie');
-    expect(r.skipped[0]).toMatch(/^Start: auto would now be 6:10am/);
+    expect(r.skipped[0]).toMatch(/^Start: auto would now be 6:10 am/);
   });
   it('without the override, the field goes back to auto (undo)', () => {
     const r = run(TUE, normalDay, '16:00');
@@ -307,9 +307,9 @@ it('pay weeks run Thursday to Wednesday', () => {
 });
 
 it('times show in Brisbane time', () => {
-  expect(fmtTime(at(TUE, 6, 5))).toBe('6:05am');
-  expect(fmtTime(at(TUE, 12, 0))).toBe('12:00pm');
-  expect(fmtTime(at(TUE, 0, 0))).toBe('12:00am');
+  expect(fmtTime(at(TUE, 6, 5))).toBe('6:05 am');
+  expect(fmtTime(at(TUE, 12, 0))).toBe('12:00 pm');
+  expect(fmtTime(at(TUE, 0, 0))).toBe('12:00 am');
 });
 
 it('QLD public holidays', () => {

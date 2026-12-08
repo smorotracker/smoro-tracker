@@ -64,6 +64,12 @@ Change it first if you want a different one. Apple locks it after the first buil
    ("Where I am now") or type the address. Wholesalers can be added the same way,
    or left for the app to find.
 
+## Look
+
+Dark navy with a light-blue accent, matching the old tracker. Every colour is
+in `src/theme.ts`. Tabs: Workday, History, Settings. The Smoro logo sits at the
+top (no photo avatar). Times show as "6:15 am", hours as "7h 29m".
+
 ## Wholesalers: found automatically
 
 When Codie stops somewhere that is not saved (2 min or more), the phone asks Apple Maps

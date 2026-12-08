@@ -114,7 +114,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                         setEditing(null);
                       }}
                     >
-                      <Text style={[s.stepText, sh.lunchMins.final === m && { color: '#fff' }]}>{m}m</Text>
+                      <Text style={[s.stepText, sh.lunchMins.final === m && { color: colors.accentInk }]}>{m}m</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -132,7 +132,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
               <Pressable style={s.row} onPress={() => open({ kind: 'job', row }, row.jobNumber ?? 1)}>
                 <Text style={s.label}>{row.arrive !== undefined ? fmtTime(row.arrive) : ''}</Text>
                 <Text style={s.value}>{row.label}</Text>
-                <Pill text={row.labelEdited ? 'edited' : 'auto'} tone={row.labelEdited ? 'orange' : 'grey'} />
+                <Pill text={row.labelEdited ? 'edited' : 'auto'} tone={row.labelEdited ? 'accent' : 'grey'} />
               </Pressable>
               {editing?.kind === 'job' && editing.row.id === row.id && (
                 <View style={s.editor}>
@@ -146,7 +146,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                           setEditing(null);
                         }}
                       >
-                        <Text style={[s.stepText, row.jobNumber === n && { color: '#fff' }]}>{n}</Text>
+                        <Text style={[s.stepText, row.jobNumber === n && { color: colors.accentInk }]}>{n}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -167,15 +167,15 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
 }
 
 function SourceTag({ f }: { f?: Field<number | null> | Field<number> }) {
-  if (f?.source === 'codie') return <Pill text="edited" tone="orange" />;
+  if (f?.source === 'codie') return <Pill text="edited" tone="accent" />;
   return <Pill text="auto" tone="grey" />;
 }
 
 const s = StyleSheet.create({
-  block: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
+  block: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: 10 },
   label: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
-  value: { fontSize: 17, fontWeight: '700', color: colors.orange },
+  value: { fontSize: 17, fontWeight: '700', color: colors.accent },
   editor: { paddingBottom: 14, gap: 12 },
   steps: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   step: {
@@ -184,12 +184,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: colors.line,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  stepOn: { backgroundColor: colors.black, borderColor: colors.black },
+  stepOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   stepText: { fontSize: 16, fontWeight: '700', color: colors.text },
   draft: { fontSize: 32, fontWeight: '800', color: colors.text, textAlign: 'center' },
   actions: { flexDirection: 'row' },

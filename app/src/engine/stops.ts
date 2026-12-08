@@ -172,7 +172,7 @@ export function buildRows(stops: Visit[], now: number, jobOverrides: Record<stri
     if (v.place) {
       const kind = v.place.kind;
       const pin = kind === 'home' ? 'H' : kind === 'shed' ? 'S' : wholesalerPin(v.place.name);
-      mains.push({ v, row: { id: stopId(kind, v.arrive), kind, label: v.place.name, pin, ...base } });
+      mains.push({ v, row: { id: stopId(kind, v.arrive), kind, label: v.place.name, pin, address: v.place.address, ...base } });
       continue;
     }
     if (dwell < RULES.jobMinMins) continue; // small stop: part of transit

@@ -11,9 +11,9 @@ export function Logo({ size = 36 }: { size?: number }) {
         </ClipPath>
       </Defs>
       <G clipPath="url(#r)">
-        <Rect x="0" y="0" width="100" height="100" fill={colors.orange} />
-        <Rect x="0" y="30" width="100" height="9" fill={colors.silver} />
-        <Rect x="0" y="62" width="100" height="9" fill={colors.silver} />
+        <Rect x="0" y="0" width="100" height="100" fill={colors.brandOrange} />
+        <Rect x="0" y="30" width="100" height="9" fill={colors.brandSilver} />
+        <Rect x="0" y="62" width="100" height="9" fill={colors.brandSilver} />
       </G>
       <SvgText
         x="50"
@@ -21,7 +21,7 @@ export function Logo({ size = 36 }: { size?: number }) {
         fontSize="78"
         fontWeight="900"
         textAnchor="middle"
-        fill={colors.black}
+        fill="#111111"
         fontFamily="Arial Black, Helvetica, Arial, sans-serif"
       >
         S

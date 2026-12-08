@@ -18,8 +18,8 @@ export function PlaceMap({ place }: { place: Place }) {
         rotateEnabled={false}
         toolbarEnabled={false}
       >
-        <Circle center={center} radius={place.radius} strokeColor={colors.orange} fillColor="rgba(255,106,19,0.15)" />
-        <Marker coordinate={center} pinColor={colors.orange} />
+        <Circle center={center} radius={place.radius} strokeColor={colors.route} fillColor="rgba(125,211,252,0.3)" />
+        <Marker coordinate={center} pinColor={colors.accent} />
       </MapView>
     </View>
   );

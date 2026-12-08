@@ -180,3 +180,21 @@ export async function findAddress(address: string) {
     return null;
   }
 }
+
+const addressCache = new Map<string, string | null>();
+
+/** Map position -> short street address (Apple's geocoder on iPhone). */
+export async function lookupAddress(lat: number, lon: number): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+  const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  if (addressCache.has(key)) return addressCache.get(key)!;
+  try {
+    const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
+    const street = [a?.streetNumber, a?.street].filter(Boolean).join(' ');
+    const text = a ? [street || a.name, a.district || a.city].filter(Boolean).join(', ') : null;
+    addressCache.set(key, text || null);
+    return text || null;
+  } catch {
+    return null;
+  }
+}
