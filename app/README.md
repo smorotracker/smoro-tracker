@@ -60,7 +60,9 @@ Change it first if you want a different one. Apple locks it after the first buil
 
 1. Settings → turn **Demo data** off.
 2. Turn **Location tracking** on. Pick **Allow While Using**, then **Change to Always Allow** when asked.
-3. Saved places → **Save where I am** at Home, the Shed and each wholesaler.
+3. Saved places → **+ Add a place** for Home and the Shed. Either stand there
+   ("Where I am now") or type the address. Wholesalers can be added the same way,
+   or left for the app to find.
 
 ## Wholesalers: found automatically
 
@@ -84,7 +86,7 @@ Needs a real iPhone build to test (the web preview shows a sample one to check).
 3. ~~Going back to an earlier job site later in the day keeps its job number.~~ **Confirmed by Codie, 8 Dec 2026.**
 4. Still at a site at 9:42pm: finish = last reading there, marked "needs verifying".
 5. ~~Wholesaler branches.~~ **Decided by Codie, 8 Dec 2026:** both. The app notices
-   wholesalers by itself (below) and "Save where I am" still works by hand.
+   wholesalers by itself (below) and places can still be added by hand.
 6. Public holidays: Ekka and any Anzac Day weekend extra day are not included.
 7. All data stays on the phone. No backup or export yet. Past days from the
    current tracker are not imported.

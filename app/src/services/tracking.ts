@@ -169,3 +169,14 @@ export async function currentPosition() {
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   return { lat: pos.coords.latitude, lon: pos.coords.longitude };
 }
+
+/** Address -> map position (Apple's geocoder on iPhone). null if not found or not available. */
+export async function findAddress(address: string) {
+  if (Platform.OS === 'web') return null;
+  try {
+    const [hit] = await Location.geocodeAsync(address);
+    return hit ? { lat: hit.latitude, lon: hit.longitude } : null;
+  } catch {
+    return null;
+  }
+}

@@ -5,6 +5,7 @@ import { PlaceCheckSheet } from '../components/PlaceCheckSheet';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { RULES } from '../engine/rules';
+import { WHOLESALERS } from '../engine/wholesalers';
 import { fmtMins, MIN } from '../engine/time';
 import { Place, PlaceKind } from '../engine/types';
 import { useApp } from '../state/AppState';
@@ -112,11 +113,9 @@ export function SettingsScreen() {
           />
         ))}
       </Card>
-      {!settings.demo && (
-        <View style={s.buttons}>
-          <Button title="Save where I am" kind="secondary" onPress={() => setAddOpen(true)} />
-        </View>
-      )}
+      <View style={s.buttons}>
+        <Button title="+ Add a place" kind="secondary" onPress={() => setAddOpen(true)} />
+      </View>
 
       <Text style={s.foot}>Version 1.0.0</Text>
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
@@ -126,47 +125,85 @@ export function SettingsScreen() {
 }
 
 function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { addPlaceHere } = useApp();
-  const [name, setName] = useState('');
+  const { addPlace } = useApp();
+  const [name, setName] = useState('Home');
   const [kind, setKind] = useState<PlaceKind>('home');
+  const [where, setWhere] = useState<'here' | 'address'>('here');
+  const [address, setAddress] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const pickKind = (k: PlaceKind) => {
+    setKind(k);
+    setName(k === 'home' ? 'Home' : k === 'shed' ? 'Shed' : '');
+  };
+
+  const save = async () => {
+    if (!name.trim()) return setErr('Add a name');
+    if (where === 'address' && !address.trim()) return setErr('Type the address');
+    setBusy(true);
+    const res = await addPlace(name.trim(), kind, where === 'here' ? 'here' : { address });
+    setBusy(false);
+    if (res === 'no-location') return setErr('Could not get your location');
+    if (res === 'not-found') return setErr('Address not found. Check it and try again.');
+    setAddress('');
+    setErr('');
+    setWhere('here');
+    pickKind('home');
+    onClose();
+  };
 
   return (
-    <Sheet visible={visible} title="Save this spot" onClose={onClose}>
+    <Sheet visible={visible} title="Add a place" onClose={onClose}>
       <SectionTitle>Type</SectionTitle>
       <View style={s.chips}>
         {(['home', 'shed', 'wholesaler'] as PlaceKind[]).map((k) => (
-          <Pressable
-            key={k}
-            onPress={() => {
-              setKind(k);
-              if (!name || ['Home', 'Shed'].includes(name)) setName(k === 'home' ? 'Home' : k === 'shed' ? 'Shed' : '');
-            }}
-            style={[s.chip, kind === k && s.chipOn]}
-          >
-            <Text style={[s.chipText, kind === k && { color: '#fff' }]}>{KIND_LABEL[k]}</Text>
-          </Pressable>
+          <Chip key={k} text={KIND_LABEL[k]} on={kind === k} onPress={() => pickKind(k)} />
         ))}
       </View>
+
       <SectionTitle>Name</SectionTitle>
+      {kind === 'wholesaler' && (
+        <View style={s.chips}>
+          {WHOLESALERS.map((w) => (
+            <Chip key={w.brand} text={w.brand} on={name === w.brand} onPress={() => setName(w.brand)} />
+          ))}
+        </View>
+      )}
       <Card>
-        <TextInput value={name} onChangeText={setName} placeholder="e.g. L&H" style={s.input} autoCapitalize="words" />
+        <TextInput value={name} onChangeText={setName} placeholder="Name" style={s.input} autoCapitalize="words" />
       </Card>
+
+      <SectionTitle>Where</SectionTitle>
+      <View style={s.chips}>
+        <Chip text="Where I am now" on={where === 'here'} onPress={() => setWhere('here')} />
+        <Chip text="Type an address" on={where === 'address'} onPress={() => setWhere('address')} />
+      </View>
+      {where === 'address' && (
+        <Card>
+          <TextInput
+            value={address}
+            onChangeText={setAddress}
+            placeholder="e.g. 12 Smith St, Capalaba"
+            style={s.input}
+            autoCapitalize="words"
+          />
+        </Card>
+      )}
+
       <View style={s.buttons}>
-        <Button
-          title="Save"
-          onPress={async () => {
-            if (!name.trim()) return setErr('Add a name');
-            const ok = await addPlaceHere(name.trim(), kind);
-            if (!ok) return setErr('Could not get your location');
-            setName('');
-            setErr('');
-            onClose();
-          }}
-        />
+        <Button title={busy ? 'Saving…' : 'Save'} onPress={save} />
       </View>
       {err ? <Text style={s.msg}>{err}</Text> : null}
     </Sheet>
+  );
+}
+
+function Chip({ text, on, onPress }: { text: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[s.chip, on && s.chipOn]}>
+      <Text style={[s.chipText, on && { color: '#fff' }]}>{text}</Text>
+    </Pressable>
   );
 }
 

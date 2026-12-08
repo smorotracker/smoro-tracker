@@ -6,9 +6,10 @@ import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../eng
 import { loadDay, placesFor, runCloser } from '../services/days';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications } from '../services/notify';
 import { getSettings, makeStore, saveSettings, Settings } from '../services/store';
-import { currentPosition, refreshFences, StartResult, startTracking, stopTracking } from '../services/tracking';
+import { currentPosition, findAddress, refreshFences, StartResult, startTracking, stopTracking } from '../services/tracking';
 
 type TimeField = 'start' | 'finish' | 'lunchMins';
+export type AddResult = 'ok' | 'no-location' | 'not-found';
 
 type Ctx = {
   ready: boolean;
@@ -27,7 +28,8 @@ type Ctx = {
   setDayOff: (day: string, note: DayOffNote, half: boolean) => Promise<void>;
   clearDayOff: (day: string) => Promise<void>;
   answerEarly: (day: string, a: 'yes' | 'no') => Promise<void>;
-  addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
+  /** where: 'here' = current spot, or a typed address. */
+  addPlace: (name: string, kind: PlaceKind, where: 'here' | { address: string }) => Promise<AddResult>;
   removePlace: (id: string) => Promise<void>;
   keepPlace: (id: string) => Promise<void>;
   pendingCount: number;
@@ -169,18 +171,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await closeAndAsk();
     },
 
-    async addPlaceHere(name, kind) {
-      const pos = await currentPosition();
-      if (!pos) return false;
-      const st = makeStore(false);
-      const list = await st.getPlaces();
+    async addPlace(name, kind, where) {
+      const demo = settingsRef.current.demo;
+      let pos: { lat: number; lon: number } | null;
+      let address: string | undefined;
+      if (where === 'here') {
+        pos = await currentPosition();
+        // Web preview has no GPS: use a sample spot so the screen can be tried.
+        if (!pos && demo && !canTrack) pos = { lat: -27.47 + Math.random() * 0.05, lon: 153.02 + Math.random() * 0.05 };
+        if (!pos) return 'no-location';
+      } else {
+        address = where.address.trim();
+        pos = await findAddress(address);
+        if (!pos && demo && !canTrack) pos = { lat: -27.47 + Math.random() * 0.05, lon: 153.02 + Math.random() * 0.05 };
+        if (!pos) return 'not-found';
+      }
+      const st = store();
       const radius = kind === 'wholesaler' ? RULES.wholesalerRadiusM : 100;
-      const next = [...list, { id: `p${Date.now()}`, name, kind, radius, ...pos }];
+      const next = [...(await st.getPlaces()), { id: `p${Date.now()}`, name, kind, radius, address, ...pos }];
       await st.savePlaces(next);
-      if (!settingsRef.current.demo) setPlaces(next);
-      await refreshFences();
+      setPlaces(next);
+      if (!demo) await refreshFences();
       bump();
-      return true;
+      return 'ok';
     },
     async removePlace(id) {
       const st = store();
