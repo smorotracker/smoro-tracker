@@ -9,6 +9,7 @@ export type Settings = {
   holidays: boolean;
   demo: boolean;
   weekReminder: boolean; // Wednesday 5pm: check this pay week
+  onboarded: boolean; // welcome screens done
 };
 
 export type DayMeta = {
@@ -17,7 +18,7 @@ export type DayMeta = {
   note?: string;
 };
 
-export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true };
+export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false };
 
 async function getJSON<T>(key: string, fallback: T): Promise<T> {
   try {
