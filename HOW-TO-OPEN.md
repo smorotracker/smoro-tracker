@@ -19,7 +19,8 @@ The demo shows made-up days. It does not track you.
 3. On your iPhone, get the **TestFlight** app from the App Store.
 4. Open the invite email. Tap **Install**.
 5. Open **Smoro** from your Home Screen.
-6. When it asks about location, tap **Always Allow**.
+6. When it asks about location, tap **Allow While Using App**.
+   Later it asks again. Tap **Change to Always Allow**.
 7. When it asks about notifications, tap **Allow**.
 
 Then leave it. It tracks by itself.
