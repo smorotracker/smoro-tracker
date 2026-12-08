@@ -4,10 +4,17 @@ Expo (React Native, TypeScript) app. Built in the cloud with EAS, so no Mac is n
 
 ## Status (8 Dec 2026)
 
-- `src/engine/` is the one decider: raw location events in, one day's hours out. Pure TypeScript, no phone code, 23 tests.
-- It is ported from the written rules in `../CONTEXT.md`, **not** from the live tracker's code. Before it replaces anything, it must pass the rule 12 replay gate against real past days.
-- `src/location/tracking.ts` runs background location (movement pings) and geofences on saved places (max 20 on iOS).
-- `App.tsx` is a first screen only: today's start, finish, paid hours and overtime.
+- **Engine** (`src/engine/`): the one decider. Raw location events in, one day's hours out. 28 tests, including the replay gate.
+- **Screens** (`src/app/`, Expo Router): Today (hours card, workday map, Replay day, route bottom-to-top, day off, early-finish question), History (Thu–Wed pay weeks, swipe left = last week, right = next week, QLD holidays), Places (save where I am now, tracking on/off, demo day).
+- **Tracking** (`src/location/tracking.ts`): live updates + geofences + driving detection. See Tracking design.
+- **Demo day**: turn on in Places to see a made-up day on the simulator or a phone with no real data.
+- The engine is ported from the written rules in `../CONTEXT.md`, **not** from the live tracker's code. Before it replaces anything, real past days must pass the replay gate.
+
+## Replay harness (test days without a phone)
+
+- `npm test` replays every file in `fixtures/days/` and fails if a day's hours change (rule 12).
+- `REPLAY_FILE=fixtures/days/owntracks-sample.json npm run replay` prints one day.
+- OwnTracks exports load directly (`"format": "owntracks"`), so real past days from the live tracker can be checked. See `fixtures/README.md`.
 
 ## Rules covered by the engine
 
@@ -24,7 +31,7 @@ Expo (React Native, TypeScript) app. Built in the cloud with EAS, so no Mac is n
 | 9 Day off / half day | Yes (notes stored, no UI yet) |
 | 10 Pay estimate, Thu–Wed weeks | Yes |
 | 11 Transit rows | Yes |
-| 12 Replay gate | Not yet: needs exported past days |
+| 12 Replay gate | Harness built; needs real past days exported from the live tracker |
 | 13 Test tracker | n/a |
 
 Every time stores `auto` and `final` with a source (`auto` / `codie`), matching features 1 and 2.
@@ -43,7 +50,8 @@ npx eas-cli@latest build --profile development --platform ios   # needs the paid
 - Always-on, low power: significant-location-change (about 500 m, set by iOS), geofences on saved places (max 20), and iOS visits.
 - Driving: Core Motion activity ("automotive") switches high-accuracy GPS on only while driving, for exact transit times, then off again.
 - Core Motion keeps about 7 days of activity history, so driving periods can be backfilled even when the app wasn't running.
-- Needs one custom Swift module (significant-change, visits, Core Motion). expo-location doesn't expose these. Builds fine on EAS.
+- expo-location 58's new background API covers live updates, relaunch after termination (iOS 17+), and motion activity, so no custom Swift is needed for these.
+- Still needs a small custom Swift module later for iOS visits and Core Motion history backfill. Builds fine on EAS.
 
 ### Real-device test items (can't be tested in the cloud)
 
@@ -54,7 +62,8 @@ npx eas-cli@latest build --profile development --platform ios   # needs the paid
 
 ## Not built yet
 
-- iOS "visits" (needs a small custom Swift module; builds fine on EAS)
-- Map, replay day, history, places screen, edits screen, day off button
-- Expo Router (the template starts without it; add when there is more than one screen)
+- iOS visits and Core Motion history backfill (custom Swift module)
+- Fix times screen (edit start, finish, lunch, job numbers) and the "edited" tag details
+- Exports (auto and final values)
+- App icon and splash in Smoro orange
 - Picking the nearest 20 geofences when there are more saved places

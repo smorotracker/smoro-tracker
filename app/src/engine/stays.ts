@@ -47,12 +47,15 @@ export function buildStays(events: LocationEvent[], settings: Settings): Stay[] 
 
   for (const e of sorted) {
     if (!cur) {
-      if (e.kind === 'exit') continue; // an exit with nothing open tells us nothing new
+      if (e.kind === 'exit' || e.kind === 'leave') continue; // a leave with nothing open tells us nothing new
       cur = open(e);
       stays.push(cur);
       continue;
     }
-    if (e.kind === 'exit' && cur.place && e.placeId === cur.place.id) {
+    const exactLeave =
+      (e.kind === 'exit' && cur.place !== undefined && e.placeId === cur.place.id) ||
+      (e.kind === 'leave' && distanceM(cur.lat, cur.lon, e.lat, e.lon) <= Math.max(cur.place?.radius ?? 0, settings.stayRadius));
+    if (exactLeave) {
       close(cur, e, true);
       cur = null;
       continue;
@@ -64,7 +67,7 @@ export function buildStays(events: LocationEvent[], settings: Settings): Stay[] 
       continue;
     }
     close(cur, e, false);
-    cur = e.kind === 'exit' ? null : open(e);
+    cur = e.kind === 'exit' || e.kind === 'leave' ? null : open(e);
     if (cur) stays.push(cur);
   }
   return stays;

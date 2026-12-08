@@ -30,9 +30,12 @@
           "locationAlwaysAndWhenInUsePermission": "Smoro uses your location in the background to work out when you start and finish work, so you never have to clock on or off.",
           "locationWhenInUsePermission": "Smoro uses your location to work out when you start and finish work.",
           "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true
+          "isAndroidBackgroundLocationEnabled": true,
+          "motionUsagePermission": "Smoro uses motion to tell when you are driving, so travel time between jobs is accurate."
         }
-      ]
-    ]
+      ],
+      "expo-router"
+    ],
+    "scheme": "smoro"
   }
 }

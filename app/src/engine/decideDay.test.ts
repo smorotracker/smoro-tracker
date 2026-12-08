@@ -212,3 +212,33 @@ describe('jobs, transit and day off (rules 6, 9, 11)', () => {
     expect(hm(d.finish.final)).toBe('11:00');
   });
 });
+
+describe('iOS visits', () => {
+  it('a visit leave event gives an exact, unflagged finish at an unsaved site', () => {
+    const ev: LocationEvent[] = [
+      { t: at(D, '06:05'), ...SITE_A, kind: 'arrive' },
+      { t: at(D, '15:07'), ...SITE_A, kind: 'leave' },
+      p('15:25', HOME),
+    ];
+    const d = decideDay(D, ev, settings, { now: NIGHT });
+    expect(hm(d.start.final)).toBe('06:05');
+    expect(hm(d.finish.final)).toBe('15:07');
+    expect(d.needsVerifying).toBe(false);
+  });
+});
+
+describe('day-closer', () => {
+  it('closes a day still open at 21:42 at the last site, flagged', () => {
+    const ev = [p('06:00', SITE_A), p('14:00', SITE_B), p('17:00', SERVO)];
+    const d = decideDay(D, ev, settings, { now: at(D, '21:43'), closeAt: at(D, '21:42') });
+    expect(d.status).toBe('closed');
+    expect(d.needsVerifying).toBe(true);
+    expect(d.finish.final).not.toBeNull();
+  });
+
+  it('leaves the day open before 21:42', () => {
+    const ev = [p('06:00', SITE_A), p('14:00', SITE_B)];
+    const d = decideDay(D, ev, settings, { now: at(D, '18:00'), closeAt: at(D, '21:42') });
+    expect(d.status).toBe('open');
+  });
+});

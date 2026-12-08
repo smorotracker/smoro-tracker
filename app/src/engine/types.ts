@@ -1,7 +1,11 @@
 // Core data types for the Smoro day engine.
 // All timestamps are epoch milliseconds (UTC). Local times are Australia/Brisbane.
 
-export type EventKind = 'ping' | 'enter' | 'exit';
+/**
+ * ping: a location fix. enter/exit: a geofence on a saved place.
+ * arrive/leave: an iOS visit (exact arrive and leave times at any spot).
+ */
+export type EventKind = 'ping' | 'enter' | 'exit' | 'arrive' | 'leave';
 
 /** One raw location event. The engine never edits these; it only reads them. */
 export interface LocationEvent {
@@ -51,6 +55,8 @@ export interface RouteRow {
   jobNumber?: number;
   /** Counts as work time (rules 6, 7, 8). */
   isWork: boolean;
+  lat: number;
+  lon: number;
   /** Transit rows bunch several small stops (rule 11). */
   stops?: number;
 }

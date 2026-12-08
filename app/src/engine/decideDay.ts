@@ -21,6 +21,11 @@ export interface DecideOptions {
   previous?: DayResult;
   overrides?: DayOverrides;
   dayOff?: DayOff;
+  /**
+   * Day-closer: once now passes this time, a day still open is closed at the
+   * last work stay's leave time and flagged "needs verifying".
+   */
+  closeAt?: number;
 }
 
 interface Classified {
@@ -96,7 +101,16 @@ function buildRoute(rows: Classified[], jobs: Map<Stay, number>): RouteRow[] {
         last.depart = c.stay.depart;
         last.stops = (last.stops ?? 1) + 1;
       } else {
-        route.push({ role: 'transit', label: 'Transit', arrive: c.stay.arrive, depart: c.stay.depart, isWork: false, stops: 1 });
+        route.push({
+          role: 'transit',
+          label: 'Transit',
+          arrive: c.stay.arrive,
+          depart: c.stay.depart,
+          isWork: false,
+          lat: c.stay.lat,
+          lon: c.stay.lon,
+          stops: 1,
+        });
       }
       continue;
     }
@@ -108,6 +122,8 @@ function buildRoute(rows: Classified[], jobs: Map<Stay, number>): RouteRow[] {
       depart: c.stay.depart,
       jobNumber,
       isWork: c.isWork,
+      lat: c.stay.lat,
+      lon: c.stay.lon,
     });
   }
   return route;
@@ -215,6 +231,16 @@ export function decideDay(
     }
   }
 
+  // Day-closer: still open at night → close at the last work stay, flagged.
+  let closedByCloser = false;
+  if (status !== 'closed' && opts.closeAt !== undefined && now >= opts.closeAt) {
+    const lastWork = [...rows.slice(firstIdx)].reverse().find((c) => c.isWork);
+    finishStay = lastWork?.stay;
+    finishAt = lastWork ? lastWork.stay.depart ?? lastWork.stay.lastInside : null;
+    status = 'closed';
+    closedByCloser = true;
+  }
+
   // Rule 9: half day keeps the morning; the shift ends when the button was pressed.
   if (dayOff?.halfDayAt !== undefined) {
     finishAt = finishAt === null ? dayOff.halfDayAt : Math.min(finishAt, dayOff.halfDayAt);
@@ -228,7 +254,7 @@ export function decideDay(
       status,
       start: field(startAt, overrides?.start),
       finish: field(finishAt, overrides?.finish),
-      needsVerifying: finishStay?.departEstimated ?? false,
+      needsVerifying: closedByCloser || (finishStay?.departEstimated ?? false),
     },
     overrides,
     settings,
