@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { saved } from '../services/haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { checkPayslip, parseHours } from '../engine/payslip';
@@ -85,6 +86,7 @@ function PayslipSheet({ w, hours, visible, onClose }: { w: WeekSummary; hours: n
     const h = parseHours(text);
     if (h === null) return setErr('Type the hours, like 38 or 37.5');
     await setPayslip(w.start, h);
+    saved();
     onClose();
   };
 

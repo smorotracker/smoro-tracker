@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { saved } from '../services/haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DayResult } from '../engine/types';
@@ -37,7 +38,10 @@ export function NoteSheet({ r, visible, onClose }: { r: DayResult; visible: bool
 
   // Done and Save both keep what was typed.
   const save = async () => {
-    if (text.trim() !== (r.note ?? '')) await setNote(r.day, text);
+    if (text.trim() !== (r.note ?? '')) {
+      await setNote(r.day, text);
+      saved();
+    }
     onClose();
   };
 
