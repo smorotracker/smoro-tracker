@@ -1,0 +1,53 @@
+{
+  "name": "OwnTracks format: one site all day, servo on the way home, home after 3pm",
+  "day": "2026-12-08",
+  "format": "owntracks",
+  "places": [
+    {
+      "id": "home",
+      "name": "Home",
+      "kind": "home",
+      "lat": -27.5,
+      "lon": 153,
+      "radius": 150
+    }
+  ],
+  "pings": [
+    {
+      "_type": "location",
+      "lat": -27.5,
+      "lon": 153,
+      "tst": 1796672400
+    },
+    {
+      "_type": "location",
+      "lat": -27.45,
+      "lon": 153,
+      "tst": 1796674800
+    },
+    {
+      "_type": "location",
+      "lat": -27.475,
+      "lon": 153,
+      "tst": 1796706000
+    },
+    {
+      "_type": "location",
+      "lat": -27.475,
+      "lon": 153,
+      "tst": 1796706600
+    },
+    {
+      "_type": "location",
+      "lat": -27.5,
+      "lon": 153,
+      "tst": 1796707500
+    }
+  ],
+  "expect": {
+    "status": "finished",
+    "start": "6:20am",
+    "finish": "2:55pm",
+    "finishEstimated": true
+  }
+}

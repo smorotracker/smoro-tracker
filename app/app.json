@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Smoro",
+    "slug": "smoro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.smoro.tracker",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "fetch",
+          "processing"
+        ],
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
+        "NSLocationWhenInUseUsageDescription": "Smoro uses your location to work out your start and finish times."
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
+          "locationWhenInUsePermission": "Smoro uses your location to work out your start and finish times.",
+          "isIosBackgroundLocationEnabled": true,
+          "motionUsagePermission": "Smoro uses motion to tell when you are driving, so travel time between jobs is accurate."
+        }
+      ],
+      "expo-notifications",
+      "expo-background-task"
+    ],
+    "scheme": "smoro",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FF6A13"
+    }
+  }
+}
