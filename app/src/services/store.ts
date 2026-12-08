@@ -65,6 +65,11 @@ export function makeStore(demo: boolean) {
     saveMeta: (day: string, m: DayMeta) => setJSON(k(`meta:${day}`), m),
     getLastClosed: () => getJSON<string | null>(k('lastClosed'), null),
     saveLastClosed: (day: string) => setJSON(k('lastClosed'), day),
+    getPayslip: (weekStart: string) => getJSON<number | null>(k(`payslip:${weekStart}`), null),
+    async savePayslip(weekStart: string, hours: number | null) {
+      if (hours === null) await AsyncStorage.removeItem(k(`payslip:${weekStart}`)).catch(() => {});
+      else await setJSON(k(`payslip:${weekStart}`), hours);
+    },
     getLastPing: () => getJSON<Ping | null>(k('lastPing'), null),
     saveLastPing: (p: Ping) => setJSON(k('lastPing'), p),
   };

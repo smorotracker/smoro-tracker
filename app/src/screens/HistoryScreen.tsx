@@ -10,6 +10,7 @@ import { shareText } from '../services/share';
 import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
+import { PayslipCard } from '../components/PayslipCard';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { useApp } from '../state/AppState';
@@ -114,6 +115,7 @@ export function HistoryScreen() {
                 </Pressable>
               )}
               {shareMsg ? <Text style={s.hint}>{shareMsg}</Text> : null}
+              {!future && week && week.daysWorked > 0 && <PayslipCard w={week} />}
 
               <SectionTitle>Days</SectionTitle>
               <Card style={{ paddingVertical: 4 }}>
