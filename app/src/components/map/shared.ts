@@ -4,7 +4,7 @@ import { PathPoint, RouteRow } from '../../engine/types';
 
 export type MapProps = { rows: RouteRow[]; path: PathPoint[] };
 
-export type Pin = { key: string; text: string; named: boolean; lat: number; lon: number };
+export type Pin = { key: string; text: string; label: string; named: boolean; lat: number; lon: number };
 
 export type Trip = { from: RouteRow; to: RouteRow; coords: { lat: number; lon: number }[]; metres: number };
 
@@ -16,7 +16,7 @@ export function pinsFor(rows: RouteRow[]): Pin[] {
     const named = r.kind !== 'job';
     const dupe = pins.find((p) => p.text === r.pin && distance(p, { lat: r.lat!, lon: r.lon! }) < 200);
     if (dupe) continue;
-    pins.push({ key: r.id, text: r.pin ?? '?', named, lat: r.lat, lon: r.lon });
+    pins.push({ key: r.id, text: r.pin ?? '?', label: r.label, named, lat: r.lat, lon: r.lon });
   }
   return pins;
 }
@@ -105,4 +105,9 @@ export function useReplay(trips: Trip[]) {
     jumpTo: (tripIndex: number) => playFrom(tripIndex),
     stop,
   };
+}
+
+/** Job sites in time order, for the "Draw, then sweep" route line. */
+export function jobsFor(rows: RouteRow[]): RouteRow[] {
+  return rows.filter((r) => r.kind === 'job' && r.lat !== undefined && r.lon !== undefined);
 }

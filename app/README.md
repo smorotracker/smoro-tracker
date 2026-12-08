@@ -7,7 +7,13 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 
 ## Status
 
+**Look (8 Dec 2026):** dark navy with a light-blue accent, matched to codie's web app screenshots. Floating tab bar: Workday, History, Savings (placeholder), Settings.
+
+**Route line:** "Draw, then sweep" from codie's spec (`src/components/map/RouteLine.tsx`, `routePath.ts`). 5 s loop forever: draw in, one beam sweep, fade out. Colours picked by codie: navy line #3E5468, blue glow #7DD3FC, pale core #CFF1FF. Shown when the map is idle; Replay day shows the real driving trips.
+
 **Built**
+- Past-day checker: `npm run replay` replays OwnTracks days in `fixtures/days/` (rule 12 gate).
+- Tracking uses expo-location's newer API: pauses while still, relaunches after close (iOS 17+), navigation-accuracy GPS only while driving.
 - Rules engine (`src/engine/`): stops, jobs, transit, start, finish, lunch, overtime, pay.
 - Background tracking (`src/services/tracking.ts`): location every ~50 m of movement,
   plus fences (geofences) for saved places and a "here" fence where the phone stops.

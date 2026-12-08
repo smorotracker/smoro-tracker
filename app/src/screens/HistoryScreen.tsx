@@ -1,3 +1,4 @@
+import { TAB_BAR_SPACE } from '../components/TabBar';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayView } from '../components/DayView';
@@ -66,7 +67,7 @@ export function HistoryScreen() {
 
   return (
     <View style={{ flex: 1 }} {...pan.panHandlers}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
         <View style={s.header}>
           <Text style={s.h1}>History</Text>
         </View>

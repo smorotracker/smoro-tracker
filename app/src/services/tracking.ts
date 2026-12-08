@@ -1,6 +1,6 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as Location from 'expo-location';
-import { defineLocationTask, LocationProfile, LocationUpdatesHandle } from 'expo-location/next';
+import type * as LocationNext from 'expo-location/next';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { distance } from '../engine/geo';
@@ -9,6 +9,10 @@ import { Ping, Place } from '../engine/types';
 import { runCloser } from './days';
 import { askEarlyHome } from './notify';
 import { getSettings, makeStore } from './store';
+
+// The new location API has no web version, so it's only loaded on the phone.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const next: typeof LocationNext | null = Platform.OS === 'web' ? null : require('expo-location/next');
 
 // Background location tracking. No clock on/off buttons: this runs all the time.
 //
@@ -75,17 +79,18 @@ async function onPositions(pings: Ping[]) {
   await afterNewData();
 }
 
-let profile: LocationProfile = LocationProfile.DEFAULT;
+let profile: LocationNext.LocationProfile | null = null;
 let motionSub: Location.LocationSubscription | null = null;
 
-async function startPositions(next: LocationProfile) {
-  const handle = new LocationUpdatesHandle(LOCATION_TASK);
+async function startPositions(want: LocationNext.LocationProfile) {
+  if (!next) return;
+  const handle = new next.LocationUpdatesHandle(LOCATION_TASK);
   if (await handle.hasStarted()) {
-    if (next === profile) return;
+    if (want === profile) return;
     await handle.stop();
   }
-  profile = next;
-  await handle.withProfile(next).start();
+  profile = want;
+  await handle.withProfile(want).start();
 }
 
 /** High-accuracy navigation profile only while driving. Optional: needs Motion permission. */
@@ -96,7 +101,7 @@ async function watchDriving() {
   motionSub = await Location.watchMotionActivityAsync((m) => {
     const a = m.activities.automotive;
     const driving = a.detected && a.confidence >= Location.MotionActivityConfidence.Medium;
-    void startPositions(driving ? LocationProfile.AUTOMOTIVE_NAVIGATION : LocationProfile.DEFAULT).catch(() => {});
+    void startPositions(driving ? next!.LocationProfile.AUTOMOTIVE_NAVIGATION : next!.LocationProfile.DEFAULT).catch(() => {});
   });
 }
 
@@ -123,7 +128,7 @@ async function setFences(places: Place[], here: { lat: number; lon: number } | n
 }
 
 if (Platform.OS !== 'web') {
-  defineLocationTask({
+  next!.defineLocationTask({
     taskName: LOCATION_TASK,
     onPosition: (p) => {
       void onPositions([
@@ -174,7 +179,7 @@ export async function startTracking(): Promise<StartResult> {
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (!bg.granted) return 'no-background';
 
-  await startPositions(LocationProfile.DEFAULT);
+  await startPositions(next!.LocationProfile.DEFAULT);
   await watchDriving();
   const here = await Location.getLastKnownPositionAsync();
   hereFence = here ? { lat: here.coords.latitude, lon: here.coords.longitude } : null;
@@ -187,7 +192,7 @@ export async function stopTracking() {
   if (Platform.OS === 'web') return;
   motionSub?.remove();
   motionSub = null;
-  const handle = new LocationUpdatesHandle(LOCATION_TASK);
+  const handle = new next!.LocationUpdatesHandle(LOCATION_TASK);
   if (await handle.hasStarted()) await handle.stop();
   if (await Location.hasStartedGeofencingAsync(FENCE_TASK)) await Location.stopGeofencingAsync(FENCE_TASK);
   await BackgroundTask.unregisterTaskAsync(CLOSER_TASK).catch(() => {});

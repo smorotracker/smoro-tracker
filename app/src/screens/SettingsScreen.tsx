@@ -1,3 +1,4 @@
+import { TAB_BAR_SPACE } from '../components/TabBar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Logo } from '../components/Logo';
@@ -27,7 +28,7 @@ export function SettingsScreen() {
   const lastPingText = lastPing ? `${fmtMins((now - lastPing.t) / MIN)} ago` : '—';
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
       <View style={s.header}>
         <Text style={s.h1}>Settings</Text>
       </View>

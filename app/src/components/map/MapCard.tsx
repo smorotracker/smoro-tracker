@@ -1,20 +1,25 @@
 // Web preview map: a drawn stand-in on a pale grey ground.
 // On iPhone, MapCard.native.tsx is used instead (real Apple Maps).
+// Idle: the "Draw, then sweep" route line through the job dots. Replay: the real trips.
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { colors } from '../../theme';
 import { mapStyles, ReplayButton, ReplayLabel } from './ReplayLabel';
-import { MapProps, pinsFor, Trip, useReplay } from './shared';
+import { RouteLine } from './RouteLine';
+import { jobsFor, MapProps, pinsFor, Trip, useReplay } from './shared';
 
 const W = 340;
-const H = 210;
-const PAD = 28;
+const H = 260;
+const PAD = 34;
+const FONT = 'Helvetica, Arial, sans-serif';
 
 type Props = MapProps & { trips: Trip[]; replay: ReturnType<typeof useReplay> };
 
 export function MapCard({ rows, trips, replay }: Props) {
   const pins = useMemo(() => pinsFor(rows), [rows]);
+  const jobs = useMemo(() => jobsFor(rows), [rows]);
+  const seed = useMemo(() => jobs.map((j) => j.id).join('|'), [jobs]);
   const stops = rows.filter((r) => r.kind !== 'transit' && r.lat !== undefined);
 
   const project = useMemo(() => {
@@ -36,6 +41,8 @@ export function MapCard({ rows, trips, replay }: Props) {
     });
   }, [pins, trips]);
 
+  const jobPts = useMemo(() => (project ? jobs.map((j) => project({ lat: j.lat!, lon: j.lon! })) : []), [jobs, project]);
+
   if (!project || !stops.length) {
     return (
       <View style={[mapStyles.card, mapStyles.empty]}>
@@ -44,7 +51,7 @@ export function MapCard({ rows, trips, replay }: Props) {
     );
   }
 
-  const { step } = replay;
+  const { step, playing } = replay;
   const current = replay.current(stops);
 
   return (
@@ -55,46 +62,57 @@ export function MapCard({ rows, trips, replay }: Props) {
           {Array.from({ length: 9 }, (_, i) => (
             <Polyline key={`v${i}`} points={`${i * 40 + 10},0 ${i * 40 + 10},${H}`} />
           ))}
-          {Array.from({ length: 6 }, (_, i) => (
+          {Array.from({ length: 7 }, (_, i) => (
             <Polyline key={`h${i}`} points={`0,${i * 40 + 10} ${W},${i * 40 + 10}`} />
           ))}
         </G>
 
-        {trips.map((t, i) => {
-          let opacity = 0.9;
-          if (step !== null) {
-            if (i > step) opacity = 0;
-            else if (i < step) opacity = 0.22;
-          }
-          return (
-            <Polyline
-              key={i}
-              points={t.coords.map((c) => { const p = project(c); return `${p.x},${p.y}`; }).join(' ')}
-              stroke={colors.orange}
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              opacity={opacity}
-            />
-          );
-        })}
+        {playing &&
+          trips.map((t, i) => {
+            if (step !== null && i > step) return null;
+            const faded = step !== null && i < step;
+            return (
+              <Polyline
+                key={i}
+                points={t.coords
+                  .map((c) => {
+                    const p = project(c);
+                    return `${p.x},${p.y}`;
+                  })
+                  .join(' ')}
+                stroke={colors.route}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                opacity={faded ? 0.3 : 1}
+              />
+            );
+          })}
 
-        {pins.map((p) => {
-          const { x, y } = project(p);
+        {!playing && <RouteLine jobs={jobPts} seed={seed} />}
+
+        {/* Saved places: white dot + name. Job dots drawn last, on top of the line. */}
+        {pins
+          .filter((p) => p.named)
+          .map((p) => {
+            const { x, y } = project(p);
+            return (
+              <G key={p.key}>
+                <Circle cx={x} cy={y} r={8} fill="#fff" stroke="#D0D4D8" strokeWidth={2} />
+                <SvgText x={x + 13} y={y + 5} fontSize="14" fontWeight="600" fontFamily={FONT} fill={colors.route}>
+                  {p.label}
+                </SvgText>
+              </G>
+            );
+          })}
+        {jobs.map((j, i) => {
+          const { x, y } = jobPts[i];
           return (
-            <G key={p.key}>
-              <Circle cx={x} cy={y} r={13} fill={p.named ? colors.black : colors.orange} stroke="#fff" strokeWidth={3} />
-              <SvgText
-                x={x}
-                y={y + 5}
-                fontSize="13"
-                fontWeight="800"
-                fontFamily="Helvetica, Arial, sans-serif"
-                textAnchor="middle"
-                fill={p.named ? '#fff' : colors.black}
-              >
-                {p.text}
+            <G key={j.id}>
+              <Circle cx={x} cy={y} r={15} fill={colors.orange} />
+              <SvgText x={x} y={y + 5} fontSize="15" fontWeight="800" fontFamily={FONT} textAnchor="middle" fill="#0A0F15">
+                {j.pin}
               </SvgText>
             </G>
           );
@@ -102,7 +120,7 @@ export function MapCard({ rows, trips, replay }: Props) {
       </Svg>
 
       {current && <ReplayLabel row={current} />}
-      <ReplayButton playing={replay.playing} onPress={replay.playing ? replay.stop : replay.start} disabled={!trips.length} />
+      <ReplayButton playing={playing} onPress={playing ? replay.stop : replay.start} disabled={!trips.length} />
     </View>
   );
 }
