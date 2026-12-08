@@ -11,9 +11,10 @@ import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
 import { PayslipCard } from '../components/PayslipCard';
+import { MonthView } from '../components/MonthView';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
-import { useApp } from '../state/AppState';
+import { useApp, useDay } from '../state/AppState';
 import { colors, hm } from '../theme';
 
 // One Thu–Wed pay week at a time, no limit either way.
@@ -22,7 +23,9 @@ import { colors, hm } from '../theme';
 export function HistoryScreen() {
   const { today } = useApp();
   const [offset, setOffset] = useState(0); // 0 = this week
-  const [openDay, setOpenDay] = useState<DayResult | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const setOpenDay = (d: DayResult | null) => setOpenKey(d ? d.day : null);
+  const [mode, setMode] = useState<'week' | 'month'>('week');
   const slide = useRef(new Animated.Value(0)).current;
 
   const start = addDays(payWeekStart(today), offset * 7);
@@ -37,12 +40,6 @@ export function HistoryScreen() {
     const r = await shareText(timesheetText(days, today), 'Timesheet');
     setShareMsg(r === 'copied' ? 'Copied. Paste it in a text or email.' : r === 'failed' ? "Couldn't share. Try again." : '');
   };
-
-  // Keep an open day sheet up to date after edits.
-  useEffect(() => {
-    if (openDay && days) setOpenDay(days.find((d) => d.day === openDay.day) ?? null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days]);
 
   const go = (d: number) => {
     slide.setValue(d < 0 ? -60 : 60);
@@ -66,12 +63,29 @@ export function HistoryScreen() {
   const label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : offset === 1 ? 'Next week' : '';
 
   return (
-    <View style={{ flex: 1 }} {...pan.panHandlers}>
+    <View style={{ flex: 1 }} {...(mode === 'week' ? pan.panHandlers : {})}>
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
-        <View style={s.header}>
+        <View style={[s.header, s.headRow]}>
           <Text style={s.h1}>History</Text>
+          <View style={s.seg}>
+            {(['week', 'month'] as const).map((m) => (
+              <Pressable key={m} onPress={() => setMode(m)} style={[s.segBtn, mode === m && s.segOn]} accessibilityRole="button">
+                <Text style={[s.segText, mode === m && { color: colors.bg }]}>{m === 'week' ? 'Week' : 'Month'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
+        {mode === 'month' && (
+          <>
+            <MonthView onOpenDay={setOpenDay} />
+            <SectionTitle>Totals</SectionTitle>
+            <TotalsCard />
+          </>
+        )}
+
+        {mode === 'week' && (
+        <>
         <View style={s.weekNav}>
           <Pressable onPress={() => go(-1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week">
             <Text style={s.arrowText}>‹</Text>
@@ -137,13 +151,22 @@ export function HistoryScreen() {
             </>
           )}
         </Animated.View>
+        </>
+        )}
       </ScrollView>
 
-      <Sheet visible={!!openDay} title={openDay ? fmtDayLong(openDay.day) : ''} onClose={() => setOpenDay(null)}>
-        {openDay && <DayView r={openDay} isToday={openDay.day === today} inSheet />}
+      <Sheet visible={!!openKey} title={openKey ? fmtDayLong(openKey) : ''} onClose={() => setOpenKey(null)}>
+        {openKey && <OpenDay day={openKey} />}
       </Sheet>
     </View>
   );
+}
+
+/** The day in the sheet, loaded fresh so edits show straight away. */
+function OpenDay({ day }: { day: string }) {
+  const { today } = useApp();
+  const r = useDay(day);
+  return r ? <DayView r={r} isToday={day === today} inSheet /> : <ActivityIndicator style={{ marginTop: 30 }} color={colors.orange} />;
 }
 
 function TotalsCard() {
@@ -216,6 +239,11 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
 
 const s = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seg: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, borderWidth: 1, borderColor: colors.line },
+  segBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  segOn: { backgroundColor: colors.orange },
+  segText: { fontSize: 15, fontWeight: '800', color: colors.sub },
   h1: { fontSize: 34, fontWeight: '800', color: colors.text },
   weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 12 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
