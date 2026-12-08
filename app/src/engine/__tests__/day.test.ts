@@ -193,6 +193,10 @@ describe('job labels (rule 6)', () => {
 });
 
 describe('Shed and wholesalers (rules 7, 8)', () => {
+  it('a short Shed visit can clock on (confirmed by Codie, 8 Dec 2026)', () => {
+    const r = run(TUE, [[HOME, '00:05', '05:50'], [SHED, '06:05', '06:12'], [JOB_A, '06:35', '14:00'], [HOME, '14:30', '23:50']], '16:00');
+    near(r.shift?.start.final, hm(TUE, '06:05'), 0);
+  });
   it('a short Shed visit counts and can set the finish', () => {
     const r = run(TUE, [[HOME, '00:05', '06:00'], [JOB_A, '06:20', '14:00'], [SHED, '14:20', '14:30'], [HOME, '15:10', '23:50']], '16:00');
     near(r.shift?.finish.final, hm(TUE, '14:30'));

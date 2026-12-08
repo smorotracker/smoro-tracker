@@ -62,7 +62,7 @@ Change it first if you want a different one. Apple locks it after the first buil
 
 ## Choices made where the rules were not exact (check with Codie)
 
-1. A Shed visit of any length can clock on (rule 7 says "any length").
+1. ~~A Shed visit of any length can clock on.~~ **Confirmed by Codie, 8 Dec 2026.**
 2. Stops under 2 minutes count as driving past, even at the Shed or a wholesaler.
 3. Going back to an earlier job site later in the day keeps its job number.
 4. Still at a site at 9:42pm: finish = last reading there, marked "needs verifying".
