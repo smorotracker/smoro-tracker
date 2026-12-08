@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
 import { DayResult, RouteRow } from '../engine/types';
@@ -55,7 +55,7 @@ function StatusPill({ r }: { r: DayResult }) {
   );
 }
 
-export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
+export function DayView({ r, isToday, afterWork }: { r: DayResult; isToday: boolean; afterWork?: ReactNode }) {
   const { answerEarly } = useApp();
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
@@ -113,6 +113,7 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
           </Text>
         )}
         <StatusPill r={r} />
+        {!sh && isToday && r.status === 'none' && <Text style={s.idle}>Smoro starts counting by itself when you get to work.</Text>}
 
         {sh && (
           <>
@@ -140,6 +141,8 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
           </>
         )}
       </View>
+
+      {afterWork}
 
       {r.status !== 'dayoff' && (
         <View style={s.card}>
@@ -251,6 +254,7 @@ const s = StyleSheet.create({
   cardTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 4 },
   label: { fontSize: 17, fontWeight: '600', color: colors.sub },
   big: { fontSize: 64, fontWeight: '900', color: colors.orange, letterSpacing: -1, marginTop: 4 },
+  idle: { fontSize: 16, color: colors.sub, marginTop: 12, lineHeight: 22 },
   lunch: { fontSize: 19, color: colors.sub, marginTop: 2 },
   statusPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.pill, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 16, gap: 8 },
   statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange },

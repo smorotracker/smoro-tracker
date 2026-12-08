@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from './src/components/Header';
@@ -20,6 +20,16 @@ function SavingsScreen() {
   );
 }
 
+/** Each tab fades and lifts in a little when you switch to it. */
+function FadeIn({ children }: { children: ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [v]);
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
+  return <Animated.View style={{ flex: 1, opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>('today');
 
@@ -30,12 +40,12 @@ export default function App() {
           <SafeAreaView style={s.phone} edges={['top']}>
             <StatusBar style="light" />
             <Header onMenu={() => setTab('settings')} onMore={() => setTab('history')} />
-            <View style={{ flex: 1 }}>
-              {tab === 'today' && <TodayScreen />}
+            <FadeIn key={tab}>
+              {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
               {tab === 'history' && <HistoryScreen />}
               {tab === 'savings' && <SavingsScreen />}
               {tab === 'settings' && <SettingsScreen />}
-            </View>
+            </FadeIn>
             <TabBar tab={tab} onChange={setTab} />
           </SafeAreaView>
         </View>

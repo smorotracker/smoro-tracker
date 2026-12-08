@@ -66,3 +66,21 @@ export function listenForAnswers(demo: () => boolean, onAnswered: () => void) {
   });
   return () => sub.remove();
 }
+
+// Weekly nudge on the last day of the pay week (Wednesday), so nothing wrong reaches a payslip.
+const WEEK_CHECK_ID = 'week-check';
+
+export async function setWeekReminder(on: boolean) {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync(WEEK_CHECK_ID);
+    if (!on || !(await Notifications.getPermissionsAsync()).granted) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: WEEK_CHECK_ID,
+      content: { title: 'Pay week ends today', body: 'Take 10 seconds to check your hours in Smoro.' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: 4, hour: 17, minute: 0 }, // 1 = Sunday
+    });
+  } catch {
+    // Not allowed or not supported: the reminder is a nice-to-have.
+  }
+}

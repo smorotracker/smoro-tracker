@@ -1,13 +1,16 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
-import { useEffect, useRef, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
 import { Card, Pill, SectionTitle } from '../components/ui';
-import { pay } from '../engine/day';
+import { summariseWeek, timesheetText } from '../engine/week';
+import { shareText } from '../services/share';
+import { useWeek } from '../state/useWeek';
+import { WeekCard } from '../components/WeekCard';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
-import { loadDay } from '../services/days';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
@@ -15,24 +18,23 @@ import { colors } from '../theme';
 // Swipe left = last week. Swipe right = next week (Codie's directions).
 
 export function HistoryScreen() {
-  const { today, settings, version, now, ready } = useApp();
+  const { today } = useApp();
   const [offset, setOffset] = useState(0); // 0 = this week
-  const [days, setDays] = useState<DayResult[] | null>(null);
   const [openDay, setOpenDay] = useState<DayResult | null>(null);
   const slide = useRef(new Animated.Value(0)).current;
 
   const start = addDays(payWeekStart(today), offset * 7);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
-  useEffect(() => {
-    if (!ready) return;
-    let live = true;
-    Promise.all(week.map((d) => loadDay(settings, d, now))).then((r) => live && setDays(r));
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, settings, version, ready]);
+  const days = useWeek(start);
+  const week = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
+  const [shareMsg, setShareMsg] = useState('');
+  useEffect(() => setShareMsg(''), [start]);
+
+  const send = async () => {
+    if (!days) return;
+    const r = await shareText(timesheetText(days, today), 'Timesheet');
+    setShareMsg(r === 'copied' ? 'Copied. Paste it in a text or email.' : r === 'failed' ? "Couldn't share. Try again." : '');
+  };
 
   // Keep an open day sheet up to date after edits.
   useEffect(() => {
@@ -58,10 +60,6 @@ export function HistoryScreen() {
     }),
   ).current;
 
-  const worked = (days ?? []).filter((d) => d.shift && d.day <= today);
-  const totalMins = worked.reduce((a, d) => a + d.paidMins, 0);
-  const otMins = worked.reduce((a, d) => a + d.overtimeMins, 0);
-  const weekPay = worked.reduce((a, d) => a + pay(d.paidMins).pay, 0);
   const future = start > today;
   const label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : offset === 1 ? 'Next week' : '';
 
@@ -92,24 +90,29 @@ export function HistoryScreen() {
             <ActivityIndicator style={{ marginTop: 40 }} />
           ) : (
             <>
-              <Card>
-                <View style={{ flexDirection: 'row' }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.big}>{future ? '—' : fmtMins(totalMins)}</Text>
-                    <Text style={s.small}>Hours</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.big}>{future ? '—' : fmtMins(otMins)}</Text>
-                    <Text style={s.small}>Overtime</Text>
-                  </View>
-                </View>
-                {!future && (
-                  <View style={s.payRow}>
-                    <Text style={s.payValue}>${weekPay.toFixed(2)}</Text>
-                    <Pill text="Estimate" tone="grey" />
-                  </View>
-                )}
-              </Card>
+              {future ? (
+                <Card>
+                  <Text style={s.small}>This week hasn't started yet.</Text>
+                </Card>
+              ) : (
+                week && (
+                  <WeekCard
+                    w={week}
+                    title={label || 'Week total'}
+                    onDay={(day) => {
+                      const d = days.find((x) => x.day === day);
+                      if (d) setOpenDay(d);
+                    }}
+                  />
+                )
+              )}
+              {!future && week && week.daysWorked > 0 && (
+                <Pressable style={({ pressed }) => [s.send, pressed && { opacity: 0.8 }]} onPress={send} accessibilityRole="button">
+                  <Feather name="share" size={20} color={colors.bg} />
+                  <Text style={s.sendText}>Send timesheet</Text>
+                </Pressable>
+              )}
+              {shareMsg ? <Text style={s.hint}>{shareMsg}</Text> : null}
 
               <SectionTitle>Days</SectionTitle>
               <Card style={{ paddingVertical: 4 }}>
@@ -192,5 +195,7 @@ const s = StyleSheet.create({
   dayNum: { fontSize: 22, fontWeight: '800', color: colors.text },
   times: { fontSize: 16, fontWeight: '600', color: colors.text },
   hours: { fontSize: 18, fontWeight: '800', color: colors.text },
+  send: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.orange, borderRadius: 18, height: 54, marginHorizontal: 16, marginBottom: 14 },
+  sendText: { color: colors.bg, fontSize: 18, fontWeight: '800' },
   hint: { fontSize: 14, color: colors.sub, textAlign: 'center', marginTop: 4 },
 });
