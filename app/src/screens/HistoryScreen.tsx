@@ -176,11 +176,11 @@ function TotalsCard() {
     <Card>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
-          <Text style={s.big}>{hm(t.month.mins)}</Text>
+          <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.month.mins)}</Text>
           <Text style={s.small}>This month · {t.month.days} days</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.big}>{hm(t.year.mins)}</Text>
+          <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.year.mins)}</Text>
           <Text style={s.small}>Since {fmtDayShort(t.fyStart)} · {t.year.days} days</Text>
         </View>
       </View>
