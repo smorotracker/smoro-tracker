@@ -33,7 +33,8 @@
         {
           "locationAlwaysAndWhenInUsePermission": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
           "locationWhenInUsePermission": "Smoro uses your location to work out your start and finish times.",
-          "isIosBackgroundLocationEnabled": true
+          "isIosBackgroundLocationEnabled": true,
+          "motionUsagePermission": "Smoro uses motion to tell when you are driving, so travel time between jobs is accurate."
         }
       ],
       "expo-notifications",

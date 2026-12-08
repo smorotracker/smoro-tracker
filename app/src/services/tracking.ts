@@ -1,5 +1,6 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as Location from 'expo-location';
+import { defineLocationTask, LocationProfile, LocationUpdatesHandle } from 'expo-location/next';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { distance } from '../engine/geo';
@@ -11,11 +12,16 @@ import { getSettings, makeStore } from './store';
 
 // Background location tracking. No clock on/off buttons: this runs all the time.
 //
-// Two parts:
-// 1. Location updates every ~50 m of movement (driving trail, arrivals).
+// Three parts:
+// 1. Location updates from iOS live updates (expo-location "next" API). iOS pauses them while
+//    the phone is still and resumes on movement, and on iOS 17+ relaunches the app for them
+//    after it was closed. (Relaunch after a force-quit is UNPROVEN on iOS 26: test on a phone.)
+//    Driving detection (Core Motion "automotive") switches to the navigation profile only
+//    while driving, for exact transit times, then back to the default to save battery.
 // 2. Geofences ("fences"): saved places + a "here" fence around wherever the phone stopped.
 //    When the phone leaves a fence, iOS wakes the app with the exact leaving time.
 //    This fixes the old OwnTracks problem of long gaps while standing still on site.
+// 3. A background task that runs the day closer.
 
 export const LOCATION_TASK = 'smoro-location';
 export const FENCE_TASK = 'smoro-fences';
@@ -51,6 +57,49 @@ async function recordPings(pings: Ping[]) {
   if (last) await store.saveLastPing(last);
 }
 
+// Pings are written one batch at a time, so two quick deliveries can't overwrite each other.
+let writeQueue: Promise<void> = Promise.resolve();
+function queued(fn: () => Promise<void>): Promise<void> {
+  writeQueue = writeQueue.then(fn).catch(() => {});
+  return writeQueue;
+}
+
+async function onPositions(pings: Ping[]) {
+  await queued(() => recordPings(pings));
+  // Move the "here" fence when the phone has moved away from it.
+  const last = pings[pings.length - 1];
+  if (last && (!hereFence || distance(hereFence, last) > HERE_RADIUS)) {
+    hereFence = { lat: last.lat, lon: last.lon };
+    await setFences(await makeStore(false).getPlaces(), hereFence).catch(() => {});
+  }
+  await afterNewData();
+}
+
+let profile: LocationProfile = LocationProfile.DEFAULT;
+let motionSub: Location.LocationSubscription | null = null;
+
+async function startPositions(next: LocationProfile) {
+  const handle = new LocationUpdatesHandle(LOCATION_TASK);
+  if (await handle.hasStarted()) {
+    if (next === profile) return;
+    await handle.stop();
+  }
+  profile = next;
+  await handle.withProfile(next).start();
+}
+
+/** High-accuracy navigation profile only while driving. Optional: needs Motion permission. */
+async function watchDriving() {
+  if (motionSub) return;
+  const perm = await Location.requestMotionActivityPermissionsAsync().catch(() => null);
+  if (!perm?.granted) return;
+  motionSub = await Location.watchMotionActivityAsync((m) => {
+    const a = m.activities.automotive;
+    const driving = a.detected && a.confidence >= Location.MotionActivityConfidence.Medium;
+    void startPositions(driving ? LocationProfile.AUTOMOTIVE_NAVIGATION : LocationProfile.DEFAULT).catch(() => {});
+  });
+}
+
 async function setFences(places: Place[], here: { lat: number; lon: number } | null) {
   const regions: Location.LocationRegion[] = places.slice(0, MAX_FENCES - 1).map((p) => ({
     identifier: p.id,
@@ -74,23 +123,18 @@ async function setFences(places: Place[], here: { lat: number; lon: number } | n
 }
 
 if (Platform.OS !== 'web') {
-  TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
-    if (error || !data) return;
-    const pings: Ping[] = data.locations.map((l) => ({
-      t: l.timestamp,
-      lat: l.coords.latitude,
-      lon: l.coords.longitude,
-      acc: l.coords.accuracy ?? undefined,
-    }));
-    await recordPings(pings);
-
-    // Move the "here" fence when the phone has moved away from it.
-    const last = pings[pings.length - 1];
-    if (last && (!hereFence || distance(hereFence, last) > HERE_RADIUS)) {
-      hereFence = { lat: last.lat, lon: last.lon };
-      await setFences(await makeStore(false).getPlaces(), hereFence).catch(() => {});
-    }
-    await afterNewData();
+  defineLocationTask({
+    taskName: LOCATION_TASK,
+    onPosition: (p) => {
+      void onPositions([
+        {
+          t: p.timestamp,
+          lat: p.coordinates.latitude,
+          lon: p.coordinates.longitude,
+          acc: p.horizontalAccuracy ?? undefined,
+        },
+      ]);
+    },
   });
 
   TaskManager.defineTask<{ eventType: Location.LocationGeofencingEventType; region: Location.LocationRegion }>(
@@ -98,7 +142,7 @@ if (Platform.OS !== 'web') {
     async ({ data, error }) => {
       if (error || !data) return;
       const { eventType, region } = data;
-      await recordPings([
+      await queued(() => recordPings([
         {
           t: Date.now(),
           lat: region.latitude,
@@ -106,7 +150,7 @@ if (Platform.OS !== 'web') {
           kind: eventType === Location.LocationGeofencingEventType.Exit ? 'exit' : 'enter',
           region: region.identifier,
         },
-      ]);
+      ]));
       await afterNewData();
     },
   );
@@ -130,13 +174,8 @@ export async function startTracking(): Promise<StartResult> {
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (!bg.granted) return 'no-background';
 
-  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-    accuracy: Location.Accuracy.Balanced,
-    distanceInterval: 50,
-    activityType: Location.LocationActivityType.AutomotiveNavigation,
-    pausesUpdatesAutomatically: false,
-    showsBackgroundLocationIndicator: false,
-  });
+  await startPositions(LocationProfile.DEFAULT);
+  await watchDriving();
   const here = await Location.getLastKnownPositionAsync();
   hereFence = here ? { lat: here.coords.latitude, lon: here.coords.longitude } : null;
   await setFences(await makeStore(false).getPlaces(), hereFence);
@@ -146,7 +185,10 @@ export async function startTracking(): Promise<StartResult> {
 
 export async function stopTracking() {
   if (Platform.OS === 'web') return;
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  motionSub?.remove();
+  motionSub = null;
+  const handle = new LocationUpdatesHandle(LOCATION_TASK);
+  if (await handle.hasStarted()) await handle.stop();
   if (await Location.hasStartedGeofencingAsync(FENCE_TASK)) await Location.stopGeofencingAsync(FENCE_TASK);
   await BackgroundTask.unregisterTaskAsync(CLOSER_TASK).catch(() => {});
 }
