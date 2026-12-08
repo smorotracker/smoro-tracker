@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { addDays, daysBetween } from '../engine/time';
 import { fyStart, totals } from '../engine/totals';
-import { loadDay } from '../services/days';
+import { loadRange } from '../services/days';
 import { useApp } from './AppState';
 
 export type Totals = ReturnType<typeof totals>;
@@ -14,14 +13,7 @@ export function useTotals(): Totals | null {
     if (!ready) return;
     let live = true;
     (async () => {
-      const from = fyStart(today);
-      const n = daysBetween(from, today) + 1;
-      const days = [];
-      // Small batches keep the screen responsive on a long year.
-      for (let i = 0; i < n && live; i += 14) {
-        const batch = Array.from({ length: Math.min(14, n - i) }, (_, k) => addDays(from, i + k));
-        days.push(...(await Promise.all(batch.map((d) => loadDay(settings, d, now)))));
-      }
+      const days = await loadRange(settings, fyStart(today), today, now);
       if (live) setT(totals(days, today));
     })();
     return () => {

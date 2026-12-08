@@ -7,9 +7,12 @@ import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { RULES } from '../engine/rules';
-import { fmtMins, MIN } from '../engine/time';
+import { dayKey, fmtMins, MIN } from '../engine/time';
 import { PlaceKind } from '../engine/types';
 import { makeBackup, unpackBackup } from '../services/backup';
+import { loadRange } from '../services/days';
+import { daysCsv } from '../engine/week';
+import { fyStart } from '../engine/totals';
 import { shareText } from '../services/share';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
@@ -22,6 +25,14 @@ export function SettingsScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
+
+  const exportCsv = async () => {
+    setDataMsg('Getting your days…');
+    const today = dayKey(Date.now());
+    const csv = daysCsv(await loadRange(settings, fyStart(today), today));
+    const r = await shareText(csv, 'Smoro hours');
+    setDataMsg(r === 'copied' ? 'Copied. Paste it into Excel or Google Sheets.' : r === 'failed' ? "Couldn't export. Try again." : '');
+  };
 
   const backup = async () => {
     const { text, days } = await makeBackup();
@@ -131,7 +142,10 @@ export function SettingsScreen() {
           <Row label="Back up my data" right={<Feather name="share" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={() => setRestoreOpen(true)} accessibilityRole="button">
-          <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} last />
+          <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} />
+        </Pressable>
+        <Pressable onPress={exportCsv} accessibilityRole="button">
+          <Row label="Hours for a spreadsheet" right={<Feather name="grid" size={20} color={colors.orange} />} last />
         </Pressable>
       </Card>
       <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>

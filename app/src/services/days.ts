@@ -41,6 +41,17 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
 
 const withNote = (r: DayResult, note?: string): DayResult => (note ? { ...r, note } : r);
 
+/** Every day from `from` to `to`, in small batches. */
+export async function loadRange(settings: Settings, from: string, to: string, now = Date.now()): Promise<DayResult[]> {
+  const out: DayResult[] = [];
+  for (let d = from; d <= to; ) {
+    const batch: string[] = [];
+    for (let i = 0; i < 14 && d <= to; i++, d = addDays(d, 1)) batch.push(d);
+    out.push(...(await Promise.all(batch.map((x) => loadDay(settings, x, now)))));
+  }
+  return out;
+}
+
 export async function loadDay(settings: Settings, day: string, now = Date.now()): Promise<DayResult> {
   const today = dayKey(now);
   if (day > today) return computeDay({ day, pings: [], places: [], now, showHolidays: settings.holidays });

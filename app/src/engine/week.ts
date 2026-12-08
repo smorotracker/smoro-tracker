@@ -1,6 +1,6 @@
 import { pay } from './day';
 import { RULES } from './rules';
-import { addDays, DAY_SHORT, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
+import { addDays, DAY_SHORT, TZ_OFFSET_MS, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 
 // One pay week (Thu–Wed) added up. Display only: never changes a day's times.
@@ -89,4 +89,32 @@ export function timesheetText(days: DayResult[], today: string): string {
   lines.push(`Pay estimate $${w.pay.toFixed(2)} before tax`);
   lines.push('', 'Made by Smoro');
   return lines.join('\n');
+}
+
+const csvCell = (v: string | number) => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** Every worked or off day as CSV rows, for a spreadsheet. Times are 24-hour, hours are decimal. */
+export function daysCsv(days: DayResult[]): string {
+  const hhmm = (t: number | null) => (t === null ? '' : new Date(t + TZ_OFFSET_MS).toISOString().slice(11, 16));
+  const rows = [['Date', 'Day', 'Start', 'Finish', 'Lunch (min)', 'Hours', 'Overtime hours', 'Finish estimated', 'Day off', 'Note']];
+  for (const d of days) {
+    const sh = d.shift;
+    if (!sh && !d.dayOff) continue;
+    rows.push([
+      d.day,
+      DAY_SHORT[weekday(d.day)],
+      sh ? hhmm(sh.start.final) : '',
+      sh ? hhmm(sh.finish.final) : '',
+      sh ? String(sh.lunchMins.final) : '',
+      sh ? (d.paidMins / 60).toFixed(2) : '0.00',
+      sh ? (d.overtimeMins / 60).toFixed(2) : '0.00',
+      sh?.finishEstimated ? 'yes' : '',
+      d.dayOff ? `${d.dayOff.note}${d.dayOff.half ? ' (half)' : ''}` : '',
+      d.note ?? '',
+    ]);
+  }
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
 }
