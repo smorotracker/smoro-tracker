@@ -80,9 +80,7 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
   return (
     <>
       <View style={s.titleRow}>
-        <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit>
-          {title(r.day)}
-        </Text>
+        <Text style={s.title}>{title(r.day)}</Text>
         {r.status !== 'dayoff' && (
           <Pressable style={s.titlePill} onPress={() => setOffOpen(true)}>
             <Text style={s.titlePillText}>Day off</Text>
@@ -245,7 +243,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
 
 const s = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 16, gap: 12 },
-  title: { flex: 1, fontSize: 36, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
+  title: { flex: 1, fontSize: 32, lineHeight: 36, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
   titlePill: { backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: colors.line },
   titlePillText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   holiday: { marginHorizontal: 20, marginTop: -8, marginBottom: 12, color: colors.orange, fontWeight: '700', fontSize: 15 },
