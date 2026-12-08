@@ -1,110 +1,113 @@
-// Core data types for the Smoro day engine.
-// All timestamps are epoch milliseconds (UTC). Local times are Australia/Brisbane.
+export type PingKind = 'gps' | 'enter' | 'exit';
 
-/**
- * ping: a location fix. enter/exit: a geofence on a saved place.
- * arrive/leave: an iOS visit (exact arrive and leave times at any spot).
- */
-export type EventKind = 'ping' | 'enter' | 'exit' | 'arrive' | 'leave';
-
-/** One raw location event. The engine never edits these; it only reads them. */
-export interface LocationEvent {
+/** One location reading. t = epoch ms. */
+export type Ping = {
   t: number;
   lat: number;
   lon: number;
-  kind: EventKind;
-  /** For geofence enter/exit: the saved place it belongs to. */
-  placeId?: string;
-}
+  acc?: number;
+  kind?: PingKind; // default 'gps'. enter/exit come from geofences.
+  region?: string; // geofence id for enter/exit
+};
 
-export type PlaceKind = 'home' | 'shed' | 'wholesaler' | 'saved';
+export type PlaceKind = 'home' | 'shed' | 'wholesaler';
 
-export interface SavedPlace {
+export type Place = {
   id: string;
   name: string;
   kind: PlaceKind;
   lat: number;
   lon: number;
-  /** Metres. Wholesalers default to ~60 m (rule 8). */
-  radius: number;
-}
+  radius: number; // metres
+};
 
-/** A period the phone stayed in one spot. */
-export interface Stay {
-  lat: number;
-  lon: number;
-  arrive: number;
-  /** Last event seen inside the stay. */
-  lastInside: number;
-  /** First event seen outside, or null if still there. */
-  firstOutside: number | null;
-  /** Best estimate of when he left. null while still there. */
-  depart: number | null;
-  /** true when depart is a guess (a long gap between last inside and first outside). */
-  departEstimated: boolean;
-  place?: SavedPlace;
-}
+export type RowKind = 'home' | 'shed' | 'wholesaler' | 'job' | 'transit';
 
-export type StayRole = 'home' | 'shed' | 'wholesaler' | 'saved' | 'job' | 'transit';
-
-export interface RouteRow {
-  role: StayRole;
-  label: string;
-  arrive: number;
-  depart: number | null;
+export type RouteRow = {
+  id: string;
+  kind: RowKind;
+  label: string; // "1st job", "Shed", "L&H", "Transit"
+  pin?: string; // map pin text
+  arrive?: number;
+  leave?: number; // undefined = still there
+  minutes: number; // time spent (or driving time for transit)
+  leaveEstimated?: boolean;
   jobNumber?: number;
-  /** Counts as work time (rules 6, 7, 8). */
-  isWork: boolean;
-  lat: number;
-  lon: number;
-  /** Transit rows bunch several small stops (rule 11). */
-  stops?: number;
-}
+  labelEdited?: boolean;
+  lat?: number;
+  lon?: number;
+};
 
-/** Where a value came from (feature 2): the engine may only change 'auto' values. */
 export type Source = 'auto' | 'codie';
 
-export interface TimeField {
-  auto: number | null;
-  final: number | null;
+/** Every time keeps the auto value and the final value. */
+export type Field<T> = {
+  auto: T;
+  final: T;
   source: Source;
-}
+  editedAt?: number;
+};
 
-export type DayStatus =
-  | 'noWork' // nothing that counts as work yet
-  | 'open' // clocked on, not clocked off
-  | 'askEarlyFinish' // home before 3pm: ask once, don't clock off (rule 3)
-  | 'closed' // clocked off; never reopens (rule 4)
-  | 'dayOff';
+export type Override<T> = {
+  value: T;
+  autoAtEdit: T; // what auto was when Codie changed it
+  at: number;
+};
+
+export type Overrides = {
+  start?: Override<number>;
+  finish?: Override<number>;
+  lunchMins?: Override<number>;
+  jobLabels?: Record<string, Override<number>>; // row id -> job number
+};
 
 export type DayOffNote = 'Sick' | 'RDO' | 'Holiday' | 'Other';
 
-export interface DayOff {
+export type DayOff = {
   note: DayOffNote;
-  /** When pressed with an open shift, the morning is kept: shift ends here. */
-  halfDayAt?: number;
-}
+  half: boolean; // half day: keep the morning
+  at: number; // when it was set (half day cut-off)
+};
 
-export interface DayOverrides {
-  start?: number;
-  finish?: number;
-  /** Minutes of unpaid lunch. His edit always wins (rule 5). */
-  lunchMinutes?: number;
-  /** Hand-set job numbers by stay arrival time. Auto numbering skips these (rule 6). */
-  jobNumbers?: Record<number, number>;
-}
+/** Snapshot taken when a day closes. Never recalculated after this. */
+export type FrozenDay = {
+  rows: RouteRow[];
+  path: PathPoint[];
+  startAuto: number | null;
+  finishAuto: number | null;
+  finishEstimated: boolean;
+  closedAt: number;
+};
 
-export interface DayResult {
-  date: string; // YYYY-MM-DD, Brisbane
+export type PathPoint = [lat: number, lon: number, t: number];
+
+export type DayStatus =
+  | 'none' // nothing worked
+  | 'open' // clocked on, not finished
+  | 'finished' // finish found, waiting for the closer to lock it
+  | 'closed' // locked
+  | 'dayoff';
+
+export type Shift = {
+  start: Field<number>;
+  finish: Field<number | null>;
+  lunchMins: Field<number>;
+  finishEstimated: boolean;
+};
+
+export type DayResult = {
+  day: string;
   status: DayStatus;
-  start: TimeField;
-  finish: TimeField;
-  lunchMinutes: { auto: number; final: number; source: Source };
-  needsVerifying: boolean;
-  workedMinutes: number;
-  paidMinutes: number;
-  ordinaryMinutes: number;
-  overtimeMinutes: number;
-  route: RouteRow[];
+  rows: RouteRow[]; // time order (UI shows latest on top)
+  path: PathPoint[];
+  shift: Shift | null;
+  paidMins: number;
+  ordinaryMins: number;
+  overtimeMins: number;
+  pay: number;
+  closeable: boolean; // ready to lock now
+  askEarlyHome: boolean; // home before 3pm: ask once
   dayOff?: DayOff;
-}
+  holiday?: string;
+  skipped: string[]; // what recalculation would have changed on Codie's fields
+};

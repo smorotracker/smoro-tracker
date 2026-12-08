@@ -2,40 +2,48 @@
   "expo": {
     "name": "Smoro",
     "slug": "smoro",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.smorotracker.smoro"
-    },
-    "android": {
-      "package": "com.smorotracker.smoro",
-      "adaptiveIcon": {
-        "backgroundColor": "#FF6A00",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+      "bundleIdentifier": "com.smoro.tracker",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       },
-      "predictiveBackGestureEnabled": false
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "fetch",
+          "processing"
+        ],
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
+        "NSLocationWhenInUseUsageDescription": "Smoro uses your location to work out your start and finish times."
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Smoro uses your location in the background to work out when you start and finish work, so you never have to clock on or off.",
-          "locationWhenInUsePermission": "Smoro uses your location to work out when you start and finish work.",
-          "isIosBackgroundLocationEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
-          "motionUsagePermission": "Smoro uses motion to tell when you are driving, so travel time between jobs is accurate."
+          "locationAlwaysAndWhenInUsePermission": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
+          "locationWhenInUsePermission": "Smoro uses your location to work out your start and finish times.",
+          "isIosBackgroundLocationEnabled": true
         }
       ],
-      "expo-router"
+      "expo-notifications",
+      "expo-background-task"
     ],
-    "scheme": "smoro"
+    "scheme": "smoro",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FF6A13"
+    }
   }
 }

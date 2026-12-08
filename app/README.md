@@ -1,69 +1,84 @@
-# Smoro iOS app
+# Smoro — iPhone app
 
-Expo (React Native, TypeScript) app. Built in the cloud with EAS, so no Mac is needed.
+Fully automatic work hours tracker. The app tracks location itself and works out
+the hours with the rules in `../CONTEXT.md`. No clock on/off buttons.
 
-## Status (8 Dec 2026)
+Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 
-- **Engine** (`src/engine/`): the one decider. Raw location events in, one day's hours out. 28 tests, including the replay gate.
-- **Screens** (`src/app/`, Expo Router): Today (hours card, workday map, Replay day, route bottom-to-top, day off, early-finish question), History (Thu–Wed pay weeks, swipe left = last week, right = next week, QLD holidays), Places (save where I am now, tracking on/off, demo day).
-- **Tracking** (`src/location/tracking.ts`): live updates + geofences + driving detection. See Tracking design.
-- **Demo day**: turn on in Places to see a made-up day on the simulator or a phone with no real data.
-- The engine is ported from the written rules in `../CONTEXT.md`, **not** from the live tracker's code. Before it replaces anything, real past days must pass the replay gate.
+## Status
 
-## Replay harness (test days without a phone)
+**Built**
+- Rules engine (`src/engine/`): stops, jobs, transit, start, finish, lunch, overtime, pay.
+- Background tracking (`src/services/tracking.ts`): location every ~50 m of movement,
+  plus fences (geofences) for saved places and a "here" fence where the phone stops.
+  Leaving a fence gives the exact leaving time, which fixes the long still-on-site gaps.
+- Day closer: locks finished days so they never reopen.
+- Home before 3pm: one notification, "Finishing early today?" with Yes / No buttons.
+- Fix times (auto vs final, "edited" tag, back to auto), Day off (full / half day),
+  History by Thu–Wed week, saved places, QLD public holidays.
+- Demo data switch, so the app can be tried without real tracking.
 
-- `npm test` replays every file in `fixtures/days/` and fails if a day's hours change (rule 12).
-- `REPLAY_FILE=fixtures/days/owntracks-sample.json npm run replay` prints one day.
-- OwnTracks exports load directly (`"format": "owntracks"`), so real past days from the live tracker can be checked. See `fixtures/README.md`.
+**Tested here**
+- 34 rule checks pass: `npm test`
+- Type check passes: `npm run typecheck`
+- iPhone project generates with the right permissions: `npx expo prebuild --platform ios --no-install`
+- Every screen clicked through in the web preview, no errors.
 
-## Rules covered by the engine
+**Not tested yet (needs a real iPhone)**
+- Real background tracking and fences.
+- Apple Maps view (`src/components/map/MapCard.native.tsx`).
+- Notifications and the Yes / No buttons.
+- Battery use.
 
-| Rule | Covered |
-| --- | --- |
-| 1 Clock-on (30 min, 5am–12pm, 20 min join, backdate) | Yes |
-| 2 Clock-off at leaving the last site, drive time allowed | Yes |
-| 3 Home before 3pm asks, at/after 3pm closes | Yes |
-| 4 Closed days never reopen, edits only | Yes |
-| 5 Lunch 30 min on 5 h+ days, edit wins | Yes |
-| 6 Job numbers, hand-set numbers reserved | Yes |
-| 7 Shed counts as work at any length | Yes |
-| 8 Wholesalers ~60 m, work at any length, clock-on Mon–Fri | Yes (auto-saving a new branch is not built) |
-| 9 Day off / half day | Yes (notes stored, no UI yet) |
-| 10 Pay estimate, Thu–Wed weeks | Yes |
-| 11 Transit rows | Yes |
-| 12 Replay gate | Harness built; needs real past days exported from the live tracker |
-| 13 Test tracker | n/a |
+## When you buy the Apple Developer account
 
-Every time stores `auto` and `final` with a source (`auto` / `codie`), matching features 1 and 2.
+You do NOT need a Mac. Expo builds the app in the cloud.
 
-## Commands
+1. Make a free account at expo.dev.
+2. On any computer, in this `app` folder:
+   ```
+   npm install
+   npm install -g eas-cli
+   eas login
+   eas init
+   ```
+3. Register your iPhone: `eas device:create`, then open the link on the iPhone.
+4. Build a test app for your iPhone:
+   ```
+   eas build --profile preview --platform ios
+   ```
+   It asks for your Apple login and sets up the certificates for you.
+   When it finishes, scan the QR code with the iPhone to install.
+5. Later, for TestFlight: `eas build --profile production --platform ios`, then `eas submit -p ios`.
 
-```bash
-npm install
-npm test            # engine tests
-npm run typecheck
-npx eas-cli@latest build --profile development --platform ios   # needs the paid Apple account
-```
+Before the first build: the app ID is `com.smoro.tracker` (in `app.json`).
+Change it first if you want a different one. Apple locks it after the first build.
 
-## Tracking design (agreed 8 Dec 2026)
+## First run on the iPhone
 
-- Always-on, low power: significant-location-change (about 500 m, set by iOS), geofences on saved places (max 20), and iOS visits.
-- Driving: Core Motion activity ("automotive") switches high-accuracy GPS on only while driving, for exact transit times, then off again.
-- Core Motion keeps about 7 days of activity history, so driving periods can be backfilled even when the app wasn't running.
-- expo-location 58's new background API covers live updates, relaunch after termination (iOS 17+), and motion activity, so no custom Swift is needed for these.
-- Still needs a small custom Swift module later for iOS visits and Core Motion history backfill. Builds fine on EAS.
+1. Settings → turn **Demo data** off.
+2. Turn **Location tracking** on. Pick **Allow While Using**, then **Change to Always Allow** when asked.
+3. Saved places → **Save where I am** at Home, the Shed and each wholesaler.
 
-### Real-device test items (can't be tested in the cloud)
+## Choices made where the rules were not exact (check with Codie)
 
-- [ ] **Force-quit:** does significant-change or a geofence relaunch Smoro after it's swiped away? Apple's docs say yes, but developers report it stopped working on iOS 26. Treat as unproven until tested on codie's iPhone.
-- [ ] Battery use over a full work day
-- [ ] Geofence leave times at the Shed vs real leave time
-- [ ] GPS on/off switching when driving starts and stops
+1. A Shed visit of any length can clock on (rule 7 says "any length").
+2. Stops under 2 minutes count as driving past, even at the Shed or a wholesaler.
+3. Going back to an earlier job site later in the day keeps its job number.
+4. Still at a site at 9:42pm: finish = last reading there, marked "needs verifying".
+5. Wholesaler branches: no branch locations are loaded. Each one is saved by hand
+   ("Save where I am"). Auto-detecting any branch needs a list of branch addresses.
+6. Public holidays: Ekka and any Anzac Day weekend extra day are not included.
+7. All data stays on the phone. No backup or export yet. Past days from the
+   current tracker are not imported.
 
-## Not built yet
+## Where things are
 
-- iOS visits and Core Motion history backfill (custom Swift module)
-- Fix times screen (edit start, finish, lunch, job numbers) and the "edited" tag details
-- Exports (auto and final values)
-- App icon and splash in Smoro orange
-- Picking the nearest 20 geofences when there are more saved places
+| Path | What |
+|---|---|
+| `src/engine/rules.ts` | Every rule number in one place |
+| `src/engine/day.ts` | Works out one day |
+| `src/engine/stops.ts` | Pings → stops → route rows |
+| `src/engine/__tests__/` | Rule checks |
+| `src/services/` | Storage, tracking, notifications, day closer |
+| `src/screens/`, `src/components/` | Screens |
