@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from './src/components/Header';
 import { Onboarding } from './src/components/Onboarding';
+import { QuickSheet } from './src/components/QuickSheet';
 import { Tab, TabBar, TAB_BAR_SPACE } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -49,10 +50,11 @@ export default function App() {
 function Main() {
   const { ready, settings } = useApp();
   const [tab, setTab] = useState<Tab>('today');
+  const [quick, setQuick] = useState(false);
   if (ready && !settings.onboarded) return <Onboarding />;
   return (
     <>
-      <Header onMenu={() => setTab('settings')} onMore={() => setTab('history')} />
+      <Header onMenu={() => setTab('settings')} onMore={() => setQuick(true)} />
       <FadeIn key={tab}>
         {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
         {tab === 'history' && <HistoryScreen />}
@@ -60,6 +62,7 @@ function Main() {
         {tab === 'settings' && <SettingsScreen />}
       </FadeIn>
       <TabBar tab={tab} onChange={setTab} />
+      {quick && <QuickSheet visible onClose={() => setQuick(false)} onHistory={() => setTab('history')} />}
     </>
   );
 }

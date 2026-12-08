@@ -28,7 +28,7 @@ export function NoteCard({ r }: { r: DayResult }) {
   );
 }
 
-function NoteSheet({ r, visible, onClose }: { r: DayResult; visible: boolean; onClose: () => void }) {
+export function NoteSheet({ r, visible, onClose }: { r: DayResult; visible: boolean; onClose: () => void }) {
   const { setNote } = useApp();
   const [text, setText] = useState(r.note ?? '');
   useEffect(() => {

@@ -3,6 +3,8 @@ import * as Location from 'expo-location';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
+import { fullDayAt } from '../engine/insights';
+import { RULES } from '../engine/rules';
 import { DayResult, RouteRow } from '../engine/types';
 import { useApp } from '../state/AppState';
 import { clock, colors, hm, radius } from '../theme';
@@ -115,6 +117,13 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
         )}
         <StatusPill r={r} />
         {!sh && isToday && r.status === 'none' && <Text style={s.idle}>Smoro starts counting by itself when you get to work.</Text>}
+        {sh && isToday && sh.finish.final === null && (
+          <Text style={s.idle}>
+            {r.paidMins >= RULES.overtimeAfterMins
+              ? `Full day done. Overtime so far: ${hm(r.paidMins - RULES.overtimeAfterMins)}`
+              : `Full day (${hm(RULES.overtimeAfterMins)}) at ${t(fullDayAt(sh))}`}
+          </Text>
+        )}
 
         {sh && (
           <>
