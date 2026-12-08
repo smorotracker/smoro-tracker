@@ -94,9 +94,9 @@ async function startPositions(want: LocationNext.LocationProfile) {
 }
 
 /** High-accuracy navigation profile only while driving. Optional: needs Motion permission. */
-async function watchDriving() {
+async function watchDriving(ask = true) {
   if (motionSub) return;
-  const perm = await Location.requestMotionActivityPermissionsAsync().catch(() => null);
+  const perm = await (ask ? Location.requestMotionActivityPermissionsAsync() : Location.getMotionActivityPermissionsAsync()).catch(() => null);
   if (!perm?.granted) return;
   motionSub = await Location.watchMotionActivityAsync((m) => {
     const a = m.activities.automotive;
@@ -211,4 +211,26 @@ export async function currentPosition() {
   if (!fg.granted) return null;
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   return { lat: pos.coords.latitude, lon: pos.coords.longitude };
+}
+
+/**
+ * App start with tracking already on: pick up where it left off without asking for anything.
+ * iOS keeps location running by itself, but the driving watcher and the "here" fence live in
+ * the app's memory, so they are lost when iOS relaunches the app. Returns false if location
+ * "Always" was taken away in iPhone Settings, so the switch can show it is off.
+ */
+export async function resumeTracking(): Promise<boolean> {
+  if (Platform.OS === 'web' || !next) return false;
+  const fg = await Location.getForegroundPermissionsAsync().catch(() => null);
+  const bg = await Location.getBackgroundPermissionsAsync().catch(() => null);
+  if (fg && bg && (!fg.granted || !bg.granted)) return false; // a clear no. If the check itself failed, don't switch off.
+  const handle = new next.LocationUpdatesHandle(LOCATION_TASK);
+  if (!(await handle.hasStarted().catch(() => false))) await startPositions(next.LocationProfile.DEFAULT).catch(() => {});
+  await watchDriving(false);
+  if (!hereFence) {
+    const here = await Location.getLastKnownPositionAsync().catch(() => null);
+    hereFence = here ? { lat: here.coords.latitude, lon: here.coords.longitude } : null;
+    await setFences(await makeStore(false).getPlaces(), hereFence).catch(() => {});
+  }
+  return true;
 }
