@@ -5,8 +5,8 @@ import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, runCloser } from '../services/days';
-import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications } from '../services/notify';
-import { getSettings, makeStore, saveSettings, Settings } from '../services/store';
+import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
+import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, StartResult, startTracking, stopTracking } from '../services/tracking';
 
 type TimeField = 'start' | 'finish' | 'lunchMins';
@@ -30,6 +30,7 @@ type Ctx = {
   answerEarly: (day: string, a: 'yes' | 'no') => Promise<void>;
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
   removePlace: (id: string) => Promise<void>;
+  reload: () => Promise<void>; // after a restore: read settings and data again
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -59,7 +60,7 @@ export function useDay(day: string) {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [settings, setSettingsState] = useState<Settings>({ tracking: false, holidays: true, demo: true });
+  const [settings, setSettingsState] = useState<Settings>(DEFAULT_SETTINGS);
   const [now, setNow] = useState(Date.now());
   const [version, setVersion] = useState(0);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -82,18 +83,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     bump();
   }, [bump]);
 
+  const load = useCallback(async () => {
+    let s = await getSettings();
+    if (!canTrack && !s.demo) s = { ...s, demo: true }; // web preview: demo only
+    settingsRef.current = s;
+    setSettingsState(s);
+    await setupNotifications();
+    await setWeekReminder(s.weekReminder);
+    await closeAndAsk();
+    setReady(true);
+  }, [canTrack, closeAndAsk]);
+
   // Start up.
   useEffect(() => {
-    (async () => {
-      let s = await getSettings();
-      if (!canTrack && !s.demo) s = { ...s, demo: true }; // web preview: demo only
-      settingsRef.current = s;
-      setSettingsState(s);
-      await setupNotifications();
-      await closeAndAsk();
-      setReady(true);
-    })();
-  }, [canTrack, closeAndAsk]);
+    void load();
+  }, [load]);
 
   // Tick every minute; re-run the closer when the app comes back to the front.
   useEffect(() => {
@@ -122,6 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     places,
     lastPing,
     canTrack,
+    reload: load,
 
     async updateSettings(patch) {
       const next = { ...settingsRef.current, ...patch };
@@ -129,9 +134,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (patch.tracking === true) {
         result = await startTracking();
         if (result !== 'ok') next.tracking = false;
-        else await requestNotificationPermission();
+        else {
+          await requestNotificationPermission();
+          await setWeekReminder(next.weekReminder);
+        }
       }
       if (patch.tracking === false) await stopTracking();
+      if (patch.weekReminder !== undefined) {
+        if (patch.weekReminder) await requestNotificationPermission();
+        await setWeekReminder(next.weekReminder);
+      }
       settingsRef.current = next;
       setSettingsState(next);
       await saveSettings(next);

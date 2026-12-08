@@ -1,4 +1,6 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Logo } from '../components/Logo';
@@ -7,6 +9,8 @@ import { Button, Card, SectionTitle } from '../components/ui';
 import { RULES } from '../engine/rules';
 import { fmtMins, MIN } from '../engine/time';
 import { PlaceKind } from '../engine/types';
+import { makeBackup, unpackBackup } from '../services/backup';
+import { shareText } from '../services/share';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
@@ -16,6 +20,16 @@ export function SettingsScreen() {
   const { settings, updateSettings, places, lastPing, now, canTrack, removePlace } = useApp();
   const [msg, setMsg] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [dataMsg, setDataMsg] = useState('');
+
+  const backup = async () => {
+    const { text, days } = await makeBackup();
+    const r = await shareText(text, 'Smoro backup');
+    if (r === 'shared') setDataMsg(`Backup sent: ${days} day${days === 1 ? '' : 's'} of tracking.`);
+    else if (r === 'copied') setDataMsg('Backup copied. Paste it into a note or email to yourself.');
+    else if (r === 'failed') setDataMsg("Couldn't make the backup. Try again.");
+  };
   const sw = { trackColor: { true: colors.orange, false: colors.line } };
 
   const toggleTracking = async (on: boolean) => {
@@ -70,6 +84,16 @@ export function SettingsScreen() {
         <Row label="QLD public holidays" right={<Switch value={settings.holidays} onValueChange={(v) => void updateSettings({ holidays: v })} {...sw} />} last />
       </Card>
 
+      <SectionTitle>Reminders</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row
+          label="Week check (Wed 5 pm)"
+          right={<Switch value={settings.weekReminder} onValueChange={(v) => void updateSettings({ weekReminder: v })} {...sw} />}
+          last
+        />
+      </Card>
+      <Text style={s.note}>A nudge on the last day of the pay week to check your hours.</Text>
+
       <SectionTitle>Saved places</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {places.length === 0 && <Row label="None yet" value="" last />}
@@ -97,9 +121,75 @@ export function SettingsScreen() {
         </View>
       )}
 
+      <SectionTitle>Your data</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={backup} accessibilityRole="button">
+          <Row label="Back up my data" right={<Feather name="share" size={20} color={colors.orange} />} />
+        </Pressable>
+        <Pressable onPress={() => setRestoreOpen(true)} accessibilityRole="button">
+          <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} last />
+        </Pressable>
+      </Card>
+      <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>
+
       <Text style={s.foot}>Version 1.0.0</Text>
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
+      <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
     </ScrollView>
+  );
+}
+
+function RestoreSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { reload } = useApp();
+  const [text, setText] = useState('');
+  const [sure, setSure] = useState(false);
+  const [err, setErr] = useState('');
+
+  const close = () => {
+    setText('');
+    setSure(false);
+    setErr('');
+    onClose();
+  };
+
+  const restore = async () => {
+    const r = unpackBackup(text.trim());
+    if ('error' in r) return setErr(r.error);
+    if (!sure) return setSure(true);
+    try {
+      await AsyncStorage.multiSet(r.pairs);
+    } catch {
+      return setErr("Couldn't save it. Nothing was changed.");
+    }
+    await reload();
+    close();
+  };
+
+  return (
+    <Sheet visible={visible} title="Restore a backup" onClose={close}>
+      <Text style={[s.note, { marginTop: 0 }]}>Paste the backup text you sent yourself.</Text>
+      <Card>
+        <TextInput
+          value={text}
+          onChangeText={(v) => {
+            setText(v);
+            setSure(false);
+            setErr('');
+          }}
+          placeholder='{"app":"smoro", ...}'
+          placeholderTextColor={colors.sub}
+          style={[s.input, { minHeight: 120, textAlignVertical: 'top' }]}
+          multiline
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+      </Card>
+      {sure && <Text style={s.msg}>Days in the backup replace the same days on this phone. Tap again to go ahead.</Text>}
+      <View style={s.buttons}>
+        <Button title={sure ? 'Yes, restore' : 'Restore'} onPress={restore} />
+      </View>
+      {err ? <Text style={s.msg}>{err}</Text> : null}
+    </Sheet>
   );
 }
 
