@@ -2,7 +2,7 @@ import { computeDay, pay } from '../day';
 import { demoPings, demoPlaces } from '../demo';
 import { addDays, at } from '../time';
 import { DayResult } from '../types';
-import { summariseWeek, timesheetText, WEEK_TARGET_MINS } from '../week';
+import { daysCsv, summariseWeek, timesheetText, WEEK_TARGET_MINS } from '../week';
 
 const THU = '2026-12-03';
 const TUE = '2026-12-08';
@@ -69,5 +69,18 @@ describe('timesheet notes', () => {
     const lines = timesheetText(days, TUE).split('\n');
     const i = lines.findIndex((l) => l.startsWith('Mon 7 Dec'));
     expect(lines[i + 1].trim()).toBe('Rough-in, Smith St');
+  });
+});
+
+describe('csv export', () => {
+  it('has a header and one row per worked day, Brisbane 24-hour times', () => {
+    const days = demoWeek(TUE).map((d) => (d.day === '2026-12-07' ? { ...d, note: 'Ran cable, "big" job' } : d));
+    const lines = daysCsv(days).split('\n');
+    expect(lines[0]).toBe('Date,Day,Start,Finish,Lunch (min),Hours,Overtime hours,Finish estimated,Day off,Note');
+    const worked = days.filter((d) => d.shift);
+    expect(lines).toHaveLength(worked.length + 1);
+    const mon = lines.find((l) => l.startsWith('2026-12-07'))!;
+    expect(mon).toMatch(/^2026-12-07,Mon,\d\d:\d\d,\d\d:\d\d,30,\d+\.\d\d,/);
+    expect(mon.endsWith('"Ran cable, ""big"" job"')).toBe(true);
   });
 });
