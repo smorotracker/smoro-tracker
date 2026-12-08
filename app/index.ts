@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Background tasks must be defined when the app loads, before anything else.
+import './src/services/tracking';
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

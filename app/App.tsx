@@ -6,6 +6,7 @@ import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
+import { AppProvider } from './src/state/AppState';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -13,17 +14,19 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={s.outer}>
-        <SafeAreaView style={s.phone} edges={['top']}>
-          <StatusBar style="dark" />
-          <View style={{ flex: 1 }}>
-            {tab === 'today' && <TodayScreen />}
-            {tab === 'history' && <HistoryScreen />}
-            {tab === 'settings' && <SettingsScreen />}
-          </View>
-          <TabBar tab={tab} onChange={setTab} />
-        </SafeAreaView>
-      </View>
+      <AppProvider>
+        <View style={s.outer}>
+          <SafeAreaView style={s.phone} edges={['top']}>
+            <StatusBar style="dark" />
+            <View style={{ flex: 1 }}>
+              {tab === 'today' && <TodayScreen />}
+              {tab === 'history' && <HistoryScreen />}
+              {tab === 'settings' && <SettingsScreen />}
+            </View>
+            <TabBar tab={tab} onChange={setTab} />
+          </SafeAreaView>
+        </View>
+      </AppProvider>
     </SafeAreaProvider>
   );
 }
