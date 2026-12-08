@@ -7,7 +7,7 @@ import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../eng
 import { loadDay, runCloser } from '../services/days';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
-import { currentPosition, refreshFences, StartResult, startTracking, stopTracking } from '../services/tracking';
+import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
 
 type TimeField = 'start' | 'finish' | 'lunchMins';
 
@@ -88,6 +88,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     let s = await getSettings();
     if (!canTrack && !s.demo) s = { ...s, demo: true }; // web preview: demo only
+    if (canTrack && s.tracking && !s.demo && !(await resumeTracking())) {
+      s = { ...s, tracking: false }; // "Always" was taken away in iPhone Settings
+      await saveSettings(s);
+    }
     settingsRef.current = s;
     setSettingsState(s);
     await setupNotifications();
