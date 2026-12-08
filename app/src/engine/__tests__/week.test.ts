@@ -62,3 +62,12 @@ describe('timesheet text', () => {
     expect(timesheetText(withOff, TUE)).toMatch(/Fri 4 Dec\s+Sick/);
   });
 });
+
+describe('timesheet notes', () => {
+  it('puts the day note under the day', () => {
+    const days = demoWeek(TUE).map((d) => (d.day === '2026-12-07' ? { ...d, note: 'Rough-in,\nSmith St' } : d));
+    const lines = timesheetText(days, TUE).split('\n');
+    const i = lines.findIndex((l) => l.startsWith('Mon 7 Dec'));
+    expect(lines[i + 1].trim()).toBe('Rough-in, Smith St');
+  });
+});

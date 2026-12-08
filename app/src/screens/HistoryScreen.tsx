@@ -7,12 +7,13 @@ import { Sheet } from '../components/Sheet';
 import { Card, Pill, SectionTitle } from '../components/ui';
 import { summariseWeek, timesheetText } from '../engine/week';
 import { shareText } from '../services/share';
+import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { useApp } from '../state/AppState';
-import { colors } from '../theme';
+import { colors, hm } from '../theme';
 
 // One Thu–Wed pay week at a time, no limit either way.
 // Swipe left = last week. Swipe right = next week (Codie's directions).
@@ -128,15 +129,49 @@ export function HistoryScreen() {
                 ))}
               </Card>
               <Text style={s.hint}>Swipe to change week</Text>
+
+              <SectionTitle>Totals</SectionTitle>
+              <TotalsCard />
             </>
           )}
         </Animated.View>
       </ScrollView>
 
       <Sheet visible={!!openDay} title={openDay ? fmtDayLong(openDay.day) : ''} onClose={() => setOpenDay(null)}>
-        {openDay && <DayView r={openDay} isToday={openDay.day === today} />}
+        {openDay && <DayView r={openDay} isToday={openDay.day === today} inSheet />}
       </Sheet>
     </View>
+  );
+}
+
+function TotalsCard() {
+  const t = useTotals();
+  if (!t) return <ActivityIndicator style={{ marginVertical: 20 }} color={colors.orange} />;
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.big}>{hm(t.month.mins)}</Text>
+          <Text style={s.small}>This month · {t.month.days} days</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.big}>{hm(t.year.mins)}</Text>
+          <Text style={s.small}>Since {fmtDayShort(t.fyStart)} · {t.year.days} days</Text>
+        </View>
+      </View>
+      <View style={s.totalsRow}>
+        <Text style={s.small}>Average week</Text>
+        <Text style={s.totalsVal}>{hm(t.weeklyAvgMins)}</Text>
+      </View>
+      <View style={s.totalsRow}>
+        <Text style={s.small}>Overtime this year</Text>
+        <Text style={s.totalsVal}>{hm(t.year.overtimeMins)}</Text>
+      </View>
+      <View style={s.totalsRow}>
+        <Text style={s.small}>Pay this year (est.)</Text>
+        <Text style={s.totalsVal}>${Math.round(t.year.pay).toLocaleString('en-AU')}</Text>
+      </View>
+    </Card>
   );
 }
 
@@ -197,5 +232,7 @@ const s = StyleSheet.create({
   hours: { fontSize: 18, fontWeight: '800', color: colors.text },
   send: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.orange, borderRadius: 18, height: 54, marginHorizontal: 16, marginBottom: 14 },
   sendText: { color: colors.bg, fontSize: 18, fontWeight: '800' },
-  hint: { fontSize: 14, color: colors.sub, textAlign: 'center', marginTop: 4 },
+  totalsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.silver },
+  totalsVal: { fontSize: 17, fontWeight: '800', color: colors.text },
+  hint: { fontSize: 14, color: colors.sub, textAlign: 'center', marginTop: 4, marginBottom: 14 },
 });

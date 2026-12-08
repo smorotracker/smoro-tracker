@@ -114,7 +114,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                         setEditing(null);
                       }}
                     >
-                      <Text style={[s.stepText, sh.lunchMins.final === m && { color: '#fff' }]}>{m}m</Text>
+                      <Text style={[s.stepText, sh.lunchMins.final === m && { color: colors.bg }]}>{m}m</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -146,7 +146,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                           setEditing(null);
                         }}
                       >
-                        <Text style={[s.stepText, row.jobNumber === n && { color: '#fff' }]}>{n}</Text>
+                        <Text style={[s.stepText, row.jobNumber === n && { color: colors.bg }]}>{n}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -189,7 +189,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  stepOn: { backgroundColor: colors.black, borderColor: colors.black },
+  stepOn: { backgroundColor: colors.orange, borderColor: colors.orange },
   stepText: { fontSize: 16, fontWeight: '700', color: colors.text },
   draft: { fontSize: 32, fontWeight: '800', color: colors.text, textAlign: 'center' },
   actions: { flexDirection: 'row' },

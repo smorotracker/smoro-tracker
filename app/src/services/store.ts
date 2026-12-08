@@ -14,6 +14,7 @@ export type Settings = {
 export type DayMeta = {
   earlyAsked?: boolean;
   earlyAnswer?: 'yes' | 'no';
+  note?: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true };

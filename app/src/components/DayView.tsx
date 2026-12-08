@@ -9,6 +9,7 @@ import { clock, colors, hm, radius } from '../theme';
 import { DayOffSheet } from './DayOffSheet';
 import { FixTimesSheet } from './FixTimesSheet';
 import { MapCard } from './map/MapCard';
+import { NoteCard } from './NoteCard';
 import { tripsFor, useReplay } from './map/shared';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -55,7 +56,7 @@ function StatusPill({ r }: { r: DayResult }) {
   );
 }
 
-export function DayView({ r, isToday, afterWork }: { r: DayResult; isToday: boolean; afterWork?: ReactNode }) {
+export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean }) {
   const { answerEarly } = useApp();
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
@@ -80,7 +81,7 @@ export function DayView({ r, isToday, afterWork }: { r: DayResult; isToday: bool
   return (
     <>
       <View style={s.titleRow}>
-        <Text style={s.title}>{title(r.day)}</Text>
+        {inSheet ? <View style={{ flex: 1 }} /> : <Text style={s.title}>{title(r.day)}</Text>}
         {r.status !== 'dayoff' && (
           <Pressable style={s.titlePill} onPress={() => setOffOpen(true)}>
             <Text style={s.titlePillText}>Day off</Text>
@@ -161,6 +162,8 @@ export function DayView({ r, isToday, afterWork }: { r: DayResult; isToday: bool
           <MapCard rows={r.rows} path={r.path} trips={trips} replay={replay} />
         </View>
       )}
+
+      <NoteCard r={r} />
 
       {r.status !== 'dayoff' && route.length > 0 && (
         <View style={s.card}>
