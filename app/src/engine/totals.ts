@@ -37,3 +37,25 @@ export function totals(days: DayResult[], today: string) {
     weeklyAvgMins: yearDays.length ? year.mins / Math.max(1, Math.min(weeks, (daysBetween(yearDays[0].day, today) + 1) / 7)) : 0,
   };
 }
+
+/** Calendar rows for a month, Monday first. Blank cells are null. */
+export function monthGrid(month: string): (string | null)[][] {
+  const first = `${month}-01`;
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  const len = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Mon = 0
+  const cells: (string | null)[] = [...Array(lead).fill(null)];
+  for (let d = 1; d <= len; d++) cells.push(`${first.slice(0, 8)}${String(d).padStart(2, '0')}`);
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+/** "2026-12" plus n months. */
+export function addMonths(month: string, n: number): string {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7)) - 1 + n;
+  const yy = y + Math.floor(m / 12);
+  const mm = ((m % 12) + 12) % 12;
+  return `${yy}-${String(mm + 1).padStart(2, '0')}`;
+}
