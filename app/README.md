@@ -38,6 +38,20 @@ npm run typecheck
 npx eas-cli@latest build --profile development --platform ios   # needs the paid Apple account
 ```
 
+## Tracking design (agreed 8 Dec 2026)
+
+- Always-on, low power: significant-location-change (about 500 m, set by iOS), geofences on saved places (max 20), and iOS visits.
+- Driving: Core Motion activity ("automotive") switches high-accuracy GPS on only while driving, for exact transit times, then off again.
+- Core Motion keeps about 7 days of activity history, so driving periods can be backfilled even when the app wasn't running.
+- Needs one custom Swift module (significant-change, visits, Core Motion). expo-location doesn't expose these. Builds fine on EAS.
+
+### Real-device test items (can't be tested in the cloud)
+
+- [ ] **Force-quit:** does significant-change or a geofence relaunch Smoro after it's swiped away? Apple's docs say yes, but developers report it stopped working on iOS 26. Treat as unproven until tested on codie's iPhone.
+- [ ] Battery use over a full work day
+- [ ] Geofence leave times at the Shed vs real leave time
+- [ ] GPS on/off switching when driving starts and stops
+
 ## Not built yet
 
 - iOS "visits" (needs a small custom Swift module; builds fine on EAS)
