@@ -1,17 +1,28 @@
+import { useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { DayView } from '../components/DayView';
 import { TAB_BAR_SPACE } from '../components/TabBar';
+import { WeekCard } from '../components/WeekCard';
+import { payWeekStart } from '../engine/time';
+import { summariseWeek } from '../engine/week';
 import { useApp, useDay } from '../state/AppState';
+import { useWeek } from '../state/useWeek';
 import { colors } from '../theme';
 
-export function TodayScreen() {
+export function TodayScreen({ onOpenWeek }: { onOpenWeek?: () => void }) {
   const { today, settings } = useApp();
   const r = useDay(today);
+  const days = useWeek(payWeekStart(today));
+  const week = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }} style={{ backgroundColor: colors.bg }}>
       {settings.demo && <Text style={s.demo}>Demo data</Text>}
-      {r ? <DayView r={r} isToday /> : <ActivityIndicator style={{ marginTop: 40 }} color={colors.orange} />}
+      {r ? (
+        <DayView r={r} isToday afterWork={week ? <WeekCard w={week} onOpen={onOpenWeek} /> : null} />
+      ) : (
+        <ActivityIndicator style={{ marginTop: 40 }} color={colors.orange} />
+      )}
     </ScrollView>
   );
 }

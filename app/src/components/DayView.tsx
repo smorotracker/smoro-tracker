@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
 import { DayResult, RouteRow } from '../engine/types';
@@ -55,7 +55,7 @@ function StatusPill({ r }: { r: DayResult }) {
   );
 }
 
-export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
+export function DayView({ r, isToday, afterWork }: { r: DayResult; isToday: boolean; afterWork?: ReactNode }) {
   const { answerEarly } = useApp();
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
@@ -140,6 +140,8 @@ export function DayView({ r, isToday }: { r: DayResult; isToday: boolean }) {
           </>
         )}
       </View>
+
+      {afterWork}
 
       {r.status !== 'dayoff' && (
         <View style={s.card}>

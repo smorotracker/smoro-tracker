@@ -31,7 +31,7 @@ export default function App() {
             <StatusBar style="light" />
             <Header onMenu={() => setTab('settings')} onMore={() => setTab('history')} />
             <View style={{ flex: 1 }}>
-              {tab === 'today' && <TodayScreen />}
+              {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
               {tab === 'history' && <HistoryScreen />}
               {tab === 'savings' && <SavingsScreen />}
               {tab === 'settings' && <SettingsScreen />}
