@@ -2,7 +2,7 @@ import { TAB_BAR_SPACE } from '../components/TabBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
@@ -23,6 +23,7 @@ const KIND_LABEL: Record<PlaceKind, string> = { home: 'Home', shed: 'Worksite', 
 export function SettingsScreen() {
   const { settings, updateSettings, places, lastPing, now, canTrack, removePlace } = useApp();
   const [msg, setMsg] = useState('');
+  const [toSettings, setToSettings] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
@@ -51,6 +52,7 @@ export function SettingsScreen() {
     if (res === 'no-foreground' || res === 'no-background') setMsg('Location needs "Always". Change it in iPhone Settings › Smoro › Location.');
     if (res === 'no-precise') setMsg('Turn on Precise Location in iPhone Settings › Smoro › Location. Without it Smoro can\'t tell one site from the next.');
     if (res === 'unavailable') setMsg('Tracking only works in the iPhone app.');
+    setToSettings(res === 'no-foreground' || res === 'no-background' || res === 'no-precise');
   };
 
   const lastPingText = lastPing ? `${fmtMins((now - lastPing.t) / MIN)} ago` : '—';
@@ -83,6 +85,11 @@ export function SettingsScreen() {
         />
       </Card>
       {msg ? <Text style={s.msg}>{msg}</Text> : null}
+      {toSettings && (
+        <Pressable onPress={() => void Linking.openSettings()} hitSlop={10} accessibilityRole="button" style={s.openSettings}>
+          <Text style={s.openSettingsText}>Open iPhone Settings</Text>
+        </Pressable>
+      )}
       {settings.demo && <Text style={s.note}>Demo data is on. Turn it off to track for real.</Text>}
 
       <SectionTitle>Pay</SectionTitle>
@@ -291,6 +298,8 @@ const s = StyleSheet.create({
   value: { fontSize: 17, color: colors.sub },
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
+  openSettings: { marginHorizontal: 32, marginTop: -4, marginBottom: 16 },
+  openSettingsText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 18, lineHeight: 19 },
   again: { alignSelf: 'center', padding: 8, marginTop: 8 },
   againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },

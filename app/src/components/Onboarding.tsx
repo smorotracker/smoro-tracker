@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { Logo } from './Logo';
@@ -14,12 +14,14 @@ export function Onboarding() {
   const { updateSettings, addPlaceHere, canTrack } = useApp();
   const [step, setStep] = useState<Step>('hello');
   const [msg, setMsg] = useState('');
+  const [toSettings, setToSettings] = useState(false); // iOS won't ask twice: send them to Settings
   const [busy, setBusy] = useState(false);
 
   const finish = (patch: { demo?: boolean } = {}) => updateSettings({ ...patch, onboarded: true });
 
   const allow = async () => {
     setMsg('');
+    setToSettings(false);
     if (!canTrack) return setMsg('Tracking only works in the iPhone app. Try the demo for now.');
     setBusy(true);
     const res = await updateSettings({ demo: false, tracking: true });
@@ -27,6 +29,7 @@ export function Onboarding() {
     if (res === 'ok') setStep('home');
     else if (res === 'no-precise') setMsg("Turn on Precise Location in iPhone Settings › Smoro › Location. Without it Smoro can't tell one site from the next.");
     else setMsg('Smoro needs location set to "Always". You can change it in iPhone Settings › Smoro › Location.');
+    if (res !== 'ok') setToSettings(true);
   };
 
   const saveHome = async () => {
@@ -79,6 +82,7 @@ export function Onboarding() {
         </>
       )}
       {msg ? <Text style={s.msg}>{msg}</Text> : null}
+      {toSettings && <Small title="Open iPhone Settings" onPress={() => void Linking.openSettings()} />}
     </ScrollView>
   );
 }
