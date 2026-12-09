@@ -24,7 +24,7 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
     <View style={[s.bar, { bottom: Math.max(insets.bottom - 8, 10) }]}>
       {tabs.map((t) => {
         const on = t.key === tab;
-        const color = on ? '#FFFFFF' : colors.sub;
+        const color = on ? colors.bg : colors.sub;
         return (
           <Pressable
             key={t.key}
