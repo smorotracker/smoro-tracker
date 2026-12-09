@@ -47,7 +47,8 @@ function useAddress(row?: RouteRow) {
 
 function StatusPill({ r }: { r: DayResult }) {
   const sh = r.shift;
-  let text = 'Not started';
+  const wd = weekday(r.day);
+  let text = wd === 0 || wd === 6 ? 'Weekend' : r.holiday ? 'Public holiday' : 'Not started';
   if (r.status === 'dayoff') text = r.dayOff?.note ?? 'Day off';
   else if (sh?.finish.final != null) text = `Off ${t(sh.finish.final)}`;
   else if (sh) text = `On since ${t(sh.start.final)}`;
@@ -117,7 +118,13 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
           </Text>
         )}
         <StatusPill r={r} />
-        {!sh && isToday && r.status === 'none' && <Text style={s.idle}>Smoro starts counting by itself when you get to work.</Text>}
+        {!sh && isToday && r.status === 'none' && (
+          <Text style={s.idle}>
+            {weekday(r.day) === 0 || weekday(r.day) === 6 || r.holiday
+              ? 'Working today? Smoro still counts it by itself.'
+              : 'Smoro starts counting by itself when you get to work.'}
+          </Text>
+        )}
         {sh && isToday && sh.finish.final === null && (
           <Text style={s.idle}>
             {r.paidMins >= RULES.overtimeAfterMins
