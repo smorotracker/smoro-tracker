@@ -37,7 +37,7 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
             accessibilityState={{ selected: on }}
           >
             {t.icon(color)}
-            <Text style={[s.label, { color }]}>{t.label}</Text>
+            <Text style={[s.label, { color }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{t.label}</Text>
           </Pressable>
         );
       })}

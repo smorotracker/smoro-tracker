@@ -197,7 +197,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
 function Stat({ value, label, edited, warn }: { value: string; label: string; edited?: boolean; warn?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text>
       <Text style={[s.statLabel, warn && { color: colors.amber, fontWeight: '700' }]} numberOfLines={1}>
         {label}
         {edited ? <Text style={s.edited}> · edited</Text> : null}
@@ -278,8 +278,8 @@ const s = StyleSheet.create({
   statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange },
   statusText: { color: colors.text, fontSize: 17, fontWeight: '700' },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: 20 },
-  stats: { flexDirection: 'row', gap: 12 },
-  statValue: { fontSize: 22, fontWeight: '900', color: colors.text },
+  stats: { flexDirection: 'row', gap: 8 },
+  statValue: { fontSize: 20, fontWeight: '900', color: colors.text },
   statLabel: { fontSize: 17, color: colors.sub, marginTop: 4 },
   edited: { color: colors.orange, fontWeight: '700' },
   onOff: { fontSize: 17, color: colors.sub, marginTop: 14 },
