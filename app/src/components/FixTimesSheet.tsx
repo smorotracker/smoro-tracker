@@ -47,7 +47,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
           <View style={s.editor}>
             <View style={s.steps}>
               {[-15, -5, 5, 15].map((d) => (
-                <Pressable key={d} style={s.step} onPress={() => setDraft((v) => v + d * MIN)}>
+                <Pressable key={d} style={s.step} onPress={() => setDraft((v) => v + d * MIN)} accessibilityRole="button">
                   <Text style={s.stepText}>{d > 0 ? `+${d}` : d}</Text>
                 </Pressable>
               ))}
@@ -97,7 +97,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
           {timeRow('Finish', 'finish', sh.finish)}
 
           <View style={s.block}>
-            <Pressable style={s.row} onPress={() => open({ kind: 'lunchMins' }, sh.lunchMins.final)}>
+            <Pressable style={s.row} onPress={() => open({ kind: 'lunchMins' }, sh.lunchMins.final)} accessibilityRole="button">
               <Text style={s.label}>Lunch</Text>
               <Text style={s.value}>{sh.lunchMins.final}m</Text>
               <SourceTag f={sh.lunchMins} />
@@ -129,7 +129,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
 
           {jobs.map((row) => (
             <View key={row.id} style={s.block}>
-              <Pressable style={s.row} onPress={() => open({ kind: 'job', row }, row.jobNumber ?? 1)}>
+              <Pressable style={s.row} onPress={() => open({ kind: 'job', row }, row.jobNumber ?? 1)} accessibilityRole="button">
                 <Text style={s.label}>{row.arrive !== undefined ? clock(fmtTime(row.arrive)) : ''}</Text>
                 <Text style={s.value}>{row.label}</Text>
                 <Pill text={row.labelEdited ? 'edited' : 'auto'} tone={row.labelEdited ? 'orange' : 'grey'} />

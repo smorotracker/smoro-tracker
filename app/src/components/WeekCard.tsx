@@ -38,7 +38,7 @@ export function WeekBars({ w, onDay }: { w: WeekSummary; onDay?: (day: string) =
 export function WeekCard({ w, onOpen, title = 'This week', onDay }: { w: WeekSummary; onOpen?: () => void; title?: string; onDay?: (day: string) => void }) {
   const pct = Math.min(1, w.paidMins / w.targetMins);
   return (
-    <Pressable style={({ pressed }) => [s.card, pressed && onOpen && { opacity: 0.85 }]} onPress={onOpen} disabled={!onOpen}>
+    <Pressable style={({ pressed }) => [s.card, pressed && onOpen && { opacity: 0.85 }]} onPress={onOpen} disabled={!onOpen} accessibilityRole="button">
       <View style={s.head}>
         <Text style={s.label}>{title}</Text>
         {onOpen && <Feather name="chevron-right" size={22} color={colors.sub} />}

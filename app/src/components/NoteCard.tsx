@@ -51,7 +51,7 @@ export function NoteSheet({ r, visible, onClose }: { r: DayResult; visible: bool
     <Sheet visible={visible} title="Day notes" onClose={save}>
       <View style={s.chips}>
         {IDEAS.map((i) => (
-          <Pressable key={i} style={s.chip} onPress={() => add(i)}>
+          <Pressable key={i} style={s.chip} onPress={() => add(i)} accessibilityRole="button">
             <Text style={s.chipText}>+ {i}</Text>
           </Pressable>
         ))}

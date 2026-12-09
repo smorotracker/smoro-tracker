@@ -86,7 +86,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
       <View style={s.titleRow}>
         {inSheet ? <View style={{ flex: 1 }} /> : <Text style={s.title}>{title(r.day)}</Text>}
         {r.status !== 'dayoff' && (
-          <Pressable style={s.titlePill} onPress={() => setOffOpen(true)}>
+          <Pressable style={s.titlePill} onPress={() => setOffOpen(true)} accessibilityRole="button">
             <Text style={s.titlePillText}>Day off</Text>
           </Pressable>
         )}
@@ -98,10 +98,10 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
           <Text style={s.cardTitle}>You're home early</Text>
           <Text style={s.label}>Finishing early today?</Text>
           <View style={s.answerRow}>
-            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'yes')}>
+            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'yes')} accessibilityRole="button">
               <Text style={s.answerText}>Yes</Text>
             </Pressable>
-            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'no')}>
+            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'no')} accessibilityRole="button">
               <Text style={s.answerText}>No</Text>
             </Pressable>
           </View>
@@ -149,7 +149,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
                 {offRow ? `Off at ${offRow.label}` : ''}
               </Text>
             )}
-            <Pressable style={s.fix} onPress={() => setFixOpen(true)}>
+            <Pressable style={s.fix} onPress={() => setFixOpen(true)} accessibilityRole="button">
               <Feather name="edit-2" size={20} color={colors.text} />
               <Text style={s.fixText}>Fix times</Text>
             </Pressable>
@@ -168,7 +168,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
                 <Text style={s.siteName}>{lastSite.label}</Text>
                 {address && <Text style={s.address}>{address}</Text>}
               </View>
-              <Pressable style={s.review} onPress={() => setFixOpen(true)}>
+              <Pressable style={s.review} onPress={() => setFixOpen(true)} accessibilityRole="button">
                 <Text style={s.reviewText}>Review / Edit</Text>
               </Pressable>
             </View>
@@ -225,7 +225,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
   const when =
     row.arrive === undefined ? '' : current ? `${t(row.arrive)} · still here` : `${t(row.arrive)} – ${row.leave !== undefined ? t(row.leave) : ''}`;
   return (
-    <Pressable style={s.tRow} onPress={onPress}>
+    <Pressable style={s.tRow} onPress={onPress} accessibilityRole="button">
       <View style={s.rail}>
         <View style={[s.railLine, first && { opacity: 0 }]} />
         <View style={current ? s.dotHalo : null}>
@@ -243,7 +243,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
               <Text style={s.badgeText}>Current</Text>
             </View>
           )}
-          <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10}>
+          <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10} accessibilityRole="button">
             <Text style={s.tDur}>{hm(row.minutes)}</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.sub} />
           </Pressable>

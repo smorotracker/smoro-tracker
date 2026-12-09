@@ -49,14 +49,14 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
   return (
     <View>
       <View style={s.nav}>
-        <Pressable onPress={() => setMonth(addMonths(month, -1))} hitSlop={12} style={s.arrow} accessibilityLabel="Last month">
+        <Pressable onPress={() => setMonth(addMonths(month, -1))} hitSlop={12} style={s.arrow} accessibilityLabel="Last month" accessibilityRole="button">
           <Text style={s.arrowText}>‹</Text>
         </Pressable>
         <View style={{ alignItems: 'center' }}>
           <Text style={s.title}>{label}</Text>
           <Text style={s.small}>{days ? `${hm(total)} · ${worked.length} days` : ' '}</Text>
         </View>
-        <Pressable onPress={() => setMonth(addMonths(month, 1))} hitSlop={12} style={s.arrow} accessibilityLabel="Next month">
+        <Pressable onPress={() => setMonth(addMonths(month, 1))} hitSlop={12} style={s.arrow} accessibilityLabel="Next month" accessibilityRole="button">
           <Text style={s.arrowText}>›</Text>
         </Pressable>
       </View>

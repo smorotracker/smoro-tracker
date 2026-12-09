@@ -43,7 +43,7 @@ export function DayOffSheet({ r, visible, onClose }: { r: DayResult; visible: bo
       <SectionTitle>Reason</SectionTitle>
       <View style={s.chips}>
         {NOTES.map((n) => (
-          <Pressable key={n} onPress={() => setNote(n)} style={[s.chip, note === n && s.chipOn]}>
+          <Pressable key={n} onPress={() => setNote(n)} style={[s.chip, note === n && s.chipOn]} accessibilityRole="button">
             <Text style={[s.chipText, note === n && { color: colors.bg }]}>{n}</Text>
           </Pressable>
         ))}
@@ -51,7 +51,7 @@ export function DayOffSheet({ r, visible, onClose }: { r: DayResult; visible: bo
 
       {canHalf && (
         <Card>
-          <Pressable style={s.rowBetween} onPress={() => setHalf(!half)}>
+          <Pressable style={s.rowBetween} onPress={() => setHalf(!half)} accessibilityRole="button">
             <View>
               <Text style={s.title}>Half day</Text>
               <Text style={s.small}>Keep this morning</Text>
