@@ -21,6 +21,7 @@ describe('finished-day cache', () => {
     const a = await loadDay(s, '2026-12-09', now, 1);
     expect(await loadDay(s, '2026-12-09', now + 5_000, 1)).toBe(a);
     expect(await loadDay(s, '2026-12-09', now + 60_000, 1)).not.toBe(a);
+    expect(peekDay(s, '2026-12-09', now, 1)).toBeUndefined(); // the old minute is dropped
   });
   it('peeks without loading', async () => {
     expect(peekDay(s, '2026-12-01', now, 1)).toBeUndefined();
