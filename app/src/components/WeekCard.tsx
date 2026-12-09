@@ -52,7 +52,7 @@ export function WeekCard({ w, onOpen, title = 'This week', onDay }: { w: WeekSum
       </View>
       <Text style={s.sub}>
         {w.leftMins > 0 ? `${hm(w.leftMins)} to go` : w.overtimeMins > 0 ? `Full week + ${hm(w.overtimeMins)} overtime` : 'Full week done'}
-        {`  ·  $${w.pay.toFixed(2)} est.`}
+        {`  ·  $${Math.round(w.pay).toLocaleString('en-AU')} est.`}
       </Text>
       <WeekBars w={w} onDay={onDay} />
       {w.needsCheck > 0 && (

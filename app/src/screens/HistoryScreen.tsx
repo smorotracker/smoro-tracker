@@ -1,7 +1,7 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
 import { Card, Pill, SectionTitle } from '../components/ui';
@@ -174,16 +174,18 @@ function OpenDay({ day }: { day: string }) {
 
 function TotalsCard() {
   const t = useTotals();
+  // Small phones (SE): two big numbers side by side need a smaller size or "814h 54m" gets cut.
+  const big = [s.big, useWindowDimensions().width < 400 && { fontSize: 26 }];
   if (!t) return <ActivityIndicator style={{ marginVertical: 20 }} color={colors.orange} />;
   return (
     <Card>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
-          <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.month.mins)}</Text>
+          <Text style={big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.month.mins)}</Text>
           <Text style={s.small}>This month · {t.month.days} days</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.year.mins)}</Text>
+          <Text style={big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(t.year.mins)}</Text>
           <Text style={s.small}>Since {fmtDayShort(t.fyStart)} · {t.year.days} days</Text>
         </View>
       </View>

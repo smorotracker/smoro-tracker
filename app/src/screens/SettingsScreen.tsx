@@ -88,7 +88,7 @@ export function SettingsScreen() {
       <SectionTitle>Pay</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row label="Ordinary" value={`$${RULES.ordinaryRate.toFixed(2)}/h`} />
-        <Row label="Overtime" value={`$${RULES.overtimeRate.toFixed(3)}/h`} />
+        <Row label="Overtime" value={`$${(RULES.overtimeRate + 1e-9).toFixed(2)}/h`} />
         <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} />
         <Row label="Pay week" value="Thu – Wed" last />
       </Card>
