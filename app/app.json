@@ -19,9 +19,10 @@
           "fetch",
           "processing"
         ],
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
-        "NSLocationWhenInUseUsageDescription": "Smoro uses your location to work out your start and finish times.",
-        "NSLocationAlwaysUsageDescription": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Smoro uses your location in the background to notice when you arrive at and leave work, so your start and finish times are recorded even when the app is closed. Your location is never sent to Smoro.",
+        "NSLocationWhenInUseUsageDescription": "Smoro uses your location to work out your start and finish times. Your location is never sent to Smoro.",
+        "NSLocationAlwaysUsageDescription": "Smoro uses your location in the background to notice when you arrive at and leave work, so your start and finish times are recorded even when the app is closed. Your location is never sent to Smoro.",
+        "NSMotionUsageDescription": "Smoro checks if you are driving so it only uses precise GPS on the road. This saves battery."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -63,10 +64,10 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Smoro uses your location all the time to work out your start and finish times automatically. Nothing leaves your phone.",
-          "locationWhenInUsePermission": "Smoro uses your location to work out your start and finish times.",
+          "locationAlwaysAndWhenInUsePermission": "Smoro uses your location in the background to notice when you arrive at and leave work, so your start and finish times are recorded even when the app is closed. Your location is never sent to Smoro.",
+          "locationWhenInUsePermission": "Smoro uses your location to work out your start and finish times. Your location is never sent to Smoro.",
           "isIosBackgroundLocationEnabled": true,
-          "motionUsagePermission": "Smoro uses motion to tell when you are driving, so travel time between jobs is accurate."
+          "motionUsagePermission": "Smoro checks if you are driving so it only uses precise GPS on the road. This saves battery."
         }
       ],
       "expo-notifications",

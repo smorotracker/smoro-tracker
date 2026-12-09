@@ -62,7 +62,7 @@ export function Onboarding() {
           <Text style={s.body}>
             Smoro works out your hours from where you are. "Always" lets it notice you got to work even when the app is closed.
           </Text>
-          <Text style={s.body}>Your location never leaves this phone.</Text>
+          <Text style={s.body}>Your location is saved on this phone and never sent to Smoro.</Text>
           <Big title={busy ? 'Waiting…' : 'Allow location'} onPress={allow} />
           <Small title="Try with demo data first" onPress={() => finish({ demo: true })} />
         </>
