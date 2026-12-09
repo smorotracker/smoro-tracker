@@ -47,7 +47,7 @@ export function PayScreen() {
         </View>
 
         <View style={s.weekNav}>
-          <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week">
+          <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week" accessibilityRole="button">
             <Text style={s.arrowText}>‹</Text>
           </Pressable>
           <View style={{ alignItems: 'center' }}>
@@ -56,7 +56,7 @@ export function PayScreen() {
               {fmtDayShort(start)} – {fmtDayShort(addDays(start, 6))}
             </Text>
           </View>
-          <Pressable onPress={() => setOffset((o) => Math.min(0, o + 1))} hitSlop={12} style={[s.arrow, offset === 0 && { opacity: 0.3 }]} accessibilityLabel="Next week">
+          <Pressable onPress={() => setOffset((o) => Math.min(0, o + 1))} hitSlop={12} style={[s.arrow, offset === 0 && { opacity: 0.3 }]} accessibilityLabel="Next week" accessibilityRole="button">
             <Text style={s.arrowText}>›</Text>
           </Pressable>
         </View>

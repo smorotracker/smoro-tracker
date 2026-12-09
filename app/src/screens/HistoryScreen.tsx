@@ -94,7 +94,7 @@ export function HistoryScreen() {
         {mode === 'week' && (
         <>
         <View style={s.weekNav}>
-          <Pressable onPress={() => go(-1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week">
+          <Pressable onPress={() => go(-1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week" accessibilityRole="button">
             <Text style={s.arrowText}>‹</Text>
           </Pressable>
           <View style={{ alignItems: 'center' }}>
@@ -103,7 +103,7 @@ export function HistoryScreen() {
             </Text>
             <Text style={s.small}>{label || ' '}</Text>
           </View>
-          <Pressable onPress={() => go(1)} hitSlop={12} style={s.arrow} accessibilityLabel="Next week">
+          <Pressable onPress={() => go(1)} hitSlop={12} style={s.arrow} accessibilityLabel="Next week" accessibilityRole="button">
             <Text style={s.arrowText}>›</Text>
           </Pressable>
         </View>
@@ -213,7 +213,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
     sh && (sh.start.source === 'codie' || sh.finish.source === 'codie' || sh.lunchMins.source === 'codie' || d.rows.some((r) => r.labelEdited));
 
   return (
-    <Pressable onPress={onPress} style={[s.row, !last && s.divider]}>
+    <Pressable onPress={onPress} style={[s.row, !last && s.divider]} accessibilityRole="button">
       <View style={s.dateBox}>
         <Text style={[s.dayName, dim && { color: colors.sub }]}>{DAY_SHORT[wd]}</Text>
         <Text style={[s.dayNum, dim && { color: colors.sub }]}>{dateNum(d.day)}</Text>

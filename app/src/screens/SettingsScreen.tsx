@@ -122,7 +122,7 @@ export function SettingsScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={s.value}>{KIND_LABEL[p.kind]}</Text>
                 {!settings.demo && (
-                  <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`}>
+                  <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`} accessibilityRole="button">
                     <Text style={s.remove}>✕</Text>
                   </Pressable>
                 )}

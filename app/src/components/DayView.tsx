@@ -86,7 +86,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
       <View style={s.titleRow}>
         {inSheet ? <View style={{ flex: 1 }} /> : <Text style={s.title}>{title(r.day)}</Text>}
         {r.status !== 'dayoff' && (
-          <Pressable style={s.titlePill} onPress={() => setOffOpen(true)}>
+          <Pressable style={s.titlePill} onPress={() => setOffOpen(true)} accessibilityRole="button">
             <Text style={s.titlePillText}>Day off</Text>
           </Pressable>
         )}
@@ -98,10 +98,10 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
           <Text style={s.cardTitle}>You're home early</Text>
           <Text style={s.label}>Finishing early today?</Text>
           <View style={s.answerRow}>
-            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'yes')}>
+            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'yes')} accessibilityRole="button">
               <Text style={s.answerText}>Yes</Text>
             </Pressable>
-            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'no')}>
+            <Pressable style={s.answer} onPress={() => answerEarly(r.day, 'no')} accessibilityRole="button">
               <Text style={s.answerText}>No</Text>
             </Pressable>
           </View>
@@ -149,7 +149,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
                 {offRow ? `Off at ${offRow.label}` : ''}
               </Text>
             )}
-            <Pressable style={s.fix} onPress={() => setFixOpen(true)}>
+            <Pressable style={s.fix} onPress={() => setFixOpen(true)} accessibilityRole="button">
               <Feather name="edit-2" size={20} color={colors.text} />
               <Text style={s.fixText}>Fix times</Text>
             </Pressable>
@@ -168,7 +168,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
                 <Text style={s.siteName}>{lastSite.label}</Text>
                 {address && <Text style={s.address}>{address}</Text>}
               </View>
-              <Pressable style={s.review} onPress={() => setFixOpen(true)}>
+              <Pressable style={s.review} onPress={() => setFixOpen(true)} accessibilityRole="button">
                 <Text style={s.reviewText}>Review / Edit</Text>
               </Pressable>
             </View>
@@ -197,7 +197,7 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
 function Stat({ value, label, edited, warn }: { value: string; label: string; edited?: boolean; warn?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
-      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text>
       <Text style={[s.statLabel, warn && { color: colors.amber, fontWeight: '700' }]} numberOfLines={1}>
         {label}
         {edited ? <Text style={s.edited}> · edited</Text> : null}
@@ -225,7 +225,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
   const when =
     row.arrive === undefined ? '' : current ? `${t(row.arrive)} · still here` : `${t(row.arrive)} – ${row.leave !== undefined ? t(row.leave) : ''}`;
   return (
-    <Pressable style={s.tRow} onPress={onPress}>
+    <Pressable style={s.tRow} onPress={onPress} accessibilityRole="button">
       <View style={s.rail}>
         <View style={[s.railLine, first && { opacity: 0 }]} />
         <View style={current ? s.dotHalo : null}>
@@ -243,7 +243,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
               <Text style={s.badgeText}>Current</Text>
             </View>
           )}
-          <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10}>
+          <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10} accessibilityRole="button">
             <Text style={s.tDur}>{hm(row.minutes)}</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.sub} />
           </Pressable>
@@ -278,8 +278,8 @@ const s = StyleSheet.create({
   statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.orange },
   statusText: { color: colors.text, fontSize: 17, fontWeight: '700' },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: 20 },
-  stats: { flexDirection: 'row', gap: 12 },
-  statValue: { fontSize: 22, fontWeight: '900', color: colors.text },
+  stats: { flexDirection: 'row', gap: 8 },
+  statValue: { fontSize: 20, fontWeight: '900', color: colors.text },
   statLabel: { fontSize: 17, color: colors.sub, marginTop: 4 },
   edited: { color: colors.orange, fontWeight: '700' },
   onOff: { fontSize: 17, color: colors.sub, marginTop: 14 },

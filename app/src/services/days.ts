@@ -69,7 +69,10 @@ function cached(settings: Settings, day: string, now: number, version: number | 
   if (hit) return Promise.resolve(hit);
   const tag = cacheTag;
   return load().then((r) => {
-    if (cacheTag === tag) cache.set(key, r);
+    if (cacheTag !== tag) return r;
+    // Today is kept per minute: drop earlier minutes so the cache doesn't grow all day.
+    if (key.includes('@')) for (const k of cache.keys()) if (k.startsWith(`${day}@`) && k !== key) cache.delete(k);
+    cache.set(key, r);
     return r;
   });
 }
