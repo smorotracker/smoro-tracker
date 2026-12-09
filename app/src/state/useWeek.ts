@@ -13,7 +13,7 @@ export function useWeek(start: string): DayResult[] | null {
     if (!ready) return;
     let live = true;
     const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-    Promise.all(week.map((d) => loadDay(settings, d, now))).then((r) => live && setGot({ start, days: r }));
+    Promise.all(week.map((d) => loadDay(settings, d, now, version))).then((r) => live && setGot({ start, days: r }));
     return () => {
       live = false;
     };

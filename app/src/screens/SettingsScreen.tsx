@@ -14,7 +14,6 @@ import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
 import { fyStart } from '../engine/totals';
 import { shareText } from '../services/share';
-import { shareTaxPack } from '../services/taxPack';
 import { PRO_PRICE, ProSheet } from '../components/ProSheet';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
@@ -155,22 +154,7 @@ export function SettingsScreen() {
           <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={exportCsv} accessibilityRole="button">
-          <Row label="Hours for a spreadsheet" right={<Feather name="grid" size={20} color={colors.orange} />} />
-        </Pressable>
-        <Pressable
-          onPress={async () => {
-            if (!settings.pro) return setProOpen(true);
-            setDataMsg('Making your tax time pack…');
-            const r = await shareTaxPack(settings, dayKey(Date.now()));
-            setDataMsg(r === 'failed' ? "Couldn't make it. Try again." : '');
-          }}
-          accessibilityRole="button"
-        >
-          <Row
-            label="Tax time pack"
-            right={settings.pro ? <Feather name="file-text" size={20} color={colors.orange} /> : <Text style={s.proTag}>PRO</Text>}
-            last
-          />
+          <Row label="Hours for a spreadsheet" right={<Feather name="grid" size={20} color={colors.orange} />} last />
         </Pressable>
       </Card>
       <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>
@@ -307,7 +291,6 @@ const s = StyleSheet.create({
   remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 18, lineHeight: 19 },
-  proTag: { color: colors.bg, backgroundColor: colors.orange, fontWeight: '900', fontSize: 12, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   again: { alignSelf: 'center', padding: 8, marginTop: 8 },
   againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },

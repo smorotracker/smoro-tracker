@@ -41,18 +41,44 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
 
 const withNote = (r: DayResult, note?: string): DayResult => (note ? { ...r, note } : r);
 
+// Finished days are worked out once and kept here until something changes (an edit, a new
+// ping, a settings change: anything that bumps the app's version). Switching tabs then
+// costs almost nothing, so the fade stays smooth. Today and later are always worked out fresh.
+const cache = new Map<string, DayResult>();
+let cacheTag = '';
+
+function cached(settings: Settings, day: string, today: string, version: number | undefined, load: () => Promise<DayResult>): Promise<DayResult> {
+  if (version === undefined || day >= today) return load();
+  const tag = `${version}|${settings.demo ? 1 : 0}|${settings.holidays ? 1 : 0}`;
+  if (tag !== cacheTag) {
+    cache.clear();
+    cacheTag = tag;
+  }
+  const hit = cache.get(day);
+  if (hit) return Promise.resolve(hit);
+  return load().then((r) => {
+    if (cacheTag === tag) cache.set(day, r);
+    return r;
+  });
+}
+
 /** Every day from `from` to `to`, in small batches. */
-export async function loadRange(settings: Settings, from: string, to: string, now = Date.now()): Promise<DayResult[]> {
+export async function loadRange(settings: Settings, from: string, to: string, now = Date.now(), version?: number): Promise<DayResult[]> {
   const out: DayResult[] = [];
   for (let d = from; d <= to; ) {
     const batch: string[] = [];
     for (let i = 0; i < 14 && d <= to; i++, d = addDays(d, 1)) batch.push(d);
-    out.push(...(await Promise.all(batch.map((x) => loadDay(settings, x, now)))));
+    out.push(...(await Promise.all(batch.map((x) => loadDay(settings, x, now, version)))));
   }
   return out;
 }
 
-export async function loadDay(settings: Settings, day: string, now = Date.now()): Promise<DayResult> {
+/** One day's result. Pass the app's version to let finished days come from the cache. */
+export function loadDay(settings: Settings, day: string, now = Date.now(), version?: number): Promise<DayResult> {
+  return cached(settings, day, dayKey(now), version, () => computeLoad(settings, day, now));
+}
+
+async function computeLoad(settings: Settings, day: string, now: number): Promise<DayResult> {
   const today = dayKey(now);
   if (day > today) return computeDay({ day, pings: [], places: [], now, showHolidays: settings.holidays });
   const [input, meta] = await Promise.all([dayInput(settings, day, now), makeStore(settings.demo).getMeta(day)]);

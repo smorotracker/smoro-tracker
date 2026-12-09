@@ -13,7 +13,7 @@ export function useTotals(): Totals | null {
     if (!ready) return;
     let live = true;
     (async () => {
-      const days = await loadRange(settings, fyStart(today), today, now);
+      const days = await loadRange(settings, fyStart(today), today, now, version);
       if (live) setT(totals(days, today));
     })();
     return () => {

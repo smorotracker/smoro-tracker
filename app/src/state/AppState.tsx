@@ -51,7 +51,7 @@ export function useDay(day: string) {
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    loadDay(settings, day, now).then((r) => live && setRes(r));
+    loadDay(settings, day, now, version).then((r) => live && setRes(r));
     return () => {
       live = false;
     };
