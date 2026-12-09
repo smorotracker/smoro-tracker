@@ -2,12 +2,10 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Header } from './src/components/Header';
 import { Onboarding } from './src/components/Onboarding';
-import { QuickSheet } from './src/components/QuickSheet';
 import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
-import { SavingsScreen } from './src/screens/SavingsScreen';
+import { PayScreen } from './src/screens/PayScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
@@ -47,19 +45,16 @@ export default function App() {
 function Main() {
   const { ready, settings } = useApp();
   const [tab, setTab] = useState<Tab>('today');
-  const [quick, setQuick] = useState(false);
   if (ready && !settings.onboarded) return <Onboarding />;
   return (
     <>
-      <Header onMenu={() => setTab('settings')} onMore={() => setQuick(true)} />
       <FadeIn key={tab}>
         {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
         {tab === 'history' && <HistoryScreen />}
-        {tab === 'savings' && <SavingsScreen />}
+        {tab === 'pay' && <PayScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </FadeIn>
       <TabBar tab={tab} onChange={setTab} />
-      {quick && <QuickSheet visible onClose={() => setQuick(false)} onHistory={() => setTab('history')} />}
     </>
   );
 }
