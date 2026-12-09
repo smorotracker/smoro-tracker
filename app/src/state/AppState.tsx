@@ -4,7 +4,7 @@ import { demoPlaces } from '../engine/demo';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
-import { loadDay, runCloser } from '../services/days';
+import { loadDay, peekDay, runCloser } from '../services/days';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
@@ -48,6 +48,8 @@ export function useDay(day: string) {
   const { settings, version, now, ready } = useApp();
   const [res, setRes] = useState<DayResult | null>(null);
   const minute = Math.floor(now / 60_000);
+  // Already worked out? Draw it now instead of flashing a spinner.
+  const hit = ready ? peekDay(settings, day, now, version) : undefined;
   useEffect(() => {
     if (!ready) return;
     let live = true;
@@ -57,7 +59,7 @@ export function useDay(day: string) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, version, settings, minute, ready]);
-  return res;
+  return hit ?? (res && res.day === day ? res : null);
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MONTH_LONG } from '../engine/time';
 import { addMonths, monthGrid } from '../engine/totals';
 import { DayResult } from '../engine/types';
-import { loadDay } from '../services/days';
+import { loadDay, peekDay } from '../services/days';
 import { useApp } from '../state/AppState';
 import { colors, hm, radius } from '../theme';
 
@@ -28,7 +28,20 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, settings, version, ready, today]);
 
-  const days = got?.month === month ? got.days : null;
+  // Already worked out (for example the month you were just on)? Draw straight away.
+  const hit = useMemo(() => {
+    if (!ready) return null;
+    const keys = grid.flat().filter((d): d is string => !!d && d <= today);
+    const out: Record<string, DayResult> = {};
+    for (const d of keys) {
+      const r = peekDay(settings, d, now, version);
+      if (!r) return null;
+      out[d] = r;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month, settings, version, ready, today]);
+  const days = hit ?? (got?.month === month ? got.days : null);
   const worked = days ? Object.values(days).filter((d) => d.shift) : [];
   const total = worked.reduce((a, d) => a + d.paidMins, 0);
   const label = `${MONTH_LONG[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
