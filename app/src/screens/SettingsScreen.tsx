@@ -49,6 +49,7 @@ export function SettingsScreen() {
     setMsg('');
     const res = await updateSettings({ tracking: on });
     if (res === 'no-foreground' || res === 'no-background') setMsg('Location needs "Always". Change it in iPhone Settings › Smoro › Location.');
+    if (res === 'no-precise') setMsg('Turn on Precise Location in iPhone Settings › Smoro › Location. Without it Smoro can\'t tell one site from the next.');
     if (res === 'unavailable') setMsg('Tracking only works in the iPhone app.');
   };
 

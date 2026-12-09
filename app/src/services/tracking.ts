@@ -32,6 +32,7 @@ export const FENCE_TASK = 'smoro-fences';
 export const CLOSER_TASK = 'smoro-closer';
 
 const HERE_RADIUS = 150; // metres
+const FENCE_FIX_M = 65; // only move the "here" fence on a fix this sharp or better
 const MAX_FENCES = 20; // iOS limit
 
 let hereFence: { lat: number; lon: number } | null = null;
@@ -71,9 +72,11 @@ function queued(fn: () => Promise<void>): Promise<void> {
 
 async function onPositions(pings: Ping[]) {
   await queued(() => recordPings(pings));
-  // Move the "here" fence when the phone has moved away from it.
+  // Move the "here" fence when the phone has moved away from it. Only on a sharp fix: a fuzzy
+  // one (cell towers, indoors) would put the fence in the wrong spot and miss the leaving time.
   const last = pings[pings.length - 1];
-  if (last && (!hereFence || distance(hereFence, last) > HERE_RADIUS)) {
+  const sharp = last && (last.acc === undefined || last.acc <= FENCE_FIX_M);
+  if (last && sharp && (!hereFence || distance(hereFence, last) > HERE_RADIUS)) {
     hereFence = { lat: last.lat, lon: last.lon };
     await setFences(await makeStore(false).getPlaces(), hereFence).catch(() => {});
   }
@@ -99,11 +102,28 @@ async function watchDriving(ask = true) {
   if (motionSub) return;
   const perm = await (ask ? Location.requestMotionActivityPermissionsAsync() : Location.getMotionActivityPermissionsAsync()).catch(() => null);
   if (!perm?.granted) return;
+  let wasDriving = false;
   motionSub = await Location.watchMotionActivityAsync((m) => {
     const a = m.activities.automotive;
     const driving = a.detected && a.confidence >= Location.MotionActivityConfidence.Medium;
     void startPositions(driving ? next!.LocationProfile.AUTOMOTIVE_NAVIGATION : next!.LocationProfile.DEFAULT).catch(() => {});
+    // Just stopped driving: take one sharp GPS fix so the arrival spot and time are exact,
+    // instead of waiting for whatever reading iOS sends next.
+    if (wasDriving && !driving) void arrivalFix();
+    wasDriving = driving;
   });
+}
+
+/** One best-accuracy fix, recorded like any other reading. Quietly does nothing if it fails. */
+async function arrivalFix() {
+  try {
+    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.BestForNavigation });
+    await onPositions([
+      { t: pos.timestamp, lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy ?? undefined },
+    ]);
+  } catch {
+    // No fix right now: the normal updates carry on.
+  }
 }
 
 async function setFences(places: Place[], here: { lat: number; lon: number } | null) {
@@ -171,7 +191,7 @@ if (Platform.OS !== 'web') {
   });
 }
 
-export type StartResult = 'ok' | 'no-foreground' | 'no-background' | 'unavailable';
+export type StartResult = 'ok' | 'no-foreground' | 'no-background' | 'no-precise' | 'unavailable';
 
 export async function startTracking(): Promise<StartResult> {
   if (Platform.OS === 'web') return 'unavailable';
@@ -179,6 +199,8 @@ export async function startTracking(): Promise<StartResult> {
   if (!fg.granted) return 'no-foreground';
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (!bg.granted) return 'no-background';
+  // iPhone "Precise Location" off gives fixes kilometres wide: hours can't be worked out from that.
+  if (fg.ios?.accuracy === 'reduced') return 'no-precise';
 
   await startPositions(next!.LocationProfile.DEFAULT);
   await watchDriving();
