@@ -7,7 +7,7 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 
 ## Status
 
-**Look (8 Dec 2026):** dark navy with a light-blue accent, matched to codie's web app screenshots. Floating tab bar: Workday, History, Savings (placeholder), Settings.
+**Look (8 Dec 2026):** dark navy with a light-blue accent, matched to codie's web app screenshots. Floating tab bar: Workday, History, Pay, Settings.
 
 **Route line:** "Draw, then sweep" from codie's spec (`src/components/map/RouteLine.tsx`, `routePath.ts`). 5 s loop forever: draw in, one beam sweep, fade out. Colours picked by codie: navy line #3E5468, blue glow #7DD3FC, pale core #CFF1FF. Shown when the map is idle; Replay day shows the real driving trips.
 
@@ -33,11 +33,16 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 - Workday: "Full day (7h 36m) at …", then overtime so far.
 - Welcome screens on first open (why location Always, save Home).
 - Wednesday 5 pm week-check reminder (Settings switch).
-- Back up and restore all data as text (Settings, or the … button).
-- … button: quick actions. Haptic taps on iPhone.
+- Back up and restore all data as text (Settings). Haptic taps on iPhone.
+
+**Refocus 10 Dec 2026** (codie: savings was too much for a launch app)
+- Cut: Savings tab and goals, top bar (menu, avatar, … quick actions), 3-month History lock.
+- Pay tab: week pay estimate (free); payslip check + back pay, PDF timesheet/invoice, tax estimate + tax time pack (Pro, A$9.99 once).
+- Smoothness: finished days cached, screens draw without spinner flashes, sheets fade + slide and drag down to close, keyboard-aware sheets, Reduce Motion respected.
+- Unsure ideas live on `unsure-*` branches and are never merged without codie.
 
 **Tested here**
-- 61 checks pass: `npm test`
+- 82 checks pass: `npm test`
 - Type check passes: `npm run typecheck`
 - iPhone project generates with the right permissions: `npx expo prebuild --platform ios --no-install`
 - Every screen clicked through in the web preview, no errors.
