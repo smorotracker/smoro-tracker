@@ -5,12 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
-export type Tab = 'today' | 'history' | 'pay' | 'settings';
+export type Tab = 'today' | 'history' | 'settings';
 
 const tabs: { key: Tab; label: string; icon: (c: string) => ReactNode }[] = [
   { key: 'today', label: 'Workday', icon: (c) => <Feather name="briefcase" size={24} color={c} /> },
   { key: 'history', label: 'History', icon: (c) => <Feather name="calendar" size={24} color={c} /> },
-  { key: 'pay', label: 'Pay', icon: (c) => <Feather name="dollar-sign" size={24} color={c} /> },
   { key: 'settings', label: 'Settings', icon: (c) => <Feather name="settings" size={24} color={c} /> },
 ];
 

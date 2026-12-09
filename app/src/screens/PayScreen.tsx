@@ -20,7 +20,7 @@ import { colors, hm } from '../theme';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
 
-export function PayScreen() {
+export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
   const { today, settings } = useApp();
   const pro = settings.pro;
   // Payslips are for weeks that have finished, so open on last week until this week has work in it.
@@ -41,10 +41,12 @@ export function PayScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
-        <View style={s.header}>
-          <Text style={s.h1}>Pay</Text>
-        </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: embedded ? 0 : TAB_BAR_SPACE }} scrollEnabled={!embedded}>
+        {!embedded && (
+          <View style={s.header}>
+            <Text style={s.h1}>Pay</Text>
+          </View>
+        )}
 
         <View style={s.weekNav}>
           <Pressable onPress={() => setOffset((o) => o - 1)} hitSlop={12} style={s.arrow} accessibilityLabel="Last week">

@@ -5,7 +5,6 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Onboarding } from './src/components/Onboarding';
 import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
-import { PayScreen } from './src/screens/PayScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
@@ -52,7 +51,6 @@ function Main() {
       <FadeIn key={tab}>
         {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
         {tab === 'history' && <HistoryScreen />}
-        {tab === 'pay' && <PayScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </FadeIn>
       <TabBar tab={tab} onChange={setTab} />
