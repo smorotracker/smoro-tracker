@@ -9,17 +9,17 @@ import { useApp, useDay } from '../state/AppState';
 import { useWeek } from '../state/useWeek';
 import { colors } from '../theme';
 
-export function TodayScreen({ onOpenWeek }: { onOpenWeek?: () => void }) {
+export function TodayScreen({ onOpenWeek, onOpenSettings }: { onOpenWeek?: () => void; onOpenSettings?: () => void }) {
   const { today, settings } = useApp();
   const r = useDay(today);
   const days = useWeek(payWeekStart(today));
   const week = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE, paddingTop: settings.demo ? 0 : 12 }} style={{ backgroundColor: colors.bg }}>
       {settings.demo && <Text style={s.demo}>Demo data</Text>}
       {r ? (
-        <DayView r={r} isToday afterWork={week ? <WeekCard w={week} onOpen={onOpenWeek} /> : null} />
+        <DayView r={r} isToday onTurnOn={onOpenSettings} afterWork={week ? <WeekCard w={week} onOpen={onOpenWeek} /> : null} />
       ) : (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.orange} />
       )}

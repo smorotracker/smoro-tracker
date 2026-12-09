@@ -210,6 +210,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
   if (sh) sub = `${clock(fmtTime(sh.start.final))} – ${sh.finish.final === null ? 'now' : clock(fmtTime(sh.finish.final))}`;
   else if (d.holiday) sub = d.holiday;
   else if (weekend) sub = 'Weekend';
+  else if (!d.dayOff && !isFuture && !isToday) sub = 'Nothing tracked';
 
   const edited =
     sh && (sh.start.source === 'codie' || sh.finish.source === 'codie' || sh.lunchMins.source === 'codie' || d.rows.some((r) => r.labelEdited));
@@ -221,7 +222,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
         <Text style={[s.dayNum, dim && { color: colors.sub }]}>{dateNum(d.day)}</Text>
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        {sub ? <Text style={s.times}>{sub}</Text> : null}
+        {sub ? <Text style={[s.times, !sh && { color: colors.sub, fontWeight: '600' }]}>{sub}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {isToday && <Pill text="Today" tone="green" />}
           {sh?.finishEstimated && <Pill text="Needs verifying" tone="amber" />}

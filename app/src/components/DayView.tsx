@@ -45,10 +45,10 @@ function useAddress(row?: RouteRow) {
   return addr;
 }
 
-function StatusPill({ r }: { r: DayResult }) {
+function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
   const sh = r.shift;
   const wd = weekday(r.day);
-  let text = wd === 0 || wd === 6 ? 'Weekend' : r.holiday ? 'Public holiday' : 'Not started';
+  let text = off ? 'Tracking off' : wd === 0 || wd === 6 ? 'Weekend' : r.holiday ? 'Public holiday' : 'Not started';
   if (r.status === 'dayoff') text = r.dayOff?.note ?? 'Day off';
   else if (sh?.finish.final != null) text = `Off ${t(sh.finish.final)}`;
   else if (sh) text = `On since ${t(sh.start.final)}`;
@@ -60,8 +60,9 @@ function StatusPill({ r }: { r: DayResult }) {
   );
 }
 
-export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean }) {
-  const { answerEarly } = useApp();
+export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean; onTurnOn?: () => void }) {
+  const { answerEarly, settings } = useApp();
+  const trackingOff = isToday && !settings.demo && !settings.tracking && !r.shift && r.status === 'none';
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
   const trips = useMemo(() => tripsFor(r.rows, r.path), [r.rows, r.path]);
@@ -117,8 +118,18 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
             Lunch –{sh.lunchMins.final} min{sh.lunchMins.source === 'codie' ? ' · edited' : ''}
           </Text>
         )}
-        <StatusPill r={r} />
-        {!sh && isToday && r.status === 'none' && (
+        <StatusPill r={r} off={trackingOff} />
+        {trackingOff && (
+          <>
+            <Text style={s.idle}>Location tracking is off, so Smoro isn't counting your hours.</Text>
+            {onTurnOn && (
+              <Pressable style={({ pressed }) => [s.turnOn, pressed && { opacity: 0.85 }]} onPress={onTurnOn} accessibilityRole="button">
+                <Text style={s.turnOnText}>Turn on in Settings</Text>
+              </Pressable>
+            )}
+          </>
+        )}
+        {!trackingOff && !sh && isToday && r.status === 'none' && (
           <Text style={s.idle}>
             {weekday(r.day) === 0 || weekday(r.day) === 6 || r.holiday
               ? 'Working today? Smoro still counts it by itself.'
@@ -274,6 +285,8 @@ const s = StyleSheet.create({
   cardTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 4 },
   label: { fontSize: 17, fontWeight: '600', color: colors.sub },
   big: { fontSize: 64, fontWeight: '900', color: colors.orange, letterSpacing: -1, marginTop: 4 },
+  turnOn: { marginTop: 14, alignSelf: 'flex-start', backgroundColor: colors.orange, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  turnOnText: { color: colors.bg, fontSize: 16, fontWeight: '700' },
   idle: { fontSize: 16, color: colors.sub, marginTop: 12, lineHeight: 22 },
   lunch: { fontSize: 19, color: colors.sub, marginTop: 2 },
   statusPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.pill, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 16, gap: 8 },

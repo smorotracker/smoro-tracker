@@ -50,7 +50,7 @@ function Main() {
   return (
     <>
       <FadeIn key={tab}>
-        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} />}
+        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} onOpenSettings={() => setTab('settings')} />}
         {tab === 'history' && <HistoryScreen />}
         {tab === 'pay' && <PayScreen />}
         {tab === 'settings' && <SettingsScreen />}
