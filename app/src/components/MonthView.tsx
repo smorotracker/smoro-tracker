@@ -21,7 +21,7 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
     if (!ready) return;
     let live = true;
     const keys = grid.flat().filter((d): d is string => !!d && d <= today);
-    Promise.all(keys.map((d) => loadDay(settings, d, now))).then((r) => live && setGot({ month, days: Object.fromEntries(r.map((x) => [x.day, x])) }));
+    Promise.all(keys.map((d) => loadDay(settings, d, now, version))).then((r) => live && setGot({ month, days: Object.fromEntries(r.map((x) => [x.day, x])) }));
     return () => {
       live = false;
     };

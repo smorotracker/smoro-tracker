@@ -20,7 +20,8 @@ const t = (v: number) => clock(fmtTime(v));
 /** "Tuesday 8 Dec" */
 function title(day: string) {
   const d = Number(day.slice(8, 10));
-  return `${DAY_LONG[weekday(day)]} ${d} ${MONTH_SHORT[Number(day.slice(5, 7)) - 1]}`;
+  // Non-breaking space keeps "9 Dec" together if it has to wrap.
+  return `${DAY_LONG[weekday(day)]} ${d}\u00A0${MONTH_SHORT[Number(day.slice(5, 7)) - 1]}`;
 }
 
 /** Street address for the last site, from the phone's map service. */
@@ -258,8 +259,8 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
 
 const s = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 16, gap: 12 },
-  title: { flex: 1, fontSize: 32, lineHeight: 36, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
-  titlePill: { backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: colors.line },
+  title: { flex: 1, fontSize: 26, lineHeight: 31, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
+  titlePill: { backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
   titlePillText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   holiday: { marginHorizontal: 20, marginTop: -8, marginBottom: 12, color: colors.orange, fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 22, marginHorizontal: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.line },
