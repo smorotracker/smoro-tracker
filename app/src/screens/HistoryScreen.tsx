@@ -1,7 +1,7 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
 import { Card, Pill, SectionTitle } from '../components/ui';
@@ -40,9 +40,17 @@ export function HistoryScreen() {
     setShareMsg(r === 'copied' ? 'Copied. Paste it in a text or email.' : r === 'failed' ? "Couldn't share. Try again." : '');
   };
 
+  const reduceMotion = useRef(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((r) => (reduceMotion.current = r))
+      .catch(() => {});
+  }, []);
+
   const go = (d: number) => {
-    slide.setValue(d < 0 ? -60 : 60);
     setOffset((o) => o + d);
+    if (reduceMotion.current) return;
+    slide.setValue(d < 0 ? -60 : 60);
     Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
   };
   const goRef = useRef(go);

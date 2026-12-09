@@ -9,6 +9,7 @@ import { PayScreen } from './src/screens/PayScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
+import { useTotals } from './src/state/useTotals';
 import { colors } from './src/theme';
 
 /** Each tab fades and lifts in a little when you switch to it. */
@@ -55,8 +56,25 @@ function Main() {
         {tab === 'settings' && <SettingsScreen />}
       </FadeIn>
       <TabBar tab={tab} onChange={setTab} />
+      <WarmUp />
     </>
   );
+}
+
+/** A moment after start, work out the year totals in the background so Pay and History open instantly. */
+function WarmUp() {
+  const { ready } = useApp();
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const id = setTimeout(() => setGo(true), 1500);
+    return () => clearTimeout(id);
+  }, [ready]);
+  return go ? <Totals /> : null;
+}
+function Totals() {
+  useTotals();
+  return null;
 }
 
 const s = StyleSheet.create({

@@ -41,23 +41,35 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
 
 const withNote = (r: DayResult, note?: string): DayResult => (note ? { ...r, note } : r);
 
-// Finished days are worked out once and kept here until something changes (an edit, a new
-// ping, a settings change: anything that bumps the app's version). Switching tabs then
-// costs almost nothing, so the fade stays smooth. Today and later are always worked out fresh.
+// Days are worked out once and kept here until something changes (an edit, a new ping,
+// a settings change: anything that bumps the app's version). Today and later are kept for
+// the current minute only. Switching tabs then costs almost nothing and screens can draw
+// straight away from peekDay, without a loading spinner flashing up.
 const cache = new Map<string, DayResult>();
 let cacheTag = '';
 
-function cached(settings: Settings, day: string, today: string, version: number | undefined, load: () => Promise<DayResult>): Promise<DayResult> {
-  if (version === undefined || day >= today) return load();
+function slot(settings: Settings, day: string, now: number, version: number): string {
   const tag = `${version}|${settings.demo ? 1 : 0}|${settings.holidays ? 1 : 0}`;
   if (tag !== cacheTag) {
     cache.clear();
     cacheTag = tag;
   }
-  const hit = cache.get(day);
+  return day >= dayKey(now) ? `${day}@${Math.floor(now / 60_000)}` : day;
+}
+
+/** A day already worked out for this version and minute, or undefined. Never loads. */
+export function peekDay(settings: Settings, day: string, now: number, version: number): DayResult | undefined {
+  return cache.get(slot(settings, day, now, version));
+}
+
+function cached(settings: Settings, day: string, now: number, version: number | undefined, load: () => Promise<DayResult>): Promise<DayResult> {
+  if (version === undefined) return load();
+  const key = slot(settings, day, now, version);
+  const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
+  const tag = cacheTag;
   return load().then((r) => {
-    if (cacheTag === tag) cache.set(day, r);
+    if (cacheTag === tag) cache.set(key, r);
     return r;
   });
 }
@@ -75,7 +87,7 @@ export async function loadRange(settings: Settings, from: string, to: string, no
 
 /** One day's result. Pass the app's version to let finished days come from the cache. */
 export function loadDay(settings: Settings, day: string, now = Date.now(), version?: number): Promise<DayResult> {
-  return cached(settings, day, dayKey(now), version, () => computeLoad(settings, day, now));
+  return cached(settings, day, now, version, () => computeLoad(settings, day, now));
 }
 
 async function computeLoad(settings: Settings, day: string, now: number): Promise<DayResult> {
