@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
+import { rates } from '../engine/rates';
 import { RULES } from '../engine/rules';
 import { dayKey, fmtMins, MIN } from '../engine/time';
 import { PlaceKind } from '../engine/types';
@@ -27,6 +28,7 @@ export function SettingsScreen() {
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
+  const [rateOpen, setRateOpen] = useState(false);
 
   const exportCsv = async () => {
     setDataMsg('Getting your days…');
@@ -86,8 +88,18 @@ export function SettingsScreen() {
 
       <SectionTitle>Pay</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Row label="Ordinary" value={`$${RULES.ordinaryRate.toFixed(2)}/h`} />
-        <Row label="Overtime" value={`$${RULES.overtimeRate.toFixed(3)}/h`} />
+        <Pressable onPress={() => setRateOpen(true)} accessibilityRole="button" accessibilityLabel="Change your pay rate">
+          <Row
+            label="Your rate"
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={s.value}>${rates().ordinary.toFixed(2)}/h</Text>
+                <Feather name="edit-2" size={16} color={colors.orange} />
+              </View>
+            }
+          />
+        </Pressable>
+        <Row label="Overtime" value={`$${rates().overtime.toFixed(2)}/h · time and a half`} />
         <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} />
         <Row label="Pay week" value="Thu – Wed" last />
       </Card>
@@ -166,6 +178,7 @@ export function SettingsScreen() {
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
+      <RateSheet visible={rateOpen} onClose={() => setRateOpen(false)} />
     </ScrollView>
   );
 }
@@ -219,6 +232,61 @@ function RestoreSheet({ visible, onClose }: { visible: boolean; onClose: () => v
       <View style={s.buttons}>
         <Button title={sure ? 'Yes, restore' : 'Restore'} onPress={restore} />
       </View>
+      {err ? <Text style={s.msg}>{err}</Text> : null}
+    </Sheet>
+  );
+}
+
+/** Set your own hourly rate (before tax). Overtime follows at time and a half. */
+function RateSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { settings, updateSettings } = useApp();
+  const [text, setText] = useState('');
+  const [err, setErr] = useState('');
+  const close = () => {
+    setText('');
+    setErr('');
+    onClose();
+  };
+  return (
+    <Sheet visible={visible} title="Your pay rate" onClose={close}>
+      <Text style={[s.note, { marginHorizontal: 20 }]}>Your ordinary hourly rate before tax. It's on your payslip or your award.</Text>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={s.label}>$</Text>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder={rates().ordinary.toFixed(2)}
+            keyboardType="decimal-pad"
+            style={[s.input, { flex: 1, minWidth: 0 }]}
+            autoFocus
+          />
+          <Text style={s.value}>an hour</Text>
+        </View>
+      </Card>
+      <View style={s.buttons}>
+        <Button
+          title="Save"
+          onPress={async () => {
+            const n = Number(text.replace(/[$,\s]/g, ''));
+            if (!(n > 0 && n < 1000)) return setErr('Type your rate, like 24.50');
+            await updateSettings({ payRate: Math.round(n * 100) / 100 });
+            close();
+          }}
+        />
+      </View>
+      {settings.payRate !== undefined && (
+        <Pressable
+          onPress={async () => {
+            await updateSettings({ payRate: undefined });
+            close();
+          }}
+          style={s.again}
+          accessibilityRole="button"
+        >
+          <Text style={s.againText}>Use the default rate (${RULES.ordinaryRate.toFixed(2)})</Text>
+        </Pressable>
+      )}
       {err ? <Text style={s.msg}>{err}</Text> : null}
     </Sheet>
   );

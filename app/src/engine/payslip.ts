@@ -1,4 +1,4 @@
-import { RULES } from './rules';
+import { rates } from './rates';
 import { addDays, DAY_SHORT, dateNum, fmtDayShort, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 import { WeekSummary } from './week';
@@ -61,5 +61,5 @@ export function checkPayslip(w: WeekSummary, payslipHours: number): PayslipCheck
   const diffHours = Math.round((smoroHours - payslipHours) * 100) / 100;
   const slack = PAYSLIP_SLACK_MINS / 60;
   const status = Math.abs(diffHours) <= slack ? 'match' : diffHours > 0 ? 'short' : 'over';
-  return { smoroHours, payslipHours, diffHours, status, money: Math.abs(diffHours) * RULES.ordinaryRate };
+  return { smoroHours, payslipHours, diffHours, status, money: Math.abs(diffHours) * rates().ordinary };
 }

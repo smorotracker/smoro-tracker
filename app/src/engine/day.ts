@@ -1,3 +1,4 @@
+import { rates } from './rates';
 import { holidayName } from './holidays';
 import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
@@ -44,7 +45,7 @@ export function pay(paidMins: number) {
   return {
     ordinaryMins,
     overtimeMins,
-    pay: (ordinaryMins / 60) * RULES.ordinaryRate + (overtimeMins / 60) * RULES.overtimeRate,
+    pay: (ordinaryMins / 60) * rates().ordinary + (overtimeMins / 60) * rates().overtime,
   };
 }
 
