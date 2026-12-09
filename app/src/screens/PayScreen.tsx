@@ -37,6 +37,7 @@ export function PayScreen() {
   const w = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
   const t = useTotals();
   const tax = t ? taxTime(t.year.pay, t.weeksTracked) : null;
+  const empty = !!t && t.year.days === 0 && !!w && w.daysWorked === 0;
   const label = offset === 0 ? 'This pay week' : offset === -1 ? 'Last pay week' : `${fmtDayShort(start)} – ${fmtDayShort(addDays(start, 6))}`;
 
   return (
@@ -61,7 +62,12 @@ export function PayScreen() {
           </Pressable>
         </View>
 
-        {!w || !days ? (
+        {empty ? (
+          <Card>
+            <Text style={s.label}>No pay to show yet</Text>
+            <Text style={[s.small, { marginTop: 8, lineHeight: 21 }]}>After your first tracked work day, Smoro shows what you should be paid each week and for the year.</Text>
+          </Card>
+        ) : !w || !days ? (
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.orange} />
         ) : (
           <>
@@ -91,8 +97,8 @@ export function PayScreen() {
           </>
         )}
 
-        <SectionTitle>This financial year</SectionTitle>
-        {!t ? (
+        {!empty && <SectionTitle>This financial year</SectionTitle>}
+        {empty ? null : !t ? (
           <ActivityIndicator style={{ marginVertical: 20 }} color={colors.orange} />
         ) : (
           <Card>
@@ -105,7 +111,7 @@ export function PayScreen() {
             </View>
           </Card>
         )}
-        <ActionRow
+        {!empty && <ActionRow
           pro={!pro}
           icon="briefcase"
           title="Tax time pack"
@@ -116,7 +122,7 @@ export function PayScreen() {
             const r = await shareTaxPack(settings, today);
             setPackMsg(r === 'failed' ? "Couldn't make it. Try again." : '');
           }}
-        />
+        />}
         {packMsg ? <Text style={s.msg}>{packMsg}</Text> : null}
 
         {!pro && (
