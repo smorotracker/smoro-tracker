@@ -4,10 +4,15 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Sheet } from '../components/Sheet';
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Button } from '../components/ui';
-import { bestPlan, Goal, hoursOfWork, Income, Plan, plans, weeklyTakeHome } from '../engine/savings';
-import { addDays, fmtDayShort } from '../engine/time';
+import { RULES } from '../engine/rules';
+import { bestPlan, Goal, goalInsights, hoursOfWork, Income, Plan, plans, simpleWeekly, taxTime, WeekNow, weeklyTakeHome } from '../engine/savings';
+import { summariseWeek } from '../engine/week';
+import { ProSheet, ProTeaser } from '../components/ProSheet';
+import { useWeek } from '../state/useWeek';
+import { addDays, fmtDayShort, payWeekStart } from '../engine/time';
 import { saved as savedTap } from '../services/haptics';
 import { makeStore } from '../services/store';
+import { shareTaxPack } from '../services/taxPack';
 import { useApp } from '../state/AppState';
 import { useTotals } from '../state/useTotals';
 import { colors, radius } from '../theme';
@@ -27,6 +32,8 @@ export function SavingsScreen() {
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [editing, setEditing] = useState<Goal | 'new' | null>(null);
   const [adding, setAdding] = useState<Goal | null>(null);
+  const [proOpen, setProOpen] = useState(false);
+  const [packing, setPacking] = useState(false);
   const store = makeStore(settings.demo);
 
   useEffect(() => {
@@ -44,7 +51,15 @@ export function SavingsScreen() {
   };
   const put = (g: Goal) => save(goals!.some((x) => x.id === g.id) ? goals!.map((x) => (x.id === g.id ? g : x)) : [...goals!, g]);
 
-  const inc: Income | null = t && t.weeksTracked >= 1 ? { grossWeekly: t.weeklyAvgPay, overtimeWeekly: t.weeklyAvgOvertimePay, weeksTracked: t.weeksTracked } : null;
+  const pro = settings.pro;
+  const tracked: Income | null = t && t.weeksTracked >= 1 ? { grossWeekly: t.weeklyAvgPay, overtimeWeekly: t.weeklyAvgOvertimePay, weeksTracked: t.weeksTracked } : null;
+  const inc = pro ? tracked : null; // pay-based plans are Pro
+  const days = useWeek(payWeekStart(today));
+  const w = days ? summariseWeek(days, today) : null;
+  const weekNow: WeekNow | null = w
+    ? { paidMins: w.paidMins, overtimeMins: w.overtimeMins, overtimePay: (w.overtimeMins / 60) * RULES.overtimeRate, daysWorked: w.daysWorked }
+    : null;
+  const tax = pro && t ? taxTime(t.year.pay, t.weeksTracked) : null;
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
@@ -56,8 +71,16 @@ export function SavingsScreen() {
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.orange} />
       ) : (
         <>
+          {!pro ? (
+            <ProTeaser title="Plans from your real pay" onOpen={() => setProOpen(true)} />
+          ) : (
           <View style={s.card}>
-            <Text style={s.label}>Your pay, after tax</Text>
+            <View style={s.goalHead}>
+              <Text style={s.label}>Your pay, after tax</Text>
+              <Pressable onPress={() => setProOpen(true)} hitSlop={8}>
+                <Text style={s.proTag}>PRO</Text>
+              </Pressable>
+            </View>
             {inc ? (
               <>
                 <View style={s.payRow}>
@@ -72,6 +95,7 @@ export function SavingsScreen() {
               <Text style={s.sub}>Smoro needs about a week of tracking to work out your pay.</Text>
             )}
           </View>
+          )}
 
           {goals.map((g) => (
             <GoalCard
@@ -79,6 +103,7 @@ export function SavingsScreen() {
               g={g}
               inc={inc}
               weeklyMins={t.weeklyAvgMins}
+              week={weekNow}
               today={today}
               onPick={(p) => put({ ...g, plan: p.kind })}
               onEdit={() => setEditing(g)}
@@ -90,7 +115,32 @@ export function SavingsScreen() {
             <Feather name="plus" size={22} color={colors.bg} />
             <Text style={s.addGoalText}>{goals.length ? 'Add another goal' : 'What are you saving for?'}</Text>
           </Pressable>
-          <Text style={s.foot}>Tax is a rough guess for an Australian resident. Pay is from your tracked hours.</Text>
+          {tax && (
+            <View style={s.card}>
+              <Text style={s.label}>Tax time estimate</Text>
+              <View style={s.payRow}>
+                <Text style={s.big}>{money(tax.tax)}</Text>
+                <Text style={s.per}>tax this year</Text>
+              </View>
+              <Text style={s.sub}>
+                On about {money(tax.fullYear)} pay for the year (1 July to 30 June). Your boss should hold this back from each pay, so check your payslips add up.
+              </Text>
+              <View style={{ flexDirection: 'row', marginTop: 14 }}>
+                <Button
+                  title={packing ? 'Making it…' : 'Get tax time pack (PDF)'}
+                  kind="secondary"
+                  onPress={async () => {
+                    setPacking(true);
+                    await shareTaxPack(settings, today);
+                    setPacking(false);
+                  }}
+                />
+              </View>
+            </View>
+          )}
+          <Text style={s.foot}>
+            {pro ? 'Tax is a rough guess for an Australian resident. Pay is from your tracked hours.' : 'Free: set goals and log what you save. Pro uses your tracked pay and hours.'}
+          </Text>
         </>
       )}
 
@@ -108,6 +158,7 @@ export function SavingsScreen() {
           setEditing(null);
         }}
       />
+      <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
       <DepositSheet
         goal={adding}
         suggest={adding && inc ? pickPlan(adding, inc, today).weekly : null}
@@ -132,6 +183,7 @@ function GoalCard({
   g,
   inc,
   weeklyMins,
+  week,
   today,
   onPick,
   onEdit,
@@ -140,6 +192,7 @@ function GoalCard({
   g: Goal;
   inc: Income | null;
   weeklyMins: number;
+  week: WeekNow | null;
   today: string;
   onPick: (p: Plan) => void;
   onEdit: () => void;
@@ -151,6 +204,8 @@ function GoalCard({
   const best = list.length ? bestPlan(list) : null;
   const chosen = list.find((p) => p.kind === g.plan) ?? best;
   const hours = inc ? hoursOfWork(left, inc, weeklyMins) : 0;
+  const simple = !inc && left > 0 ? simpleWeekly(g, today) : null;
+  const tips = inc && week ? goalInsights(g, chosen, inc, week, weeklyMins, today) : [];
 
   return (
     <View style={s.card}>
@@ -173,6 +228,22 @@ function GoalCard({
         {left === 0 ? 'Done. Nice work.' : `${money(left)} to go${hours ? ` · about ${Math.round(hours)} hours of work` : ''}`}
         {g.by ? ` · by ${dateText(g.by)}` : ''}
       </Text>
+
+      {simple !== null && <Text style={s.simple}>Save {money(simple)} a week to get there in time.</Text>}
+
+      {tips.length > 0 && (
+        <View style={{ marginTop: 14, gap: 8 }}>
+          {tips.map((i) => (
+            <View key={i.id} style={[s.tip, i.tone === 'warn' && { backgroundColor: colors.amberSoft }]}>
+              <Feather name={i.tone === 'warn' ? 'alert-circle' : 'zap'} size={18} color={i.tone === 'warn' ? colors.amber : colors.orange} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.tipTitle, i.tone === 'warn' && { color: colors.amber }]}>{i.title}</Text>
+                <Text style={s.tipBody}>{i.body}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
 
       {left > 0 && list.length > 0 && (
         <>
@@ -350,6 +421,11 @@ const s = StyleSheet.create({
   planTitle: { flexShrink: 1, fontSize: 17, fontWeight: '800', color: colors.text },
   best: { flexShrink: 0, fontSize: 12, fontWeight: '800', color: colors.orange, borderWidth: 1, borderColor: colors.orange, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
   planSub: { fontSize: 15, color: colors.sub, marginTop: 3 },
+  proTag: { color: colors.bg, backgroundColor: colors.orange, fontWeight: '900', fontSize: 12, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
+  simple: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 12 },
+  tip: { flexDirection: 'row', gap: 10, backgroundColor: colors.pill, borderRadius: 14, padding: 12 },
+  tipTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  tipBody: { fontSize: 15, color: colors.sub, marginTop: 2, lineHeight: 20 },
   warn: { color: colors.amber, fontSize: 15, fontWeight: '600', marginTop: 10 },
   addGoal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.orange, borderRadius: 18, height: 56, marginHorizontal: 16, marginBottom: 14 },
   addGoalText: { color: colors.bg, fontSize: 18, fontWeight: '800' },

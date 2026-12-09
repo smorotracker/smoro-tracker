@@ -12,6 +12,10 @@ export type Settings = {
   weekReminder: boolean; // Wednesday 5pm: check this pay week
   onboarded: boolean; // welcome screens done
   shiftAlerts: boolean; // heads-up when clocked on and when the day is done
+  pro: boolean; // Smoro Pro unlocked (preview: a free switch until App Store payments exist)
+  profileName?: string; // for PDF timesheets and invoices
+  profileAbn?: string;
+  billTo?: string;
 };
 
 export type DayMeta = {
@@ -22,7 +26,7 @@ export type DayMeta = {
   offSent?: boolean; // "Off at" heads-up sent
 };
 
-export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false, shiftAlerts: true };
+export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false, shiftAlerts: true, pro: false };
 
 async function getJSON<T>(key: string, fallback: T): Promise<T> {
   try {

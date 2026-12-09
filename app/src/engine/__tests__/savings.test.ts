@@ -1,4 +1,43 @@
-import { bestPlan, Goal, hoursOfWork, Income, plans, weeklyTakeHome, yearlyTax } from '../savings';
+import { bestPlan, Goal, goalInsights, hoursOfWork, Income, plans, simpleWeekly, taxTime, WeekNow, weeklyTakeHome, yearlyTax } from '../savings';
+
+describe('free saver', () => {
+  it('splits what is left over the weeks to the date', () => {
+    expect(simpleWeekly({ id: 'g', name: 'Car', target: 2600, saved: 0, by: '2027-12-08', made: '2026-12-09' }, '2026-12-09')).toBe(50);
+    expect(simpleWeekly({ id: 'g', name: 'Car', target: 2600, saved: 0, made: '2026-12-09' }, '2026-12-09')).toBeNull();
+  });
+});
+
+describe('pro heads-ups', () => {
+  const inc: Income = { grossWeekly: 700, overtimeWeekly: 40, weeksTracked: 20 };
+  const normal: WeekNow = { paidMins: 38 * 60, overtimeMins: 0, overtimePay: 0, daysWorked: 5 };
+  const g = (x: Partial<Goal> = {}): Goal => ({ id: 'g', name: 'Car', target: 5000, saved: 0, made: '2026-12-09', by: '2027-12-09', ...x });
+  const ids = (goal: Goal, week: WeekNow, kind: 'steady' | 'percent' | 'overtime' = 'steady', today = '2026-12-09') => {
+    const p = plans(goal, inc, today).find((y) => y.kind === kind)!;
+    return goalInsights(goal, p, inc, week, 38 * 60, today).map((i) => i.id);
+  };
+
+  it('quiet on a normal week, on plan', () => {
+    expect(ids(g(), normal)).toEqual([]);
+  });
+  it('points out overtime that could go to the goal', () => {
+    expect(ids(g(), { ...normal, overtimeMins: 60, overtimePay: 27 })).toContain('ot');
+  });
+  it('flags a light week', () => {
+    expect(ids(g(), { ...normal, paidMins: 25 * 60, daysWorked: 4 })).toContain('light');
+  });
+  it('warns when the plan misses the date', () => {
+    expect(ids(g({ by: '2027-01-20' }), normal, 'overtime')).toContain('late');
+  });
+  it('warns when behind on deposits', () => {
+    expect(ids(g({ made: '2026-10-01' }), normal, 'steady', '2026-12-09')).toContain('behind');
+  });
+  it('estimates tax for the year', () => {
+    const t = taxTime(700 * 23, 23)!;
+    expect(t.fullYear).toBeCloseTo(700 * 52);
+    expect(t.tax).toBe(yearlyTax(700 * 52));
+    expect(taxTime(0, 0)).toBeNull();
+  });
+});
 
 const TODAY = '2026-12-09';
 const goal = (g: Partial<Goal> = {}): Goal => ({ id: 'g', name: 'Car', target: 5000, saved: 0, made: TODAY, ...g });

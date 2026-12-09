@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MONTH_LONG } from '../engine/time';
+import { Feather } from '@expo/vector-icons';
+import { addDays, MONTH_LONG } from '../engine/time';
+import { FREE_HISTORY_DAYS } from './ProSheet';
 import { addMonths, monthGrid } from '../engine/totals';
 import { DayResult } from '../engine/types';
 import { loadDay } from '../services/days';
@@ -11,7 +13,7 @@ import { colors, hm, radius } from '../theme';
 
 const HEAD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) {
+export function MonthView({ onOpenDay, onLocked }: { onOpenDay: (d: DayResult) => void; onLocked?: () => void }) {
   const { today, settings, version, now, ready } = useApp();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [got, setGot] = useState<{ month: string; days: Record<string, DayResult> } | null>(null);
@@ -29,6 +31,8 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
   }, [month, settings, version, ready, today]);
 
   const days = got?.month === month ? got.days : null;
+  const cutoff = addDays(today, -FREE_HISTORY_DAYS);
+  const locked = !settings.pro && `${addMonths(month, 1)}-01` <= cutoff;
   const worked = days ? Object.values(days).filter((d) => d.shift) : [];
   const total = worked.reduce((a, d) => a + d.paidMins, 0);
   const label = `${MONTH_LONG[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
@@ -41,7 +45,7 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
         </Pressable>
         <View style={{ alignItems: 'center' }}>
           <Text style={s.title}>{label}</Text>
-          <Text style={s.small}>{days ? `${hm(total)} · ${worked.length} days` : ' '}</Text>
+          <Text style={s.small}>{days && !locked ? `${hm(total)} · ${worked.length} days` : ' '}</Text>
         </View>
         <Pressable onPress={() => setMonth(addMonths(month, 1))} hitSlop={12} style={s.arrow} accessibilityLabel="Next month">
           <Text style={s.arrowText}>›</Text>
@@ -56,7 +60,13 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
             </Text>
           ))}
         </View>
-        {!days ? (
+        {locked ? (
+          <Pressable style={s.lock} onPress={onLocked} accessibilityRole="button">
+            <Feather name="lock" size={26} color={colors.orange} />
+            <Text style={s.lockTitle}>Older than 3 months</Text>
+            <Text style={s.lockText}>Still saved on your phone. Pro shows all of your History.</Text>
+          </Pressable>
+        ) : !days ? (
           <ActivityIndicator style={{ marginVertical: 40 }} color={colors.orange} />
         ) : (
           grid.map((week, wi) => (
@@ -72,7 +82,7 @@ export function MonthView({ onOpenDay }: { onOpenDay: (d: DayResult) => void }) 
                   <Pressable
                     key={i}
                     style={s.cell}
-                    disabled={!d}
+                    disabled={!d || (!settings.pro && day < cutoff)}
                     onPress={() => d && onOpenDay(d)}
                     accessibilityLabel={`${Number(day.slice(8))}: ${mins ? hm(mins) : d?.dayOff?.note ?? 'no work'}`}
                   >
@@ -120,6 +130,9 @@ const s = StyleSheet.create({
   today: { borderWidth: 2, borderColor: colors.text },
   num: { height: 34, lineHeight: 34, fontSize: 15, fontWeight: '800', color: colors.text },
   hrs: { fontSize: 11, fontWeight: '700', color: colors.sub, height: 14 },
+  lock: { alignItems: 'center', gap: 8, paddingVertical: 36, paddingHorizontal: 20 },
+  lockTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  lockText: { fontSize: 15, color: colors.sub, textAlign: 'center', lineHeight: 21 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, justifyContent: 'center' },
   keyDot: { width: 10, height: 10, borderRadius: 3, marginLeft: 8 },
   keyText: { fontSize: 13, color: colors.sub },

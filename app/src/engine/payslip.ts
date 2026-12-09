@@ -1,5 +1,34 @@
 import { RULES } from './rules';
+import { addDays, DAY_SHORT, dateNum, fmtDayShort, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
+import { DayResult } from './types';
 import { WeekSummary } from './week';
+
+/** A polite back-pay request to send the boss, with each day's times as proof. */
+export function backPayMessage(days: DayResult[], weekStart: string, c: { payslipHours: number; smoroHours: number; diffHours: number; money: number }): string {
+  const end = addDays(weekStart, 6);
+  const lines = [
+    'Hi,',
+    '',
+    `I've checked my hours for the pay week ${fmtDayShort(weekStart)} – ${fmtDayShort(end)} ${end.slice(0, 4)}.`,
+    `My payslip shows ${c.payslipHours.toFixed(2)} hours, but my records show ${c.smoroHours.toFixed(2)} hours:`,
+    '',
+  ];
+  for (const d of days) {
+    const sh = d.shift;
+    if (!sh) continue;
+    const fin = sh.finish.final === null ? '?' : fmtTime(sh.finish.final);
+    const lunch = sh.lunchMins.final ? `, ${sh.lunchMins.final} min lunch` : '';
+    lines.push(`${DAY_SHORT[weekday(d.day)]} ${dateNum(d.day)} ${MONTH_SHORT[monthIdx(d.day)]}: ${fmtTime(sh.start.final)} – ${fin}${lunch} = ${(d.paidMins / 60).toFixed(2)} h`);
+  }
+  lines.push(
+    '',
+    `That's ${c.diffHours.toFixed(2)} hours short, about $${c.money.toFixed(2)} before tax.`,
+    'Could you please check it and fix it in the next pay?',
+    '',
+    'Thanks',
+  );
+  return lines.join('\n');
+}
 
 // Payslip check: compare the hours on a payslip with what Smoro counted for that pay week.
 // An estimate to start a conversation with the boss, not a legal answer.

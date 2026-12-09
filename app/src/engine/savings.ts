@@ -114,3 +114,58 @@ export function hoursOfWork(amount: number, inc: Income, paidMinsWeekly: number)
   if (take <= 0 || paidMinsWeekly <= 0) return 0;
   return amount / (take / (paidMinsWeekly / 60));
 }
+
+/** Free saver: with a date, how much a week it takes. No pay used. */
+export function simpleWeekly(g: Goal, today: string): number | null {
+  if (!g.by) return null;
+  const left = Math.max(0, g.target - g.saved);
+  return Math.ceil(left / Math.max(1, daysBetween(today, g.by) / 7));
+}
+
+// ---- Pro heads-ups ---------------------------------------------------------
+
+export type Insight = { id: string; tone: 'tip' | 'warn'; title: string; body: string };
+
+export type WeekNow = { paidMins: number; overtimeMins: number; overtimePay: number; daysWorked: number };
+
+/**
+ * Smart heads-ups for one goal, from this week's hours and the chosen plan.
+ * Short, the most useful first.
+ */
+export function goalInsights(g: Goal, plan: Plan | null, inc: Income, week: WeekNow, avgWeeklyMins: number, today: string): Insight[] {
+  const out: Insight[] = [];
+  const left = Math.max(0, g.target - g.saved);
+  if (left === 0 || !plan) return out;
+  const take = weeklyTakeHome(inc.grossWeekly);
+  const afterTax = (gross: number) => (inc.grossWeekly > 0 ? gross * (take / inc.grossWeekly) : 0);
+
+  if (plan.meetsDate === false && g.by) {
+    const lateWeeks = Math.max(1, Math.round(plan.weeks - daysBetween(today, g.by) / 7));
+    out.push({ id: 'late', tone: 'warn', title: `${lateWeeks} week${lateWeeks === 1 ? '' : 's'} late at this rate`, body: 'Pick the plan marked Best, or push the date out.' });
+  }
+
+  const weeksIn = Math.floor(daysBetween(g.made, today) / 7);
+  const behind = Math.min(g.target, weeksIn * plan.weekly) - g.saved;
+  if (weeksIn >= 1 && behind >= plan.weekly) {
+    out.push({ id: 'behind', tone: 'warn', title: `$${Math.round(behind)} behind your plan`, body: `Put in $${Math.round(Math.min(behind, left))} to catch up.` });
+  }
+
+  if (week.overtimeMins >= 15 && plan.kind !== 'overtime') {
+    const extra = Math.round(afterTax(week.overtimePay));
+    if (extra > 0) out.push({ id: 'ot', tone: 'tip', title: `Overtime this week: about $${extra} extra`, body: `Put it in ${g.name} and you finish sooner.` });
+  }
+
+  if (week.daysWorked >= 3 && avgWeeklyMins > 0 && week.paidMins < avgWeeklyMins * 0.85) {
+    out.push({ id: 'light', tone: 'tip', title: 'Lighter week than usual', body: `Smaller pay this week. Your plan is still $${Math.round(plan.weekly)}, so keep it if you can.` });
+  }
+
+  return out;
+}
+
+/** Tax-time estimate: this year's pay so far, scaled to a full year. */
+export function taxTime(yearGross: number, weeksSoFar: number) {
+  if (weeksSoFar < 1 || yearGross <= 0) return null;
+  const fullYear = (yearGross / weeksSoFar) * 52;
+  const tax = yearlyTax(fullYear);
+  return { fullYear, tax, soFar: tax * (weeksSoFar / 52) };
+}
