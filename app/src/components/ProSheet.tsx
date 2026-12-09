@@ -1,13 +1,14 @@
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { buyPro, proPrice, restorePro, storeAvailable } from '../services/purchases';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { Sheet } from './Sheet';
 import { Button } from './ui';
 
 // Smoro Pro. Tracking stays free forever; Pro is the smart stuff built on top of your hours.
-// Real payments need the App Store (Apple account). Until then this is a placeholder with a free preview.
+// Real payments go through the App Store (services/purchases.ts). Until STORE_LIVE is on, Pro has a free preview switch.
 
 export const PRO_PRICE = 'A$9.99';
 
@@ -20,11 +21,40 @@ export const PRO_FEATURES: { icon: keyof typeof Feather.glyphMap; text: string }
 
 export function ProSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { settings, updateSettings } = useApp();
-  const [tapped, setTapped] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [price, setPrice] = useState(PRO_PRICE);
+  const live = storeAvailable(); // real App Store purchase (after the Apple account exists)
+
+  useEffect(() => {
+    if (visible && live) void proPrice().then((p) => p && setPrice(p));
+  }, [visible, live]);
 
   const close = () => {
-    setTapped(false);
+    setMsg('');
     onClose();
+  };
+
+  const buy = async () => {
+    if (!live) return setMsg('Payments open when Smoro is on the App Store. For now you can try Pro free.');
+    setBusy(true);
+    setMsg('');
+    const r = await buyPro(() => updateSettings({ pro: true }).then(() => undefined));
+    setBusy(false);
+    if (r === 'bought') close();
+    else if (r === 'failed') setMsg("Couldn't finish the purchase. You haven't been charged twice. Try again.");
+    else if (r === 'unavailable') setMsg("Can't reach the App Store right now. Try again soon.");
+  };
+
+  const restore = async () => {
+    setBusy(true);
+    setMsg('');
+    const owned = await restorePro();
+    setBusy(false);
+    if (owned) {
+      await updateSettings({ pro: true });
+      close();
+    } else setMsg(owned === null ? "Can't reach the App Store right now." : "This Apple ID hasn't bought Pro yet.");
   };
 
   return (
@@ -39,36 +69,46 @@ export function ProSheet({ visible, onClose }: { visible: boolean; onClose: () =
             <Text style={s.text}>{f.text}</Text>
           </View>
         ))}
-        <Text style={s.price}>{PRO_PRICE} once. No subscription.</Text>
+        <Text style={s.price}>{price} once. No subscription.</Text>
       </View>
 
       {settings.pro ? (
-        <View style={s.buttons}>
-          <Button
-            title="Turn Pro off (preview)"
-            kind="secondary"
-            onPress={async () => {
-              await updateSettings({ pro: false });
-              close();
-            }}
-          />
-        </View>
-      ) : (
-        <>
-          <View style={s.buttons}>
-            <Button title={`Unlock for ${PRO_PRICE}`} onPress={() => setTapped(true)} />
-          </View>
-          {tapped && <Text style={s.note}>Payments open when Smoro is on the App Store. For now you can try Pro free.</Text>}
+        live ? (
+          <Text style={[s.note, { color: colors.text }]}>Pro is unlocked. Thanks for backing Smoro.</Text>
+        ) : (
           <View style={s.buttons}>
             <Button
-              title="Try Pro free (preview)"
+              title="Turn Pro off (preview)"
               kind="secondary"
               onPress={async () => {
-                await updateSettings({ pro: true });
+                await updateSettings({ pro: false });
                 close();
               }}
             />
           </View>
+        )
+      ) : (
+        <>
+          <View style={s.buttons}>
+            <Button title={busy ? 'One moment…' : `Unlock for ${price}`} onPress={buy} />
+          </View>
+          {live ? (
+            <View style={s.buttons}>
+              <Button title="Restore purchase" kind="secondary" onPress={restore} />
+            </View>
+          ) : (
+            <View style={s.buttons}>
+              <Button
+                title="Try Pro free (preview)"
+                kind="secondary"
+                onPress={async () => {
+                  await updateSettings({ pro: true });
+                  close();
+                }}
+              />
+            </View>
+          )}
+          {msg ? <Text style={s.note}>{msg}</Text> : null}
         </>
       )}
     </Sheet>
