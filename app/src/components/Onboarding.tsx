@@ -25,6 +25,7 @@ export function Onboarding() {
     const res = await updateSettings({ demo: false, tracking: true });
     setBusy(false);
     if (res === 'ok') setStep('home');
+    else if (res === 'no-precise') setMsg("Turn on Precise Location in iPhone Settings › Smoro › Location. Without it Smoro can't tell one site from the next.");
     else setMsg('Smoro needs location set to "Always". You can change it in iPhone Settings › Smoro › Location.');
   };
 
