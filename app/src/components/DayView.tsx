@@ -83,14 +83,11 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
 
   return (
     <>
-      <View style={s.titleRow}>
-        {inSheet ? <View style={{ flex: 1 }} /> : <Text style={s.title}>{title(r.day)}</Text>}
-        {r.status !== 'dayoff' && (
-          <Pressable style={s.titlePill} onPress={() => setOffOpen(true)}>
-            <Text style={s.titlePillText}>Day off</Text>
-          </Pressable>
-        )}
-      </View>
+      {!inSheet && (
+        <View style={s.titleRow}>
+          <Text style={s.title}>{title(r.day)}</Text>
+        </View>
+      )}
       {r.holiday ? <Text style={s.holiday}>{r.holiday}</Text> : null}
 
       {r.askEarlyHome && (
@@ -149,12 +146,23 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
                 {offRow ? `Off at ${offRow.label}` : ''}
               </Text>
             )}
-            <Pressable style={s.fix} onPress={() => setFixOpen(true)}>
+          </>
+        )}
+        {/* Actions for the day, together at the bottom of the card. */}
+        <View style={s.actions}>
+          {sh && (
+            <Pressable style={s.fix} onPress={() => setFixOpen(true)} accessibilityRole="button">
               <Feather name="edit-2" size={20} color={colors.text} />
               <Text style={s.fixText}>Fix times</Text>
             </Pressable>
-          </>
-        )}
+          )}
+          {r.status !== 'dayoff' && (
+            <Pressable style={s.fix} onPress={() => setOffOpen(true)} accessibilityRole="button">
+              <Feather name="moon" size={20} color={colors.text} />
+              <Text style={s.fixText}>Day off</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {afterWork}
@@ -265,8 +273,6 @@ const s = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 16, gap: 12 },
   verify: { color: colors.amber, fontSize: 15, fontWeight: '700', marginTop: 10 },
   title: { flex: 1, fontSize: 26, lineHeight: 31, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
-  titlePill: { backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
-  titlePillText: { color: colors.text, fontSize: 18, fontWeight: '700' },
   holiday: { marginHorizontal: 20, marginTop: -8, marginBottom: 12, color: colors.orange, fontWeight: '700', fontSize: 15 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 22, marginHorizontal: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.line },
   cardTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 4 },
@@ -283,7 +289,8 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 17, color: colors.sub, marginTop: 4 },
   edited: { color: colors.orange, fontWeight: '700' },
   onOff: { fontSize: 17, color: colors.sub, marginTop: 14 },
-  fix: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20, alignSelf: 'flex-start' },
+  actions: { flexDirection: 'row', gap: 28, marginTop: 20 },
+  fix: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fixText: { fontSize: 19, fontWeight: '700', color: colors.text },
   answerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   answer: { flex: 1, backgroundColor: colors.pill, borderRadius: 18, paddingVertical: 14, alignItems: 'center' },
