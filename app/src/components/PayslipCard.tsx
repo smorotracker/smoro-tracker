@@ -2,7 +2,9 @@ import { Feather } from '@expo/vector-icons';
 import { saved } from '../services/haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { checkPayslip, parseHours } from '../engine/payslip';
+import { backPayMessage, checkPayslip, parseHours } from '../engine/payslip';
+import { DayResult } from '../engine/types';
+import { shareText } from '../services/share';
 import { WeekSummary } from '../engine/week';
 import { makeStore } from '../services/store';
 import { useApp } from '../state/AppState';
@@ -14,10 +16,11 @@ import { Button } from './ui';
 
 const h2 = (n: number) => n.toFixed(2);
 
-export function PayslipCard({ w }: { w: WeekSummary }) {
+export function PayslipCard({ w, days }: { w: WeekSummary; days: DayResult[] }) {
   const { settings, version } = useApp();
   const [hours, setHours] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [askMsg, setAskMsg] = useState('');
 
   useEffect(() => {
     let live = true;
@@ -66,6 +69,20 @@ export function PayslipCard({ w }: { w: WeekSummary }) {
           </>
         )}
       </Pressable>
+      {c && c.status === 'short' && (
+        <Pressable
+          style={({ pressed }) => [s.ask, pressed && { opacity: 0.8 }]}
+          onPress={async () => {
+            const r = await shareText(backPayMessage(days, w.start, c), 'Back pay request');
+            setAskMsg(r === 'copied' ? 'Message copied. Paste it in a text or email to your boss.' : r === 'failed' ? "Couldn't share. Try again." : '');
+          }}
+          accessibilityRole="button"
+        >
+          <Feather name="send" size={18} color={colors.bg} />
+          <Text style={s.askText}>Ask for back pay</Text>
+        </Pressable>
+      )}
+      {askMsg ? <Text style={s.askNote}>{askMsg}</Text> : null}
       <PayslipSheet w={w} hours={hours} visible={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -138,6 +155,9 @@ const s = StyleSheet.create({
   small: { fontSize: 14, color: colors.sub, marginTop: 2 },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, marginTop: 14 },
   resultText: { flex: 1, fontSize: 16, fontWeight: '700', lineHeight: 21 },
+  ask: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.amber, borderRadius: 18, height: 52, marginHorizontal: 16, marginTop: -6, marginBottom: 16 },
+  askText: { color: colors.bg, fontSize: 17, fontWeight: '800' },
+  askNote: { color: colors.sub, fontSize: 14, textAlign: 'center', marginTop: -8, marginBottom: 14 },
   help: { fontSize: 15, color: colors.sub, marginHorizontal: 20, marginBottom: 14, lineHeight: 21 },
   inputBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 12, marginHorizontal: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   input: { flex: 1, minWidth: 0, fontSize: 32, fontWeight: '900', color: colors.text },

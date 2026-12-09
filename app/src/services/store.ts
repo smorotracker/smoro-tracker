@@ -13,6 +13,9 @@ export type Settings = {
   onboarded: boolean; // welcome screens done
   shiftAlerts: boolean; // heads-up when clocked on and when the day is done
   pro: boolean; // Smoro Pro unlocked (preview: a free switch until App Store payments exist)
+  profileName?: string; // for PDF timesheets and invoices
+  profileAbn?: string;
+  billTo?: string;
 };
 
 export type DayMeta = {

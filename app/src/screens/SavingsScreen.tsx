@@ -12,6 +12,7 @@ import { useWeek } from '../state/useWeek';
 import { addDays, fmtDayShort, payWeekStart } from '../engine/time';
 import { saved as savedTap } from '../services/haptics';
 import { makeStore } from '../services/store';
+import { shareTaxPack } from '../services/taxPack';
 import { useApp } from '../state/AppState';
 import { useTotals } from '../state/useTotals';
 import { colors, radius } from '../theme';
@@ -32,6 +33,7 @@ export function SavingsScreen() {
   const [editing, setEditing] = useState<Goal | 'new' | null>(null);
   const [adding, setAdding] = useState<Goal | null>(null);
   const [proOpen, setProOpen] = useState(false);
+  const [packing, setPacking] = useState(false);
   const store = makeStore(settings.demo);
 
   useEffect(() => {
@@ -123,6 +125,17 @@ export function SavingsScreen() {
               <Text style={s.sub}>
                 On about {money(tax.fullYear)} pay for the year (1 July to 30 June). Your boss should hold this back from each pay, so check your payslips add up.
               </Text>
+              <View style={{ flexDirection: 'row', marginTop: 14 }}>
+                <Button
+                  title={packing ? 'Making it…' : 'Get tax time pack (PDF)'}
+                  kind="secondary"
+                  onPress={async () => {
+                    setPacking(true);
+                    await shareTaxPack(settings, today);
+                    setPacking(false);
+                  }}
+                />
+              </View>
             </View>
           )}
           <Text style={s.foot}>

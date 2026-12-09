@@ -12,6 +12,8 @@ import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
 import { PayslipCard } from '../components/PayslipCard';
 import { MonthView } from '../components/MonthView';
+import { FREE_HISTORY_DAYS, ProSheet } from '../components/ProSheet';
+import { PdfSheet } from '../components/PdfSheet';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { useApp, useDay } from '../state/AppState';
@@ -21,7 +23,9 @@ import { colors, hm } from '../theme';
 // Swipe left = last week. Swipe right = next week (Codie's directions).
 
 export function HistoryScreen() {
-  const { today } = useApp();
+  const { today, settings } = useApp();
+  const [proOpen, setProOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const [offset, setOffset] = useState(0); // 0 = this week
   const [openKey, setOpenKey] = useState<string | null>(null);
   const setOpenDay = (d: DayResult | null) => setOpenKey(d ? d.day : null);
@@ -60,6 +64,7 @@ export function HistoryScreen() {
   ).current;
 
   const future = start > today;
+  const locked = !settings.pro && addDays(start, 6) < addDays(today, -FREE_HISTORY_DAYS);
   const label = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : offset === 1 ? 'Next week' : '';
 
   return (
@@ -78,7 +83,7 @@ export function HistoryScreen() {
 
         {mode === 'month' && (
           <>
-            <MonthView onOpenDay={setOpenDay} />
+            <MonthView onOpenDay={setOpenDay} onLocked={() => setProOpen(true)} />
             <SectionTitle>Totals</SectionTitle>
             <TotalsCard />
           </>
@@ -102,7 +107,9 @@ export function HistoryScreen() {
         </View>
 
         <Animated.View style={{ transform: [{ translateX: slide }] }}>
-          {!days ? (
+          {locked ? (
+            <ProLock onOpen={() => setProOpen(true)} />
+          ) : !days ? (
             <ActivityIndicator style={{ marginTop: 40 }} />
           ) : (
             <>
@@ -123,13 +130,37 @@ export function HistoryScreen() {
                 )
               )}
               {!future && week && week.daysWorked > 0 && (
-                <Pressable style={({ pressed }) => [s.send, pressed && { opacity: 0.8 }]} onPress={send} accessibilityRole="button">
-                  <Feather name="share" size={20} color={colors.bg} />
-                  <Text style={s.sendText}>Send timesheet</Text>
-                </Pressable>
+                <View style={s.sendRow}>
+                  <Pressable style={({ pressed }) => [s.send, { flex: 1, marginHorizontal: 0, marginBottom: 0 }, pressed && { opacity: 0.8 }]} onPress={send} accessibilityRole="button">
+                    <Feather name="share" size={20} color={colors.bg} />
+                    <Text style={s.sendText}>Send timesheet</Text>
+                  </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [s.pdf, pressed && { opacity: 0.8 }]}
+                    onPress={() => (settings.pro ? setPdfOpen(true) : setProOpen(true))}
+                    accessibilityRole="button"
+                    accessibilityLabel="PDF timesheet or invoice"
+                  >
+                    <Feather name="file-text" size={20} color={colors.orange} />
+                    <Text style={s.pdfText}>PDF</Text>
+                    {!settings.pro && <Text style={s.lockTag}>PRO</Text>}
+                  </Pressable>
+                </View>
               )}
               {shareMsg ? <Text style={s.hint}>{shareMsg}</Text> : null}
-              {!future && week && week.daysWorked > 0 && <PayslipCard w={week} />}
+              {!future && week && days && week.daysWorked > 0 &&
+                (settings.pro ? (
+                  <PayslipCard w={week} days={days} />
+                ) : (
+                  <Pressable style={({ pressed }) => [s.locked, pressed && { opacity: 0.85 }]} onPress={() => setProOpen(true)} accessibilityRole="button">
+                    <Text style={s.lockTag}>PRO</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.lockTitle}>Payslip check</Text>
+                      <Text style={s.small}>See if you were paid for every hour, and ask for back pay.</Text>
+                    </View>
+                    <Feather name="chevron-right" size={20} color={colors.sub} />
+                  </Pressable>
+                ))}
 
               <SectionTitle>Days</SectionTitle>
               <Card style={{ paddingVertical: 4 }}>
@@ -155,6 +186,8 @@ export function HistoryScreen() {
         )}
       </ScrollView>
 
+      <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
+      {days && <PdfSheet days={days} visible={pdfOpen} onClose={() => setPdfOpen(false)} />}
       <Sheet visible={!!openKey} title={openKey ? fmtDayLong(openKey) : ''} onClose={() => setOpenKey(null)}>
         {openKey && <OpenDay day={openKey} />}
       </Sheet>
@@ -167,6 +200,18 @@ function OpenDay({ day }: { day: string }) {
   const { today } = useApp();
   const r = useDay(day);
   return r ? <DayView r={r} isToday={day === today} inSheet /> : <ActivityIndicator style={{ marginTop: 30 }} color={colors.orange} />;
+}
+
+/** Older than the free 3 months: kept on the phone, shown with Pro. */
+export function ProLock({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Pressable style={({ pressed }) => [s.lockCard, pressed && { opacity: 0.85 }]} onPress={onOpen} accessibilityRole="button">
+      <Feather name="lock" size={28} color={colors.orange} />
+      <Text style={s.lockTitle}>Older than 3 months</Text>
+      <Text style={[s.small, { textAlign: 'center' }]}>Your hours are still saved on your phone. Pro shows all of your History.</Text>
+      <Text style={s.lockTag}>SEE PRO</Text>
+    </Pressable>
+  );
 }
 
 function TotalsCard() {
@@ -264,5 +309,12 @@ const s = StyleSheet.create({
   sendText: { color: colors.bg, fontSize: 18, fontWeight: '800' },
   totalsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.silver },
   totalsVal: { fontSize: 17, fontWeight: '800', color: colors.text },
+  sendRow: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 14 },
+  pdf: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16, height: 54, borderWidth: 1, borderColor: colors.line },
+  pdfText: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  lockCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 28, padding: 28, marginHorizontal: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
+  locked: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 28, padding: 18, marginHorizontal: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
+  lockTag: { color: colors.bg, backgroundColor: colors.orange, fontWeight: '900', fontSize: 12, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
+  lockTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.sub, textAlign: 'center', marginTop: 4, marginBottom: 14 },
 });
