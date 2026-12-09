@@ -14,7 +14,7 @@ import { MonthView } from '../components/MonthView';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { useApp, useDay } from '../state/AppState';
-import { colors, hm } from '../theme';
+import { clock, colors, hm } from '../theme';
 
 // One Thu–Wed pay week at a time, no limit either way.
 // Swipe left = last week. Swipe right = next week (Codie's directions).
@@ -151,9 +151,6 @@ export function HistoryScreen() {
                 ))}
               </Card>
               <Text style={s.hint}>Swipe to change week</Text>
-
-              <SectionTitle>Totals</SectionTitle>
-              <TotalsCard />
             </>
           )}
         </Animated.View>
@@ -208,7 +205,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
   const dim = weekend || isFuture;
   const sh = d.shift;
   let sub = '';
-  if (sh) sub = `${fmtTime(sh.start.final)} – ${sh.finish.final === null ? 'now' : fmtTime(sh.finish.final)}`;
+  if (sh) sub = `${clock(fmtTime(sh.start.final))} – ${sh.finish.final === null ? 'now' : clock(fmtTime(sh.finish.final))}`;
   else if (d.holiday) sub = d.holiday;
   else if (weekend) sub = 'Weekend';
 

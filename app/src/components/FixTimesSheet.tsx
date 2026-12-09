@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { at, fmtTime, MIN } from '../engine/time';
 import { DayResult, Field, RouteRow } from '../engine/types';
 import { useApp } from '../state/AppState';
-import { colors } from '../theme';
+import { clock, colors } from '../theme';
 import { Sheet } from './Sheet';
 import { Button, Card, Pill } from './ui';
 
@@ -40,7 +40,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
           onPress={() => open({ kind: key }, value ?? defaultTime(key))}
         >
           <Text style={s.label}>{label}</Text>
-          <Text style={s.value}>{value === null ? '—' : fmtTime(value)}</Text>
+          <Text style={s.value}>{value === null ? '—' : clock(fmtTime(value))}</Text>
           <SourceTag f={f} />
         </Pressable>
         {isOpen && (
@@ -52,7 +52,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                 </Pressable>
               ))}
             </View>
-            <Text style={s.draft}>{fmtTime(draft)}</Text>
+            <Text style={s.draft}>{clock(fmtTime(draft))}</Text>
             <View style={s.actions}>
               <Button
                 title="Save"
@@ -130,7 +130,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
           {jobs.map((row) => (
             <View key={row.id} style={s.block}>
               <Pressable style={s.row} onPress={() => open({ kind: 'job', row }, row.jobNumber ?? 1)}>
-                <Text style={s.label}>{row.arrive !== undefined ? fmtTime(row.arrive) : ''}</Text>
+                <Text style={s.label}>{row.arrive !== undefined ? clock(fmtTime(row.arrive)) : ''}</Text>
                 <Text style={s.value}>{row.label}</Text>
                 <Pill text={row.labelEdited ? 'edited' : 'auto'} tone={row.labelEdited ? 'orange' : 'grey'} />
               </Pressable>

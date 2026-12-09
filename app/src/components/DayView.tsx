@@ -133,11 +133,15 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
               <Stat value={t(sh.start.final)} label="Start" edited={sh.start.source === 'codie'} />
               <Stat
                 value={sh.finish.final === null ? '—' : t(sh.finish.final)}
-                label={sh.finishEstimated ? 'Finish · check' : 'Finish'}
+                label="Finish"
+                warn={sh.finishEstimated}
                 edited={sh.finish.source === 'codie'}
               />
               <Stat value={money(r.pay)} label="Pay est." />
             </View>
+            {sh.finishEstimated && sh.finish.source !== 'codie' && (
+              <Text style={s.verify}>Finish needs verifying.</Text>
+            )}
             {(onRow || offRow) && (
               <Text style={s.onOff}>
                 {onRow ? `On at ${onRow.label}` : ''}
@@ -190,11 +194,11 @@ export function DayView({ r, isToday, afterWork, inSheet }: { r: DayResult; isTo
   );
 }
 
-function Stat({ value, label, edited }: { value: string; label: string; edited?: boolean }) {
+function Stat({ value, label, edited, warn }: { value: string; label: string; edited?: boolean; warn?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
       <Text style={s.statValue}>{value}</Text>
-      <Text style={s.statLabel}>
+      <Text style={[s.statLabel, warn && { color: colors.amber, fontWeight: '700' }]} numberOfLines={1}>
         {label}
         {edited ? <Text style={s.edited}> · edited</Text> : null}
       </Text>
@@ -259,6 +263,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
 
 const s = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 16, gap: 12 },
+  verify: { color: colors.amber, fontSize: 15, fontWeight: '700', marginTop: 10 },
   title: { flex: 1, fontSize: 26, lineHeight: 31, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
   titlePill: { backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: colors.line },
   titlePillText: { color: colors.text, fontSize: 18, fontWeight: '700' },
