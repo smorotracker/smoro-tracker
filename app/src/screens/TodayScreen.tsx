@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { DayView } from '../components/DayView';
 import { TAB_BAR_SPACE } from '../components/TabBar';
@@ -8,12 +8,16 @@ import { summariseWeek } from '../engine/week';
 import { useApp, useDay } from '../state/AppState';
 import { useWeek } from '../state/useWeek';
 import { colors } from '../theme';
+import { syncLiveStatus } from '../services/liveStatus';
 
 export function TodayScreen({ onOpenWeek, onOpenSettings }: { onOpenWeek?: () => void; onOpenSettings?: () => void }) {
   const { today, settings } = useApp();
   const r = useDay(today);
   const days = useWeek(payWeekStart(today));
   const week = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
+  useEffect(() => {
+    if (r) void syncLiveStatus(r, week, { demo: settings.demo, inForeground: true });
+  }, [r, week, settings.demo]);
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE, paddingTop: settings.demo ? 0 : 12 }} style={{ backgroundColor: colors.bg }}>
