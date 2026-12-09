@@ -73,12 +73,12 @@ export function SettingsScreen() {
       <Card style={{ paddingVertical: 4 }}>
         <Row
           label="Location tracking"
-          right={<Switch value={settings.tracking} onValueChange={toggleTracking} disabled={!canTrack || settings.demo} {...sw} />}
+          right={<Switch accessibilityLabel="Location tracking" value={settings.tracking} onValueChange={toggleTracking} disabled={!canTrack || settings.demo} {...sw} />}
         />
         <Row label="Last ping" value={settings.demo ? 'Demo' : lastPingText} />
         <Row
           label="Demo data"
-          right={<Switch value={settings.demo} onValueChange={(v) => void updateSettings({ demo: v })} disabled={!canTrack} {...sw} />}
+          right={<Switch accessibilityLabel="Demo data" value={settings.demo} onValueChange={(v) => void updateSettings({ demo: v })} disabled={!canTrack} {...sw} />}
           last
         />
       </Card>
@@ -95,18 +95,18 @@ export function SettingsScreen() {
 
       <SectionTitle>Calendar</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Row label="QLD public holidays" right={<Switch value={settings.holidays} onValueChange={(v) => void updateSettings({ holidays: v })} {...sw} />} last />
+        <Row label="QLD public holidays" right={<Switch accessibilityLabel="QLD public holidays" value={settings.holidays} onValueChange={(v) => void updateSettings({ holidays: v })} {...sw} />} last />
       </Card>
 
       <SectionTitle>Reminders</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row
           label="On and off alerts"
-          right={<Switch value={settings.shiftAlerts} onValueChange={(v) => void updateSettings({ shiftAlerts: v })} {...sw} />}
+          right={<Switch accessibilityLabel="On and off alerts" value={settings.shiftAlerts} onValueChange={(v) => void updateSettings({ shiftAlerts: v })} {...sw} />}
         />
         <Row
           label="Week check (Wed 5 pm)"
-          right={<Switch value={settings.weekReminder} onValueChange={(v) => void updateSettings({ weekReminder: v })} {...sw} />}
+          right={<Switch accessibilityLabel="Week check reminder" value={settings.weekReminder} onValueChange={(v) => void updateSettings({ weekReminder: v })} {...sw} />}
           last
         />
       </Card>
