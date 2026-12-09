@@ -1,26 +1,17 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from './src/components/Header';
 import { Onboarding } from './src/components/Onboarding';
 import { QuickSheet } from './src/components/QuickSheet';
-import { Tab, TabBar, TAB_BAR_SPACE } from './src/components/TabBar';
+import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
+import { SavingsScreen } from './src/screens/SavingsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
 import { colors } from './src/theme';
-
-function SavingsScreen() {
-  // Placeholder: what Savings shows in the web app still needs to be copied over.
-  return (
-    <View style={s.placeholder}>
-      <Text style={s.placeholderTitle}>Savings</Text>
-      <Text style={s.placeholderSub}>Coming soon</Text>
-    </View>
-  );
-}
 
 /** Each tab fades and lifts in a little when you switch to it. */
 function FadeIn({ children }: { children: ReactNode }) {
@@ -83,7 +74,4 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: colors.bg,
   },
-  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: TAB_BAR_SPACE },
-  placeholderTitle: { fontSize: 28, fontWeight: '800', color: colors.text },
-  placeholderSub: { fontSize: 17, color: colors.sub, marginTop: 6 },
 });

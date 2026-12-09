@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Goal } from '../engine/savings';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
 
 // Everything is kept on the phone. One key per day for pings.
@@ -73,6 +74,8 @@ export function makeStore(demo: boolean) {
       if (hours === null) await AsyncStorage.removeItem(k(`payslip:${weekStart}`)).catch(() => {});
       else await setJSON(k(`payslip:${weekStart}`), hours);
     },
+    getGoals: () => getJSON<Goal[] | null>(k('goals'), null), // null = never set (demo shows an example)
+    saveGoals: (g: Goal[]) => setJSON(k('goals'), g),
     getLastPing: () => getJSON<Ping | null>(k('lastPing'), null),
     saveLastPing: (p: Ping) => setJSON(k('lastPing'), p),
   };
