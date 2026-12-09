@@ -11,16 +11,11 @@ import { Button } from './ui';
 
 export const PRO_PRICE = 'A$9.99';
 
-/** Free keeps about 3 months of History on screen. Older days are still kept on the phone. */
-export const FREE_HISTORY_DAYS = 91;
-
 export const PRO_FEATURES: { icon: keyof typeof Feather.glyphMap; text: string }[] = [
-  { icon: 'trending-up', text: 'Savings plans worked out from your real pay and hours' },
-  { icon: 'bell', text: 'Heads-ups: overtime to save, light weeks, goal running late' },
   { icon: 'dollar-sign', text: 'Payslip check, and a back-pay request to send your boss' },
   { icon: 'printer', text: 'PDF timesheets and invoices' },
   { icon: 'briefcase', text: 'Tax time pack: hours, pay and work km for the year' },
-  { icon: 'calendar', text: 'All your History, not just the last 3 months' },
+  { icon: 'percent', text: 'Tax estimate for the year, so tax time has no surprises' },
 ];
 
 export function ProSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -35,7 +30,7 @@ export function ProSheet({ visible, onClose }: { visible: boolean; onClose: () =
   return (
     <Sheet visible={visible} title="Smoro Pro" onClose={close}>
       <View style={s.wrap}>
-        <Text style={s.lead}>Tracking your hours is free, always. Pro adds the smart money stuff.</Text>
+        <Text style={s.lead}>Tracking, History and timesheets are free, always. Pro checks your pay.</Text>
         {PRO_FEATURES.map((f) => (
           <View key={f.text} style={s.row}>
             <View style={s.icon}>

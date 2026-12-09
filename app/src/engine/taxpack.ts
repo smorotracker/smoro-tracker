@@ -1,6 +1,6 @@
 import { pay } from './day';
 import { distance } from './geo';
-import { yearlyTax } from './savings';
+import { yearlyTax } from './tax';
 import { fyStart } from './totals';
 import { MONTH_LONG } from './time';
 import { DayResult, RouteRow } from './types';

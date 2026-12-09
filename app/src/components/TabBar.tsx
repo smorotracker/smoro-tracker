@@ -1,16 +1,16 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { tap } from '../services/haptics';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
-export type Tab = 'today' | 'history' | 'savings' | 'settings';
+export type Tab = 'today' | 'history' | 'pay' | 'settings';
 
 const tabs: { key: Tab; label: string; icon: (c: string) => ReactNode }[] = [
   { key: 'today', label: 'Workday', icon: (c) => <Feather name="briefcase" size={24} color={c} /> },
   { key: 'history', label: 'History', icon: (c) => <Feather name="calendar" size={24} color={c} /> },
-  { key: 'savings', label: 'Savings', icon: (c) => <MaterialCommunityIcons name="piggy-bank-outline" size={26} color={c} /> },
+  { key: 'pay', label: 'Pay', icon: (c) => <Feather name="dollar-sign" size={24} color={c} /> },
   { key: 'settings', label: 'Settings', icon: (c) => <Feather name="settings" size={24} color={c} /> },
 ];
 

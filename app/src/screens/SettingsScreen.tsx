@@ -69,13 +69,6 @@ export function SettingsScreen() {
         </View>
       </Card>
 
-      <SectionTitle>Smoro Pro</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
-          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? 'Preview' : `${PRO_PRICE} once`} last />
-        </Pressable>
-      </Card>
-
       <SectionTitle>Tracking</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row
@@ -145,6 +138,13 @@ export function SettingsScreen() {
           <Button title="Save where I am" kind="secondary" onPress={() => setAddOpen(true)} />
         </View>
       )}
+
+      <SectionTitle>Smoro Pro</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
+          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? 'Preview' : `${PRO_PRICE} once`} last />
+        </Pressable>
+      </Card>
 
       <SectionTitle>Your data</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
