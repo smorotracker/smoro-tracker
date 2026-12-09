@@ -167,7 +167,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
                 {offRow ? `Off at ${offRow.label}` : ''}
               </Text>
             )}
-            <Pressable style={s.fix} onPress={() => setFixOpen(true)} accessibilityRole="button">
+            <Pressable style={s.fix} onPress={() => setFixOpen(true)} hitSlop={12} accessibilityRole="button">
               <Feather name="edit-2" size={20} color={colors.text} />
               <Text style={s.fixText}>Fix times</Text>
             </Pressable>
@@ -256,7 +256,14 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
           <Text style={s.tTitle} numberOfLines={1}>
             {row.label}
           </Text>
-          <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10} accessibilityRole="button">
+          <Pressable
+            style={s.tRight}
+            onPress={() => setOpen(!open)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`${row.label}, ${hm(row.minutes)}`}
+            accessibilityHint={open ? 'Hides details' : 'Shows details'}
+          >
             <Text style={s.tDur}>{hm(row.minutes)}</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.sub} />
           </Pressable>

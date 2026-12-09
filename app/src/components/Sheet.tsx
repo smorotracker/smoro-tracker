@@ -87,7 +87,7 @@ export function Sheet({
             <View style={s.grabber} />
             <View style={s.header}>
               <Text style={s.title}>{title}</Text>
-              <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
+              <Pressable onPress={onClose} hitSlop={14} accessibilityRole="button">
                 <Text style={s.done}>Done</Text>
               </Pressable>
             </View>
