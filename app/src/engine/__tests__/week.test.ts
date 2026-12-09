@@ -76,11 +76,20 @@ describe('csv export', () => {
   it('has a header and one row per worked day, Brisbane 24-hour times', () => {
     const days = demoWeek(TUE).map((d) => (d.day === '2026-12-07' ? { ...d, note: 'Ran cable, "big" job' } : d));
     const lines = daysCsv(days).split('\n');
-    expect(lines[0]).toBe('Date,Day,Start,Finish,Lunch (min),Hours,Overtime hours,Finish estimated,Day off,Note');
+    expect(lines[0]).toBe('Date,Day,Start,Finish,Lunch (min),Hours,Overtime hours,Finish estimated,Day off,Note,Tracked start,Tracked finish,Edited');
     const worked = days.filter((d) => d.shift);
     expect(lines).toHaveLength(worked.length + 1);
     const mon = lines.find((l) => l.startsWith('2026-12-07'))!;
     expect(mon).toMatch(/^2026-12-07,Mon,\d\d:\d\d,\d\d:\d\d,30,\d+\.\d\d,/);
-    expect(mon.endsWith('"Ran cable, ""big"" job"')).toBe(true);
+    expect(mon).toContain(',"Ran cable, ""big"" job",');
+  });
+
+  it('keeps the tracked times next to an edited time', () => {
+    const days = demoWeek(TUE).map((d) =>
+      d.day === '2026-12-08' && d.shift ? { ...d, shift: { ...d.shift, start: { ...d.shift.start, final: d.shift.start.auto - 15 * 60000, source: 'codie' as const } } } : d,
+    );
+    const tue = daysCsv(days).split('\n').find((l) => l.startsWith('2026-12-08'))!.split(',');
+    expect(tue[2]).not.toBe(tue[10]); // Start (edited) differs from Tracked start
+    expect(tue[12]).toBe('yes');
   });
 });
