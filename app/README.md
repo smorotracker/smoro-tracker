@@ -37,7 +37,7 @@ Built with Expo (React Native). Same code runs on iPhone and as a web preview.
 
 **Refocus 10 Dec 2026** (codie: savings was too much for a launch app)
 - Cut: Savings tab and goals, top bar (menu, avatar, … quick actions), 3-month History lock.
-- Pay tab: week pay estimate (free); payslip check + back pay, PDF timesheet/invoice, tax estimate + tax time pack (Pro, A$9.99 once).
+- Pay tab: week pay estimate (free); payslip check + back pay, PDF timesheet/invoice, tax estimate + tax time pack (Pro subscription, A$6.99/mo or A$49.99/yr, 7-day free trial).
 - Smoothness: finished days cached, screens draw without spinner flashes, sheets fade + slide and drag down to close, keyboard-aware sheets, Reduce Motion respected.
 - Unsure ideas live on `unsure-*` branches and are never merged without codie.
 

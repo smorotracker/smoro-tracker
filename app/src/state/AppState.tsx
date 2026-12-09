@@ -5,6 +5,7 @@ import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, peekDay, runCloser } from '../services/days';
+import { proActive, storeAvailable } from '../services/purchases';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
@@ -100,6 +101,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setWeekReminder(s.weekReminder);
     await closeAndAsk();
     setReady(true);
+    // Subscription check: Pro follows the App Store (turns off when a subscription lapses).
+    // Unknown (offline) leaves it as it was. Does nothing until the store is switched on.
+    if (storeAvailable()) {
+      void proActive().then(async (active) => {
+        if (active === null || active === settingsRef.current.pro) return;
+        const next = { ...settingsRef.current, pro: active };
+        settingsRef.current = next;
+        setSettingsState(next);
+        await saveSettings(next);
+      });
+    }
   }, [canTrack, closeAndAsk]);
 
   // Start up.

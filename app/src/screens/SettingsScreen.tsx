@@ -14,7 +14,7 @@ import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
 import { fyStart } from '../engine/totals';
 import { shareText } from '../services/share';
-import { PRO_PRICE, ProSheet } from '../components/ProSheet';
+import { PRO_PRICE_SHORT, ProSheet } from '../components/ProSheet';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
@@ -142,7 +142,7 @@ export function SettingsScreen() {
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
-          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? 'Preview' : `${PRO_PRICE} once`} last />
+          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? 'Preview' : PRO_PRICE_SHORT} last />
         </Pressable>
       </Card>
 
