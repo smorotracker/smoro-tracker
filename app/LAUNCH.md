@@ -14,7 +14,8 @@ runs on a real iPhone. Everything that can be checked here is checked (88 tests,
 - Info.plist text for every permission (app.json). Background modes: location, fetch, processing.
 - Privacy manifest (app.json `ios.privacyManifests`): no tracking, no data collected
   (everything stays on the phone), required-reason APIs declared.
-- Pro purchase: `src/services/purchases.ts` (expo-iap, StoreKit 2). Buy, restore, local price.
+- Pro subscription: `src/services/purchases.ts` (expo-iap, StoreKit 2). Monthly A$6.99 or yearly
+  A$49.99, 7-day free trial. Buy, restore, manage, local prices, Pro synced from the App Store on start.
   Switched OFF (`STORE_LIVE = false`) until the account exists. Pro sheet keeps the free preview until then.
 - Build setup: `eas.json` profiles development, preview (TestFlight-style internal), production.
 - Export: CSV, text timesheet, PDF timesheet/invoice, tax pack, backup/restore.
@@ -26,12 +27,16 @@ runs on a real iPhone. Everything that can be checked here is checked (88 tests,
 3. `npx eas-cli@latest login`, then `npx eas-cli@latest build --profile development --platform ios`.
    EAS makes the certificates and profiles. Register codie's iPhone when it asks (it shows a QR code).
 4. Install on the iPhone, then work through the test list below for at least 5 work days.
-5. In-App Purchase: create a Non-Consumable, Product ID `com.smoro.tracker.pro`, A$9.99, with a
-   review screenshot of the Pro sheet. Sign the Paid Apps agreement and add bank and tax details
-   (purchases don't work until that's done).
-6. Set `STORE_LIVE = true` in `src/services/purchases.ts` and make a new build. Test the purchase
-   with a Sandbox tester account (App Store Connect › Users and Access › Sandbox).
-7. `eas build --profile production`, then `eas submit`. Fill in the store listing (below).
+5. Subscriptions: create a subscription group "Smoro Pro" with two auto-renewable products:
+   `com.smoro.tracker.pro.monthly` (1 month, A$6.99) and `com.smoro.tracker.pro.yearly` (1 year, A$49.99).
+   Give each a 1-week free introductory offer. Add a review screenshot of the Pro sheet.
+   Sign the Paid Apps agreement and add bank and tax details (purchases don't work until that's done).
+6. Publish the privacy policy page, put its link in `PRIVACY_URL` (`src/components/ProSheet.tsx`).
+   Apple rejects subscription apps without Terms and Privacy links in the app. Terms uses Apple's
+   standard EULA (already linked).
+7. Set `STORE_LIVE = true` in `src/services/purchases.ts` and make a new build. Test with a Sandbox
+   tester account (App Store Connect › Users and Access › Sandbox). Sandbox renews fast (a month = 5 min).
+8. `eas build --profile production`, then `eas submit`. Fill in the store listing (below).
 
 ## Real-iPhone test list (each must pass before release)
 
@@ -58,7 +63,9 @@ Notifications and alerts
 Everything else
 - [ ] Share: timesheet text, CSV, PDF timesheet, PDF invoice, tax pack open in Mail/Files.
 - [ ] Backup, delete app, reinstall, restore: all days come back.
-- [ ] Pro purchase (sandbox), then Restore on a second install.
+- [ ] Start trial (sandbox), then Restore on a second install.
+- [ ] Cancel in Manage subscription: Pro turns off after it ends, free features keep working.
+- [ ] Switch monthly to yearly works.
 - [ ] Large text (Settings › Display › Text Size, biggest): nothing cut off.
 - [ ] VoiceOver: every button reads sensibly.
 - [ ] iPhone SE size and Pro Max size look right.
@@ -68,6 +75,8 @@ Everything else
 - Privacy label: "Data Not Collected" (nothing leaves the phone). Must stay true: add no analytics or crash
   reporting without changing the label.
 - Privacy policy URL: required even with no data collected. One page saying the above is enough.
+- Description must state the subscription: price, length, free trial, auto-renews, link to Terms (EULA)
+  and Privacy Policy.
 - Background location review: Apple asks why "Always" is needed. Answer: "Smoro works out work start
   and finish times automatically from when you arrive at and leave your work sites. It needs location
   in the background because the user doesn't open the app during the day." Add a short screen recording.

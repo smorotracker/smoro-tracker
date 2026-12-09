@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PayslipCard } from '../components/PayslipCard';
 import { PdfSheet } from '../components/PdfSheet';
-import { PRO_PRICE, ProSheet } from '../components/ProSheet';
+import { PRO_PRICE_SHORT, ProSheet } from '../components/ProSheet';
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Card, SectionTitle } from '../components/ui';
 import { taxTime, weeklyTakeHome } from '../engine/tax';
@@ -121,7 +121,7 @@ export function PayScreen() {
 
         {!pro && (
           <Pressable style={({ pressed }) => [s.proBar, pressed && { opacity: 0.85 }]} onPress={() => setProOpen(true)} accessibilityRole="button">
-            <Text style={s.proBarText}>Smoro Pro · {PRO_PRICE} once</Text>
+            <Text style={s.proBarText}>Smoro Pro · {PRO_PRICE_SHORT}</Text>
             <Feather name="chevron-right" size={20} color={colors.bg} />
           </Pressable>
         )}
