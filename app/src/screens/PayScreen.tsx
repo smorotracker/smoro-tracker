@@ -80,12 +80,12 @@ export function PayScreen() {
               (pro ? (
                 <>
                   <PayslipCard w={w} days={days} />
-                  <ActionRow icon="file-text" title="PDF timesheet or invoice" sub="To print, email or send your boss" onPress={() => setPdfOpen(true)} />
+                  <ActionRow icon="file-text" title="PDF timesheet" sub="Or an invoice. Print, email or send to your boss" onPress={() => setPdfOpen(true)} />
                 </>
               ) : (
                 <>
                   <ActionRow pro icon="check-circle" title="Check your payslip" sub="Paid for every hour? If not, ask for back pay." onPress={() => setProOpen(true)} />
-                  <ActionRow pro icon="file-text" title="PDF timesheet or invoice" sub="To print, email or send your boss" onPress={() => setProOpen(true)} />
+                  <ActionRow pro icon="file-text" title="PDF timesheet" sub="Or an invoice. Print, email or send to your boss" onPress={() => setProOpen(true)} />
                 </>
               ))}
           </>

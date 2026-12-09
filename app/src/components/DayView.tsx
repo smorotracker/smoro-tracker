@@ -223,7 +223,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
   }
   const current = row.leave === undefined;
   const when =
-    row.arrive === undefined ? '' : current ? `${t(row.arrive)} · still here` : `${t(row.arrive)} – ${row.leave !== undefined ? t(row.leave) : ''}`;
+    row.arrive === undefined ? '' : current ? `${t(row.arrive)} · here now` : `${t(row.arrive)} – ${row.leave !== undefined ? t(row.leave) : ''}`;
   return (
     <Pressable style={s.tRow} onPress={onPress} accessibilityRole="button">
       <View style={s.rail}>
@@ -238,17 +238,12 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
           <Text style={s.tTitle} numberOfLines={1}>
             {row.label}
           </Text>
-          {current && (
-            <View style={s.badge}>
-              <Text style={s.badgeText}>Current</Text>
-            </View>
-          )}
           <Pressable style={s.tRight} onPress={() => setOpen(!open)} hitSlop={10} accessibilityRole="button">
             <Text style={s.tDur}>{hm(row.minutes)}</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.sub} />
           </Pressable>
         </View>
-        <Text style={s.tWhen}>{when}</Text>
+        <Text style={[s.tWhen, current && s.tWhenNow]}>{when}</Text>
         {open && (
           <Text style={s.tMore}>
             {row.kind === 'job' ? 'Job' : row.kind === 'wholesaler' ? 'Wholesaler' : row.kind === 'shed' ? 'The Shed' : 'Home'}
@@ -305,8 +300,7 @@ const s = StyleSheet.create({
   transitText: { flex: 1, alignSelf: 'center', fontSize: 17, fontWeight: '600', color: colors.sub, paddingVertical: 14 },
   tHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tTitle: { fontSize: 24, fontWeight: '800', color: colors.text, flexShrink: 1 },
-  badge: { backgroundColor: colors.pill, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { color: colors.orange, fontSize: 15, fontWeight: '700' },
+  tWhenNow: { color: colors.orange, fontWeight: '600' },
   tRight: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
   tDur: { fontSize: 20, fontWeight: '800', color: colors.text },
   tWhen: { fontSize: 18, color: colors.sub, marginTop: 4 },
