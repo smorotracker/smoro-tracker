@@ -1,4 +1,5 @@
 import { pay } from './day';
+import { RULES } from './rules';
 import { daysBetween } from './time';
 import { DayResult } from './types';
 
@@ -27,14 +28,18 @@ export function totals(days: DayResult[], today: string) {
   const fy = fyStart(today);
   const month = monthStart(today);
   const yearDays = worked.filter((d) => d.day >= fy);
-  const weeks = Math.max(1, (daysBetween(fy, today) + 1) / 7);
   const year = add(yearDays);
+  // Average over the weeks since tracking started, not since 1 July, so a late start doesn't drag it down.
+  const weeksTracked = yearDays.length ? Math.max(1, (daysBetween(yearDays[0].day, today) + 1) / 7) : 0;
+  const per = (n: number) => (weeksTracked ? n / weeksTracked : 0);
   return {
     month: add(worked.filter((d) => d.day >= month)),
     year,
     fyStart: fy,
-    // Average over the weeks since tracking started, not since 1 July, so a late start doesn't drag it down.
-    weeklyAvgMins: yearDays.length ? year.mins / Math.max(1, Math.min(weeks, (daysBetween(yearDays[0].day, today) + 1) / 7)) : 0,
+    weeksTracked,
+    weeklyAvgMins: per(year.mins),
+    weeklyAvgPay: per(year.pay),
+    weeklyAvgOvertimePay: per((year.overtimeMins / 60) * RULES.overtimeRate),
   };
 }
 
