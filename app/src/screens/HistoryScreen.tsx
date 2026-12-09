@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
+import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Card, Pill, SectionTitle } from '../components/ui';
 import { pay } from '../engine/day';
+import { RULES } from '../engine/rules';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { loadDay } from '../services/days';
@@ -62,7 +64,7 @@ export function HistoryScreen() {
 
   return (
     <View style={{ flex: 1 }} {...pan.panHandlers}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
         <View style={s.header}>
           <Text style={s.h1}>History</Text>
         </View>
@@ -104,6 +106,12 @@ export function HistoryScreen() {
                     <Pill text="Estimate" tone="grey" />
                   </View>
                 )}
+                {!future && totalMins > 0 && (
+                  <View style={s.split}>
+                    <SplitRow label="Ordinary" hours={(totalMins - otMins) / 60} rate={RULES.ordinaryRate} />
+                    <SplitRow label="Overtime" hours={otMins / 60} rate={RULES.overtimeRate} />
+                  </View>
+                )}
               </Card>
 
               <SectionTitle>Days</SectionTitle>
@@ -132,6 +140,19 @@ export function HistoryScreen() {
   );
 }
 
+/** "Ordinary  36.40h × $17.97  $654.11" (from the Muse tracker). */
+function SplitRow({ label, hours, rate }: { label: string; hours: number; rate: number }) {
+  return (
+    <View style={s.splitRow}>
+      <Text style={[s.small, { flex: 1 }]}>{label}</Text>
+      <Text style={s.splitCalc}>
+        {hours.toFixed(2)}h × ${rate}
+      </Text>
+      <Text style={s.splitPay}>${(hours * rate).toFixed(2)}</Text>
+    </View>
+  );
+}
+
 function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday: boolean; isFuture: boolean; last: boolean; onPress: () => void }) {
   const wd = weekday(d.day);
   const weekend = wd === 0 || wd === 6;
@@ -155,7 +176,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
         {sub ? <Text style={s.times}>{sub}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {isToday && <Pill text="Today" tone="green" />}
-          {sh?.finishEstimated && <Pill text="Needs verifying" tone="amber" />}
+          {(sh?.finishEstimated || sh?.homeLate) && <Pill text="Check" tone="amber" />}
           {edited && <Pill text="edited" tone="grey" />}
           {sh && d.holiday && <Pill text={d.holiday} tone="grey" />}
         </View>
@@ -188,4 +209,8 @@ const s = StyleSheet.create({
   times: { fontSize: 16, fontWeight: '600', color: colors.text },
   hours: { fontSize: 18, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.sub, textAlign: 'center', marginTop: 4 },
+  split: { marginTop: 14, backgroundColor: colors.raised, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  splitRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, gap: 8 },
+  splitCalc: { fontSize: 14, color: colors.sub },
+  splitPay: { fontSize: 16, fontWeight: '800', color: colors.text, minWidth: 74, textAlign: 'right' },
 });

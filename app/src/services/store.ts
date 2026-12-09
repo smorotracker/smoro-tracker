@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
+import { DEFAULT_BRANDS } from '../engine/wholesalers';
 
 // Everything is kept on the phone. One key per day for pings.
 // Demo mode keeps its edits under a separate prefix so it never touches real data.
@@ -38,6 +39,23 @@ async function setJSON(key: string, v: unknown) {
 export const getSettings = async () => ({ ...DEFAULT_SETTINGS, ...(await getJSON<Partial<Settings>>('settings', {})) });
 export const saveSettings = (s: Settings) => setJSON('settings', s);
 
+// ---- savings (shared by demo and real: it's his real money) ----
+// Defaults are from the Muse tracker: Bali trip, $1,500 goal, and the December bills.
+export type Savings = { trip: string; from: string; to: string; target: number; saved: number };
+export type Bill = { id: string; label: string; date: string; amount: number; paid: boolean };
+
+const DEFAULT_SAVINGS: Savings = { trip: 'Bali', from: '2027-02-01', to: '2027-02-12', target: 1500, saved: 0 };
+const DEFAULT_BILLS: Bill[] = [
+  { id: 'b1', label: 'Bill', date: '2026-12-05', amount: 477, paid: false },
+  { id: 'b2', label: 'Bill', date: '2026-12-14', amount: 311, paid: false },
+  { id: 'b3', label: 'To Mik', date: '2026-12-24', amount: 421, paid: false },
+];
+
+export const getSavings = async () => ({ ...DEFAULT_SAVINGS, ...(await getJSON<Partial<Savings>>('savings', {})) });
+export const saveSavings = (s: Savings) => setJSON('savings', s);
+export const getBills = () => getJSON<Bill[]>('bills', DEFAULT_BILLS);
+export const saveBills = (b: Bill[]) => setJSON('bills', b);
+
 // ---- per-mode data ----
 export function makeStore(demo: boolean) {
   const k = (key: string) => (demo ? `demo:${key}` : key);
@@ -66,6 +84,14 @@ export function makeStore(demo: boolean) {
     saveChecked: (c: { lat: number; lon: number }[]) => setJSON(k('checkedSpots'), c.slice(-500)),
     getLastPing: () => getJSON<Ping | null>(k('lastPing'), null),
     saveLastPing: (p: Ping) => setJSON(k('lastPing'), p),
+    getBrands: () => getJSON<string[]>(k('brands'), DEFAULT_BRANDS),
+    saveBrands: (b: string[]) => setJSON(k('brands'), b),
+    getFoodFuel: () => getJSON<Record<string, boolean>>(k('foodFuel'), {}),
+    async markFoodFuel(key: string, v: boolean) {
+      const cur = await getJSON<Record<string, boolean>>(k('foodFuel'), {});
+      await setJSON(k('foodFuel'), { ...cur, [key]: v });
+    },
+    getPingCount: async (day: string) => (await getJSON<Ping[]>(k(`pings:${day}`), [])).length,
   };
 }
 

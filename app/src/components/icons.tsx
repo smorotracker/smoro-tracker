@@ -65,3 +65,31 @@ export const CloseIcon = ({ size = 18, color }: P) => (
     <Line x1="18" y1="6" x2="6" y2="18" {...stroke(color)} strokeWidth={2.6} />
   </Svg>
 );
+
+export const PiggyIcon = ({ size = 26, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path
+      d="M19 9.5c-.6-2.6-3.3-4.5-6.8-4.5C8.1 5 5 7.6 5 11c0 1.8.9 3.4 2.3 4.5V19h3v-2h3.4v2h3v-3.4c.9-.6 1.6-1.4 2-2.3H21v-3.8h-2z"
+      {...stroke(color)}
+    />
+    <Path d="M5 11H3.5M15.5 9.5h.01M10 5.4V4" {...stroke(color)} />
+  </Svg>
+);
+
+export const PlusIcon = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 5v14M5 12h14" {...stroke(color)} />
+  </Svg>
+);
+
+export const TrashIcon = ({ size = 20, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5" {...stroke(color)} />
+  </Svg>
+);
+
+export const CheckIcon = ({ size = 18, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M5 12.5l4.5 4.5L19 7" {...stroke(color)} strokeWidth={3} />
+  </Svg>
+);

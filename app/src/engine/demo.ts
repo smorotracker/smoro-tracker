@@ -47,7 +47,11 @@ export function demoPings(day: string, now: number): Ping[] {
   }
 
   const job = () => off(-12 + r() * 24, -10 + r() * 22);
-  const legs: Leg[] = [{ to: place('shed'), stayMins: 15 + Math.floor(r() * 20) }];
+  const legs: Leg[] = [];
+  // Some mornings: a short stop on the way (picking up gear) -> "Start earlier?"
+  const gearStop = (r() * 7919) % 1 < 0.45;
+  if (gearStop) legs.push({ to: off(-8, 2), stayMins: 12 + Math.floor(r() * 10) });
+  legs.push({ to: place('shed'), stayMins: 15 + Math.floor(r() * 20) });
   legs.push({ to: job(), stayMins: 180 + Math.floor(r() * 60) });
   if (r() < 0.6) legs.push({ to: place(r() < 0.5 ? 'lh' : 'haymans'), stayMins: 12 + Math.floor(r() * 15) });
   legs.push({ to: job(), stayMins: 120 + Math.floor(r() * 90), quiet: r() < 0.2 });

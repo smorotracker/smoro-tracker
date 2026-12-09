@@ -1,20 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Logo } from '../components/Logo';
 import { PlaceCheckSheet } from '../components/PlaceCheckSheet';
+import { TrashIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
+import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { RULES } from '../engine/rules';
-import { WHOLESALERS } from '../engine/wholesalers';
 import { fmtMins, MIN } from '../engine/time';
 import { Place, PlaceKind } from '../engine/types';
+import { makeStore } from '../services/store';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
 const KIND_LABEL: Record<PlaceKind, string> = { home: 'Home', shed: 'Worksite', wholesaler: 'Wholesaler' };
 
 export function SettingsScreen() {
-  const { settings, updateSettings, places, lastPing, now, canTrack, removePlace } = useApp();
+  const { settings, updateSettings, places, lastPing, now, today, version, canTrack, removePlace } = useApp();
+  const health = useHealth(settings.demo, today, version);
   const [msg, setMsg] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [checking, setChecking] = useState<Place | null>(null);
@@ -32,7 +35,7 @@ export function SettingsScreen() {
   const lastPingText = lastPing ? `${fmtMins((now - lastPing.t) / MIN)} ago` : '—';
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }} keyboardShouldPersistTaps="handled">
       <View style={s.header}>
         <Text style={s.h1}>Settings</Text>
       </View>
@@ -72,6 +75,8 @@ export function SettingsScreen() {
           right={<Switch value={settings.tracking} onValueChange={toggleTracking} disabled={!canTrack || settings.demo} {...sw} />}
         />
         <Row label="Last ping" value={settings.demo ? 'Demo' : lastPingText} />
+        {!settings.demo && <Row label="Pings today" value={String(health.count)} />}
+        {!settings.demo && <Row label="GPS accuracy" value={health.avgAcc === null ? '—' : `±${health.avgAcc} m`} />}
         <Row
           label="Demo data"
           right={<Switch value={settings.demo} onValueChange={(v) => void updateSettings({ demo: v })} disabled={!canTrack} {...sw} />}
@@ -105,7 +110,7 @@ export function SettingsScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={s.value}>{KIND_LABEL[p.kind]}</Text>
                 <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`}>
-                  <Text style={s.remove}>✕</Text>
+                  <TrashIcon color={colors.sub} />
                 </Pressable>
               </View>
             }
@@ -117,6 +122,8 @@ export function SettingsScreen() {
         <Button title="+ Add a place" kind="secondary" onPress={() => setAddOpen(true)} />
       </View>
 
+      <BrandsCard />
+
       <Text style={s.foot}>Version 1.0.0</Text>
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
       <PlaceCheckSheet place={checking} onClose={() => setChecking(null)} />
@@ -124,8 +131,73 @@ export function SettingsScreen() {
   );
 }
 
+/** Today's pings and average GPS accuracy (from the Muse tracker's health card). */
+function useHealth(demo: boolean, today: string, version: number) {
+  const [h, setH] = useState<{ count: number; avgAcc: number | null }>({ count: 0, avgAcc: null });
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    makeStore(false)
+      .getPings(today)
+      .then((ps) => {
+        const accs = ps.map((p) => p.acc).filter((a): a is number => typeof a === 'number');
+        if (live) setH({ count: ps.length, avgAcc: accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) : null });
+      });
+    return () => {
+      live = false;
+    };
+  }, [demo, today, version]);
+  return h;
+}
+
+/** "Wholesalers to look for" (from the Muse tracker). Brand names only, not places. */
+function BrandsCard() {
+  const { brands, addBrand, removeBrand } = useApp();
+  const [name, setName] = useState('');
+  const [err, setErr] = useState('');
+  const add = async () => {
+    const res = await addBrand(name);
+    if (res === 'empty') return setErr('Type a brand name');
+    if (res === 'have') return setErr('Already on the list');
+    setName('');
+    setErr('');
+  };
+  return (
+    <>
+      <SectionTitle>Wholesalers to look for</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        {brands.length === 0 && <Row label="None" value="" />}
+        {brands.map((b) => (
+          <Row
+            key={b}
+            label={b}
+            right={
+              <Pressable onPress={() => removeBrand(b)} hitSlop={10} accessibilityLabel={`Remove brand ${b}`}>
+                <TrashIcon color={colors.sub} />
+              </Pressable>
+            }
+          />
+        ))}
+        <View style={[s.row, { gap: 10 }]}>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Rexel"
+            placeholderTextColor={colors.sub}
+            style={[s.input, { flex: 1 }]}
+            autoCapitalize="words"
+            onSubmitEditing={add}
+          />
+          <Button title="Add" small onPress={add} />
+        </View>
+      </Card>
+      {err ? <Text style={s.msg}>{err}</Text> : <Text style={s.note}>Found by itself when you stop at one.</Text>}
+    </>
+  );
+}
+
 function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { addPlace } = useApp();
+  const { addPlace, brands } = useApp();
   const [name, setName] = useState('Home');
   const [kind, setKind] = useState<PlaceKind>('home');
   const [where, setWhere] = useState<'here' | 'address'>('here');
@@ -165,8 +237,8 @@ function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => 
       <SectionTitle>Name</SectionTitle>
       {kind === 'wholesaler' && (
         <View style={s.chips}>
-          {WHOLESALERS.map((w) => (
-            <Chip key={w.brand} text={w.brand} on={name === w.brand} onPress={() => setName(w.brand)} />
+          {brands.map((b) => (
+            <Chip key={b} text={b} on={name === b} onPress={() => setName(b)} />
           ))}
         </View>
       )}
@@ -229,7 +301,6 @@ const s = StyleSheet.create({
   value: { fontSize: 17, color: colors.sub },
   redDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#E5322D' },
   chev: { fontSize: 24, color: colors.border, fontWeight: '600' },
-  remove: { fontSize: 16, color: colors.sub, fontWeight: '700' },
   msg: { fontSize: 15, color: colors.amber, marginHorizontal: 32, marginTop: -6, marginBottom: 12, fontWeight: '600' },
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 12 },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },

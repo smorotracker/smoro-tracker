@@ -32,13 +32,14 @@ export async function placesFor(demo: boolean): Promise<Place[]> {
 
 export async function dayInput(settings: Settings, day: string, now: number): Promise<DayInput> {
   const store = makeStore(settings.demo);
-  const [pings, places, overrides, dayOff, frozen, meta] = await Promise.all([
+  const [pings, places, overrides, dayOff, frozen, meta, foodFuel] = await Promise.all([
     pingsFor(store, settings.demo, day, now),
     placesFor(settings.demo),
     store.getOverrides(day),
     store.getDayOff(day),
     store.getFrozen(day),
     store.getMeta(day),
+    store.getFoodFuel(),
   ]);
   return {
     day,
@@ -50,6 +51,7 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
     frozen: frozen ?? undefined,
     earlyAnswer: meta.earlyAnswer,
     showHolidays: settings.holidays,
+    foodFuel,
   };
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { fmtMins, fmtMinsShort, fmtTime } from '../engine/time';
-import { DayResult, RouteRow } from '../engine/types';
+import { fmtMins, fmtMinsShort, fmtTime, payWeekStart } from '../engine/time';
+import { DayResult, EarlyStart, RouteRow } from '../engine/types';
 import { lookupAddress } from '../services/tracking';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
@@ -34,6 +34,33 @@ function onOffText(r: DayResult) {
   return [on && `On at ${on.label}`, off && `Off at ${off.label}`].filter(Boolean).join(' · ');
 }
 
+/** "Varsity Lakes" from "7 Blue Ridge Cres, Varsity Lakes QLD 4227". */
+function suburb(address: string | null) {
+  if (!address) return null;
+  const part = address.split(',').map((x) => x.trim()).filter(Boolean);
+  const last = part.length > 1 ? part[part.length - 1] : null;
+  return last ? last.replace(/\s+(QLD|NSW|VIC|SA|WA|TAS|NT|ACT)\b.*$/i, '') : null;
+}
+
+/** "Start earlier?" — one small card per offer. Only offers; nothing moves until he taps. */
+function EarlyStartCard({ e, onStart }: { e: EarlyStart; onStart: () => void }) {
+  const where = suburb(useAddress({ id: e.id, kind: 'job', label: '', minutes: e.minutes, lat: e.lat, lon: e.lon }));
+  return (
+    <Card>
+      <CardLabel>Start earlier?</CardLabel>
+      <View style={s.earlyRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.earlyTime}>{fmtTime(e.arrive)}</Text>
+          <Text style={s.earlySub} numberOfLines={1}>
+            {[where, `${e.minutes} min`].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        <Button title="Start here" small onPress={onStart} />
+      </View>
+    </Card>
+  );
+}
+
 /** Saved address, or looked up from the map (iPhone only). */
 function useAddress(row: RouteRow | undefined) {
   const [looked, setLooked] = useState<string | null>(null);
@@ -52,7 +79,8 @@ function useAddress(row: RouteRow | undefined) {
 }
 
 export function DayView({ r, isToday, showDayOff }: { r: DayResult; isToday: boolean; showDayOff?: boolean }) {
-  const { answerEarly } = useApp();
+  const { answerEarly, startHere, undoStart, today } = useApp();
+  const inPayWeek = r.day >= payWeekStart(today);
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
   const trips = useMemo(() => tripsFor(r.rows, r.path), [r.rows, r.path]);
@@ -95,7 +123,7 @@ export function DayView({ r, isToday, showDayOff }: { r: DayResult; isToday: boo
         </Text>
         <View style={s.pillRow}>
           {statusPill(r, isToday)}
-          {sh?.finishEstimated && <Pill text="Check finish" tone="amber" />}
+          {(sh?.finishEstimated || sh?.homeLate) && <Pill text="Check finish" tone="amber" />}
           {r.holiday ? <Pill text={r.holiday} tone="grey" /> : null}
         </View>
 
@@ -112,11 +140,25 @@ export function DayView({ r, isToday, showDayOff }: { r: DayResult; isToday: boo
           </>
         )}
 
+        {r.status === 'none' && isToday && <Text style={s.onOff}>Nothing to do. Your start shows up here when you get to site.</Text>}
+
         <Pressable onPress={() => setFixOpen(true)} style={s.fixLink} accessibilityRole="button">
           <PencilIcon color={colors.text} />
           <Text style={s.fixText}>Fix times</Text>
         </Pressable>
       </Card>
+
+      {/* Start earlier? (from the Muse tracker) */}
+      {r.startPicked && sh && (
+        <Card>
+          <View style={s.earlyRow}>
+            <Text style={[s.earlyTime, { flex: 1 }]}>Start {fmtTime(sh.start.final)} ✓</Text>
+            <Button title="Undo" kind="secondary" small onPress={() => undoStart(r.day)} />
+          </View>
+        </Card>
+      )}
+      {inPayWeek &&
+        r.earlyStarts.map((e) => <EarlyStartCard key={e.id} e={e} onStart={() => startHere(r.day, e, sh?.start.auto ?? null)} />)}
 
       {/* Last site + map */}
       {r.status !== 'dayoff' && (
@@ -280,4 +322,7 @@ const s = StyleSheet.create({
   bannerSub: { color: colors.sub, fontSize: 18, marginTop: 4 },
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   btnRowOuter: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 16 },
+  earlyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
+  earlyTime: { fontSize: 26, fontWeight: '900', color: colors.text },
+  earlySub: { fontSize: 15, color: colors.sub, marginTop: 2 },
 });

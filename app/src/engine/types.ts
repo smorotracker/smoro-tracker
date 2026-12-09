@@ -63,6 +63,7 @@ export type Overrides = {
   finish?: Override<number>;
   lunchMins?: Override<number>;
   jobLabels?: Record<string, Override<number>>; // row id -> job number
+  startFrom?: string; // id of the early stop Codie picked with "Start here"
 };
 
 export type DayOffNote = 'Sick' | 'RDO' | 'Holiday' | 'Other';
@@ -80,6 +81,7 @@ export type FrozenDay = {
   startAuto: number | null;
   finishAuto: number | null;
   finishEstimated: boolean;
+  earlyStarts?: EarlyStart[];
   closedAt: number;
 };
 
@@ -97,6 +99,17 @@ export type Shift = {
   finish: Field<number | null>;
   lunchMins: Field<number>;
   finishEstimated: boolean;
+  homeLate: boolean; // got home over an hour after leaving site: check the finish
+};
+
+/** A short morning stop before clock-on that might be the real start. */
+export type EarlyStart = {
+  id: string;
+  arrive: number;
+  minutes: number;
+  lat: number;
+  lon: number;
+  key: string; // for the food / fuel check cache
 };
 
 export type DayResult = {
@@ -113,5 +126,7 @@ export type DayResult = {
   askEarlyHome: boolean; // home before 3pm: ask once
   dayOff?: DayOff;
   holiday?: string;
+  earlyStarts: EarlyStart[]; // "Start earlier?" offers, time order
+  startPicked?: boolean; // Codie tapped "Start here" (show the Undo card)
   skipped: string[]; // what recalculation would have changed on Codie's fields
 };

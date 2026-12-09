@@ -1,10 +1,12 @@
 import { holidayName } from './holidays';
 import { RULES } from './rules';
-import { buildRows, buildVisits, joinStops } from './stops';
+import { distance } from './geo';
+import { buildRows, buildVisits, joinStops, stopId, Visit } from './stops';
 import { at, dayStart, DAY_MS, fmtTime, isWeekday, MIN, minuteOfDay } from './time';
 import {
   DayOff,
   DayResult,
+  EarlyStart,
   Field,
   FrozenDay,
   Override,
@@ -26,7 +28,10 @@ export type DayInput = {
   earlyAnswer?: 'yes' | 'no'; // answer to "finishing early today?"
   frozen?: FrozenDay; // set once the day is closed
   showHolidays?: boolean;
+  foodFuel?: Record<string, boolean>; // EarlyStart.key -> a servo / cafe / shop is there
 };
+
+export const foodFuelKey = (lat: number, lon: number) => `${lat.toFixed(4)},${lon.toFixed(4)}`;
 
 const WORK = new Set(['job', 'shed', 'wholesaler']);
 
@@ -56,7 +61,41 @@ function makePath(pings: Ping[], from: number, to: number): PathPoint[] {
     .map((p) => [p.lat, p.lon, p.t] as PathPoint);
 }
 
-type Auto = { rows: RouteRow[]; path: PathPoint[]; start: number | null; finish: number | null; finishEstimated: boolean; homeAfter?: RouteRow };
+type Auto = {
+  rows: RouteRow[];
+  path: PathPoint[];
+  start: number | null;
+  finish: number | null;
+  finishEstimated: boolean;
+  homeAfter?: RouteRow;
+  earlyStarts: EarlyStart[];
+};
+
+/**
+ * "Start earlier?" (Muse tracker spec 030): short unnamed morning stops before clock-on.
+ * Only offers. Codie taps "Start here" to use one. Food / fuel stops are filtered later.
+ */
+function findEarlyStarts(stops: Visit[], dayFrom: number, day: string, clockOn: number | null, pings: Ping[]): EarlyStart[] {
+  const noon = at(day, 0, RULES.clockOnToMin);
+  const ref = clockOn ?? noon;
+  const lastNight = pings.filter((p) => p.t < dayFrom && p.kind !== 'exit').sort((a, b) => b.t - a.t)[0];
+  const today = stops.filter((v) => v.arrive >= dayFrom);
+  const out: EarlyStart[] = [];
+  today.forEach((v, i) => {
+    if (v.place || v.leave === undefined) return; // saved places have their own rules; still there = can't measure
+    const m = minuteOfDay(v.arrive);
+    if (m < RULES.clockOnFromMin || v.arrive >= noon || v.arrive >= ref) return;
+    const minutes = (v.leave - v.arrive) / MIN;
+    if (minutes < RULES.earlyStartMinMins || minutes > RULES.earlyStartMaxMins + 0.99) return;
+    if (i === 0 && lastNight && distance(lastNight, v) <= RULES.overnightM) return; // slept there
+    out.push({ id: stopId('stop', v.arrive), arrive: v.arrive, minutes: Math.round(minutes), lat: v.lat, lon: v.lon, key: foodFuelKey(v.lat, v.lon) });
+  });
+  // Keep the ones nearest the clock-on, shown in time order.
+  return out
+    .sort((a, b) => b.arrive - a.arrive)
+    .slice(0, RULES.earlyStartMax)
+    .sort((a, b) => a.arrive - b.arrive);
+}
 
 /** The auto part: what the pings alone say. */
 function autoDay(input: DayInput, cutoff: number): Auto {
@@ -82,7 +121,8 @@ function autoDay(input: DayInput, cutoff: number): Auto {
     if (r.arrive < start || m < RULES.clockOnFromMin || m > RULES.clockOnToMin) return false;
     return r.kind !== 'wholesaler' || isWeekday(day);
   });
-  if (!clockOn) return { rows, path, start: null, finish: null, finishEstimated: false };
+  const early = (on: number | null) => findEarlyStarts(stops, start, day, on, input.pings);
+  if (!clockOn) return { rows, path, start: null, finish: null, finishEstimated: false, earlyStarts: early(null) };
 
   // Rule 2: finish = leaving the last work site. Never home arrival.
   const after = rows.slice(rows.indexOf(clockOn));
@@ -104,7 +144,7 @@ function autoDay(input: DayInput, cutoff: number): Auto {
   const homeAfter =
     finish !== null ? after.find((r) => r.kind === 'home' && r.arrive !== undefined && r.arrive >= finish!) : undefined;
 
-  return { rows, path, start: clockOn.arrive!, finish, finishEstimated, homeAfter };
+  return { rows, path, start: clockOn.arrive!, finish, finishEstimated, homeAfter, earlyStarts: early(clockOn.arrive!) };
 }
 
 export function computeDay(input: DayInput): DayResult {
@@ -127,6 +167,7 @@ export function computeDay(input: DayInput): DayResult {
     askEarlyHome: false,
     dayOff,
     holiday,
+    earlyStarts: [],
     skipped,
   };
 
@@ -142,14 +183,21 @@ export function computeDay(input: DayInput): DayResult {
       start: frozen.startAuto,
       finish: frozen.finishAuto,
       finishEstimated: frozen.finishEstimated,
+      earlyStarts: frozen.earlyStarts ?? [],
     };
   } else {
     const cutoff = dayOff?.half ? dayOff.at : Infinity;
     a = autoDay(input, cutoff);
   }
 
+  // Drop food / fuel stops, and any at or after the start now in use.
+  const offers = (startFinal: number | null) =>
+    dayOff
+      ? []
+      : a.earlyStarts.filter((e) => !input.foodFuel?.[e.key] && (startFinal === null || e.arrive < startFinal));
+
   if (a.start === null && !overrides?.start) {
-    return { ...empty, rows: a.rows, path: a.path, status: frozen ? 'closed' : dayOff ? 'dayoff' : 'none', closeable: !frozen && now >= end };
+    return { ...empty, earlyStarts: offers(null), rows: a.rows, path: a.path, status: frozen ? 'closed' : dayOff ? 'dayoff' : 'none', closeable: !frozen && now >= end };
   }
 
   const start = field<number>(a.start ?? overrides!.start!.value, overrides?.start, 'Start', skipped, fmtT);
@@ -161,7 +209,11 @@ export function computeDay(input: DayInput): DayResult {
   const lunchMins = field<number>(lunchAuto, overrides?.lunchMins, 'Lunch', skipped, (v) => `${v}m`);
 
   const paidMins = Math.max(0, Math.round(spanMins - lunchMins.final));
-  const shift: Shift = { start, finish, lunchMins, finishEstimated: a.finishEstimated && finish.source === 'auto' };
+  // Home-gap check (Muse tracker): home over an hour after leaving site.
+  const homeArrive = a.homeAfter?.arrive;
+  const homeLate =
+    finish.source === 'auto' && finish.final !== null && homeArrive !== undefined && (homeArrive - finish.final) / MIN > RULES.homeLateMins;
+  const shift: Shift = { start, finish, lunchMins, finishEstimated: a.finishEstimated && finish.source === 'auto', homeLate };
 
   // Rule 3: home before 3pm asks once; at/after 3pm closes straight away.
   let closeable = false;
@@ -187,6 +239,8 @@ export function computeDay(input: DayInput): DayResult {
     ...pay(paidMins),
     closeable,
     askEarlyHome,
+    earlyStarts: offers(start.final),
+    startPicked: !!overrides?.startFrom && start.source === 'codie',
   };
 }
 
@@ -200,6 +254,7 @@ export function freeze(input: DayInput): FrozenDay {
     startAuto: a?.start ?? null,
     finishAuto: a?.finish ?? null,
     finishEstimated: a?.finishEstimated ?? false,
+    earlyStarts: a?.earlyStarts ?? [],
     closedAt: input.now,
   };
 }

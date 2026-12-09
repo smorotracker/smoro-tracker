@@ -1,8 +1,8 @@
 import { addDays, weekday } from './time';
 
 // Queensland state-wide public holidays.
-// NOT included (check with Codie): Ekka show day (Brisbane area only, date set each year),
-// the Christmas Eve 6pm–midnight part-day, and any Anzac Day weekend substitute.
+// Includes the Ekka show day (Brisbane area; the Wednesday from 10 to 16 August),
+// as the Muse tracker did. NOT included: the Christmas Eve 6pm–midnight part-day.
 // Check against qld.gov.au before relying on these.
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -41,6 +41,13 @@ function mondayIfWeekend(d: string): string | null {
   return null;
 }
 
+/** Royal Queensland Show (Ekka) holiday: the Wednesday from 10 to 16 August. */
+function ekka(y: number): string {
+  let d = key(y, 8, 10);
+  while (weekday(d) !== 3) d = addDays(d, 1);
+  return d;
+}
+
 const cache = new Map<number, Map<string, string>>();
 
 export function holidaysFor(y: number): Map<string, string> {
@@ -65,7 +72,10 @@ export function holidaysFor(y: number): Map<string, string> {
   add(easter, 'Easter Sunday');
   add(addDays(easter, 1), 'Easter Monday');
 
-  add(key(y, 4, 25), 'Anzac Day');
+  const anzac = key(y, 4, 25);
+  add(anzac, 'Anzac Day');
+  if (weekday(anzac) === 0) add(addDays(anzac, 1), 'Anzac Day (extra)'); // Sunday -> Monday
+  add(ekka(y), 'Ekka');
   add(firstMonday(y, 5), 'Labour Day');
   add(firstMonday(y, 10), "King's Birthday");
 

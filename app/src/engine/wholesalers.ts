@@ -20,6 +20,20 @@ export const WHOLESALERS: { brand: string; query: string; match: RegExp }[] = [
   { brand: 'Polyaire', query: 'Polyaire', match: /\bpolyaire\b/i },
 ];
 
+export type BrandRule = { brand: string; query: string; match: RegExp };
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Search rule for a brand name. Known brands use their tuned rule; new ones match every word. */
+export function brandRule(name: string): BrandRule {
+  const known = WHOLESALERS.find((w) => w.brand.toLowerCase() === name.trim().toLowerCase());
+  if (known) return known;
+  const words = name.trim().split(/\s+/).filter(Boolean).map(escape);
+  return { brand: name.trim(), query: name.trim(), match: new RegExp(words.map((w) => `(?=.*\\b${w}\\b)`).join(''), 'i') };
+}
+
+export const DEFAULT_BRANDS = WHOLESALERS.map((w) => w.brand);
+
 /** Nearest search result that is really this brand and close enough. */
 export function pickMatch(found: Found[], spot: LatLon, match: RegExp): Found | null {
   let best: Found | null = null;
@@ -50,13 +64,19 @@ export type CheckResult = { spot: LatLon; ok: boolean; place?: Place };
  * Ask Apple Maps about each spot. ok = the search worked (so the spot can be marked checked).
  * The place is saved where he actually stopped (not the shop's map pin), 60 m radius.
  */
-export async function checkSpots(spots: Visit[], search: SearchFn, makeId: () => string): Promise<CheckResult[]> {
+export async function checkSpots(
+  spots: Visit[],
+  search: SearchFn,
+  makeId: () => string,
+  brands: string[] = DEFAULT_BRANDS,
+): Promise<CheckResult[]> {
+  const rules = brands.map(brandRule);
   const out: CheckResult[] = [];
   for (const v of spots) {
     const spot = { lat: v.lat, lon: v.lon };
     try {
       let place: Place | undefined;
-      for (const w of WHOLESALERS) {
+      for (const w of rules) {
         const hit = pickMatch(await search(v.lat, v.lon, w.query, RULES.wholesalerSearchM), spot, w.match);
         if (hit) {
           place = {
@@ -79,4 +99,16 @@ export async function checkSpots(spots: Visit[], search: SearchFn, makeId: () =>
     }
   }
   return out;
+}
+
+// "Start earlier?" food / fuel filter (Muse tracker): a servo, cafe or shop within 40 m
+// means the stop was for food or fuel, not work. Throws if the search fails (try again later).
+export const FOOD_FUEL_QUERIES = ['petrol station', 'convenience store', 'fast food', 'cafe', 'restaurant', 'bakery', 'supermarket'];
+
+export async function isFoodFuel(spot: LatLon, search: SearchFn): Promise<boolean> {
+  for (const q of FOOD_FUEL_QUERIES) {
+    const found = await search(spot.lat, spot.lon, q, RULES.foodFuelM * 3);
+    if (found.some((f) => distance(spot, f) <= RULES.foodFuelM)) return true;
+  }
+  return false;
 }

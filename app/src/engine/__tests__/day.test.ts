@@ -323,6 +323,99 @@ it('QLD public holidays', () => {
   expect(holidayName('2026-12-08')).toBeUndefined();
 });
 
+it('matches every date on the Muse tracker holiday list (2026 + 2027)', () => {
+  const muse = [
+    '2026-01-01', '2026-01-26', '2026-04-03', '2026-04-04', '2026-04-05', '2026-04-06', '2026-04-25',
+    '2026-05-04', '2026-08-12', '2026-10-05', '2026-12-25', '2026-12-26', '2026-12-28',
+    '2027-01-01', '2027-01-26', '2027-03-26', '2027-03-27', '2027-03-28', '2027-03-29', '2027-04-25',
+    '2027-04-26', '2027-05-03', '2027-08-11', '2027-10-04', '2027-12-25', '2027-12-26', '2027-12-27', '2027-12-28',
+  ];
+  for (const d of muse) expect([d, holidayName(d)]).toEqual([d, expect.any(String)]);
+  expect(holidayName('2026-08-12')).toBe('Ekka');
+  expect(holidayName('2027-04-26')).toBe('Anzac Day (extra)');
+  expect(holidayName('2026-04-27')).toBeUndefined(); // Anzac on a Saturday: no extra day
+});
+
+// ---- "Start earlier?" and the home-gap check (from the Muse tracker) --------
+
+describe('start earlier?', () => {
+  const COFFEE = p(1.5, 5);
+  const SUPPLIER = p(4, 6);
+  const day: StaySpec[] = [
+    [HOME, '00:05', '05:40'],
+    [SUPPLIER, '05:55', '06:15'], // 20 min, unnamed: offered
+    [JOB_A, '06:40', '11:00'],
+    [JOB_B, '11:20', '14:40'],
+    [HOME, '15:10', '23:50'],
+  ];
+  const r = run(TUE, day, '16:00');
+
+  it('offers a short unnamed stop before clock-on', () => {
+    near(r.shift?.start.final, hm(TUE, '06:40'), 0);
+    expect(r.earlyStarts).toHaveLength(1);
+    near(r.earlyStarts[0].arrive, hm(TUE, '05:55'), 0);
+  });
+
+  it('never moves the start by itself', () => {
+    expect(r.shift?.start.source).toBe('auto');
+  });
+
+  it('"Start here" uses it, and then stops offering it', () => {
+    const e = r.earlyStarts[0];
+    const r2 = run(TUE, day, '16:00', {
+      overrides: { start: { value: e.arrive, autoAtEdit: r.shift!.start.auto, at: 0 }, startFrom: e.id },
+    });
+    near(r2.shift?.start.final, hm(TUE, '05:55'), 0);
+    expect(r2.earlyStarts).toHaveLength(0);
+  });
+
+  it('skips food and fuel stops', () => {
+    const e = r.earlyStarts[0];
+    expect(run(TUE, day, '16:00', { foodFuel: { [e.key]: true } }).earlyStarts).toHaveLength(0);
+  });
+
+  it('skips stops under 5 min, over 29 min, before 5am and saved places', () => {
+    const r3 = run(
+      TUE,
+      [
+        [HOME, '00:05', '04:20'],
+        [COFFEE, '04:30', '04:50'], // before 5am
+        [SUPPLIER, '05:05', '05:45'], // 40 min: a job, not an offer
+        [SHED, '06:00', '06:10'], // saved place
+        [JOB_A, '06:30', '14:00'],
+        [HOME, '14:30', '23:50'],
+      ],
+      '16:00',
+    );
+    expect(r3.earlyStarts).toHaveLength(0);
+  });
+
+  it('day off offers none', () => {
+    const r4 = run(TUE, day, '16:00', { dayOff: { note: 'Sick', half: true, at: hm(TUE, '16:00') } });
+    expect(r4.earlyStarts).toHaveLength(0);
+  });
+});
+
+describe('home-gap check', () => {
+  it('home over an hour after leaving site: check the finish', () => {
+    const r = run(
+      TUE,
+      [
+        [HOME, '00:05', '06:00'],
+        [JOB_A, '06:30', '14:00'],
+        [SERVO, '14:20', '14:45'], // 25 min: not a job
+        [HOME, '15:30', '23:50'], // 90 min after leaving site
+      ],
+      '23:55',
+    );
+    expect(r.shift?.homeLate).toBe(true);
+  });
+
+  it('home soon after: no check', () => {
+    expect(run(TUE, normalDay, '23:55').shift?.homeLate).toBe(false);
+  });
+});
+
 // ---- demo data runs through the real engine --------------------------------
 
 describe('demo data', () => {

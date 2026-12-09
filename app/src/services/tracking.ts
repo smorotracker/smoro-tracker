@@ -8,7 +8,7 @@ import { Ping, Place } from '../engine/types';
 import { runCloser } from './days';
 import { askEarlyHome } from './notify';
 import { getSettings, makeStore } from './store';
-import { findWholesalers } from './wholesalers';
+import { checkEarlyStarts, findWholesalers } from './wholesalers';
 
 // Background location tracking. No clock on/off buttons: this runs all the time.
 //
@@ -87,6 +87,8 @@ if (Platform.OS !== 'web') {
 
     // Stopped somewhere new? Check if it is a wholesaler (auto-save, Codie checks later).
     const addedPlace = await findWholesalers().catch(() => false);
+    // Morning "Start earlier?" offers: drop servo / cafe / shop stops.
+    await checkEarlyStarts().catch(() => {});
 
     // Move the "here" fence when the phone has moved away from it.
     const last = pings[pings.length - 1];

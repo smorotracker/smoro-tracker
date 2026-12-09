@@ -2,7 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, u
 import { AppState as RNAppState, Platform } from 'react-native';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
-import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
+import { DayOffNote, DayResult, EarlyStart, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, placesFor, runCloser } from '../services/days';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications } from '../services/notify';
 import { getSettings, makeStore, saveSettings, Settings } from '../services/store';
@@ -33,6 +33,12 @@ type Ctx = {
   removePlace: (id: string) => Promise<void>;
   keepPlace: (id: string) => Promise<void>;
   pendingCount: number;
+  /** "Start earlier?": use this stop as the start. Undo puts the auto start back. */
+  startHere: (day: string, e: EarlyStart, auto: number | null) => Promise<void>;
+  undoStart: (day: string) => Promise<void>;
+  brands: string[];
+  addBrand: (name: string) => Promise<'ok' | 'empty' | 'have'>;
+  removeBrand: (name: string) => Promise<void>;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -67,6 +73,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const [places, setPlaces] = useState<Place[]>([]);
   const [lastPing, setLastPing] = useState<Ping | null>(null);
+  const [brands, setBrands] = useState<string[]>([]);
   const settingsRef = useRef(settings); // kept in step wherever settings change
   const canTrack = Platform.OS !== 'web';
 
@@ -80,6 +87,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const st = makeStore(s.demo);
     setPlaces(await placesFor(s.demo));
     setLastPing(await st.getLastPing());
+    setBrands(await st.getBrands());
     setNow(Date.now());
     bump();
   }, [bump]);
@@ -147,6 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       editOverrides(day, (o) => {
         const n = { ...o };
         delete n[f];
+        if (f === 'start') delete n.startFrom;
         return n;
       }),
     setJobLabel: (day, rowId, n, auto) =>
@@ -215,6 +224,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
       bump();
     },
     pendingCount: places.filter((p) => p.pending).length,
+
+    startHere: (day, e, auto) =>
+      editOverrides(day, (o) => ({ ...o, start: { value: e.arrive, autoAtEdit: auto ?? e.arrive, at: Date.now() }, startFrom: e.id })),
+    undoStart: (day) =>
+      editOverrides(day, (o) => {
+        const n = { ...o };
+        delete n.start;
+        delete n.startFrom;
+        return n;
+      }),
+
+    brands,
+    async addBrand(name) {
+      const clean = name.trim();
+      if (!clean) return 'empty';
+      if (brands.some((b) => b.toLowerCase() === clean.toLowerCase())) return 'have';
+      const next = [...brands, clean];
+      await store().saveBrands(next);
+      setBrands(next);
+      return 'ok';
+    },
+    async removeBrand(name) {
+      const next = brands.filter((b) => b !== name);
+      await store().saveBrands(next);
+      setBrands(next);
+    },
   };
 
   return <AppCtx.Provider value={ctx}>{children}</AppCtx.Provider>;

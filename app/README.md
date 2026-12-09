@@ -70,6 +70,25 @@ Dark navy with a light-blue accent, matching the old tracker. Every colour is
 in `src/theme.ts`. Tabs: Workday, History, Settings. The Smoro logo sits at the
 top (no photo avatar). Times show as "6:15 am", hours as "7h 29m".
 
+## Taken from the Muse tracker (9 Dec 2026)
+
+- **Savings tab**: Bali goal ($1,500, 1–12 Feb 2027), Update balance, bills to tick off, add or delete.
+  Kept on the phone. Never changes hours or pay.
+- **Start earlier?** A short stop (5–29 min) before clock-on, 5am–12pm, not a saved place, offered as a card.
+  Tap "Start here" to use it, "Undo" to go back. Servo, cafe and shop stops are dropped (Apple Maps check,
+  40 m). The first stop of the day is skipped if he slept there. Max 3. Only shown in the current pay week.
+- **Check finish** also shows when he got home over an hour after leaving site.
+- **Wholesalers to look for**: editable list in Settings. New brands match on every word.
+- **Settings**: pings today and average GPS accuracy.
+- **History**: ordinary and overtime split (hours × rate).
+- **Holidays**: Ekka (Wednesday 10–16 Aug) and Anzac Day on a Sunday → Monday.
+
+Left out on purpose:
+- Light theme switch (you asked for the dark look).
+- Paid travel switch: travel between sites is already inside start → finish, so it would count twice.
+- OwnTracks / Make setup: Smoro tracks by itself.
+- Hard-coded home addresses: add Home and Maddy's place with "+ Add a place" (type: Home).
+
 ## Wholesalers: found automatically
 
 When Codie stops somewhere that is not saved (2 min or more), the phone asks Apple Maps

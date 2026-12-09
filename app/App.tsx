@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
+import { SavingsScreen } from './src/screens/SavingsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
@@ -21,6 +22,7 @@ export default function App() {
             <View style={{ flex: 1 }}>
               {tab === 'today' && <TodayScreen />}
               {tab === 'history' && <HistoryScreen />}
+              {tab === 'savings' && <SavingsScreen />}
               {tab === 'settings' && <SettingsScreen />}
             </View>
             <Tabs tab={tab} onChange={setTab} />

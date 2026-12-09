@@ -34,4 +34,14 @@ export const RULES = {
   sameJobSiteM: 150, // back at an earlier job site = same job number
   driveKmh: 40, // leaving-time rule: drive time allowed
   estimateGapMins: 15, // bigger gap than this = "needs verifying"
+
+  // "Start earlier?" (from the Muse tracker, spec 030). Offers only, never moves hours.
+  earlyStartMinMins: 5, // a short unnamed stop this long or longer...
+  earlyStartMaxMins: 29, // ...and no longer than this
+  earlyStartMax: 3, // at most this many offered per day
+  overnightM: 100, // first stop this close to last night's spot = slept there, skip
+  foodFuelM: 40, // a servo, cafe or shop this close = not work, skip
+
+  // Home-gap check (Muse tracker): home more than this long after leaving site = check finish
+  homeLateMins: 60,
 } as const;

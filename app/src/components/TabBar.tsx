@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { BriefcaseIcon, CalendarIcon, GearIcon } from './icons';
+import { BriefcaseIcon, CalendarIcon, GearIcon, PiggyIcon } from './icons';
 
-export type Tab = 'today' | 'history' | 'settings';
+export type Tab = 'today' | 'history' | 'savings' | 'settings';
 
 const tabs: { key: Tab; label: string; Icon: typeof BriefcaseIcon }[] = [
   { key: 'today', label: 'Workday', Icon: BriefcaseIcon },
   { key: 'history', label: 'History', Icon: CalendarIcon },
+  { key: 'savings', label: 'Savings', Icon: PiggyIcon },
   { key: 'settings', label: 'Settings', Icon: GearIcon },
 ];
 
@@ -59,7 +60,7 @@ const s = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 999, gap: 3 },
   itemOn: { backgroundColor: colors.accent },
-  label: { fontSize: 15, fontWeight: '700' },
+  label: { fontSize: 14, fontWeight: '700' },
   dot: {
     position: 'absolute',
     top: -2,

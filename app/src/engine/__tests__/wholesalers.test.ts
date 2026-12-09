@@ -2,7 +2,7 @@ import { computeDay } from '../day';
 import { LatLon } from '../geo';
 import { at, MIN } from '../time';
 import { Visit } from '../stops';
-import { checkSpots, Found, pickMatch, spotsToCheck, WHOLESALERS } from '../wholesalers';
+import { brandRule, checkSpots, Found, isFoodFuel, pickMatch, spotsToCheck, WHOLESALERS } from '../wholesalers';
 
 const p = (dLatM: number, dLonM: number): LatLon => ({ lat: -27.5 + dLatM / 111_000, lon: 153 + dLonM / 98_500 });
 const SPOT = p(0, 0);
@@ -104,4 +104,38 @@ it('a pending wholesaler already counts as work (it was auto-saved)', () => {
   const r = computeDay({ day, pings, places, now: at(day, 16) });
   expect(r.rows.map((x) => x.label)).toContain('Haymans');
   expect(r.shift?.start.final).toBe(at(day, 6, 0));
+});
+
+describe('wholesalers to look for (editable list, from the Muse tracker)', () => {
+  it('a brand Codie adds matches on every word', () => {
+    const r = brandRule('Rexel');
+    expect(r.match.test('Rexel Electrical Supplies Capalaba')).toBe(true);
+    expect(r.match.test('Rexford Motors')).toBe(false);
+    expect(brandRule('Middy Electrical').match.test('Middys Electrical')).toBe(false);
+    expect(brandRule('Middy Electrical').match.test('Middy Electrical Wholesale')).toBe(true);
+  });
+  it('known brands keep their tuned rule', () => {
+    expect(brandRule('l&h').match.test('Lawrence & Hanson')).toBe(true);
+  });
+  it('only searches for the brands on the list', async () => {
+    const queries: string[] = [];
+    const search = async (_a: number, _b: number, q: string) => {
+      queries.push(q);
+      return q === 'Rexel' ? [found('Rexel Capalaba', SPOT)] : [];
+    };
+    const [res] = await checkSpots([visit(SPOT, 10)], search, () => 'x', ['Rexel']);
+    expect(queries).toEqual(['Rexel']);
+    expect(res.place?.name).toBe('Rexel');
+  });
+});
+
+describe('food / fuel check for "Start earlier?"', () => {
+  it('a servo within 40 m: yes', async () => {
+    const search = async (_a: number, _b: number, q: string) => (q === 'petrol station' ? [found('Ampol Foodary', p(25, 0))] : []);
+    expect(await isFoodFuel(SPOT, search)).toBe(true);
+  });
+  it('a cafe 100 m away: no', async () => {
+    const search = async (_a: number, _b: number, q: string) => (q === 'cafe' ? [found('Corner Cafe', p(100, 0))] : []);
+    expect(await isFoodFuel(SPOT, search)).toBe(false);
+  });
 });
