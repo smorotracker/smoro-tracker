@@ -23,6 +23,8 @@ runs on a real iPhone. Everything that can be checked here is checked (88 tests,
 ## Day 1: when the Apple Developer account is bought (A$149/yr)
 
 1. Apple Developer: create the App ID `com.smoro.tracker` (or change `ios.bundleIdentifier` in app.json first).
+   Turn on iCloud (CloudKit/Documents) for it and create the container `iCloud.com.smoro.tracker`
+   (EAS can sync this capability; check it did). The iCloud backup needs it.
 2. App Store Connect: New App, name "Smoro" (check it's free; fallback "Smoro Hours").
 3. `npx eas-cli@latest login`, then `npx eas-cli@latest build --profile development --platform ios`.
    EAS makes the certificates and profiles. Register codie's iPhone when it asks (it shows a QR code).
@@ -69,6 +71,15 @@ Notifications and alerts
 Everything else
 - [ ] Share: timesheet text, CSV, PDF timesheet, PDF invoice, tax pack open in Mail/Files.
 - [ ] Backup, delete app, reinstall, restore: all days come back.
+- [ ] iCloud backup: Profile › Back up now shows the time. Delete the app, reinstall: welcome screen offers "Restore from iCloud", days and places come back, tracking asks for location again.
+- [ ] iCloud signed out or iCloud Drive off for Smoro: clear message, nothing breaks.
+- [ ] Daily iCloud backup happens without opening the app (check the time in Profile next day).
+- [ ] Siri: "Clock on with Smoro" with the app closed: Siri says the time, the Workday shows it when opened.
+- [ ] Action Button set to the Clock on shortcut: same result. "Clock off with Smoro" sets the finish.
+- [ ] Siri clock on while the app is open: the Workday updates straight away.
+- [ ] Shortcuts app lists Smoro's Clock on and Clock off.
+- [ ] Car logbook: start with the dash odometer, drive a work day, trips show with km; PDF opens.
+- [ ] Public holiday rate set: a worked holiday pays at that rate in History › Pay and the invoice.
 - [ ] Start trial (sandbox), then Restore on a second install.
 - [ ] Cancel in Manage subscription: Pro turns off after it ends, free features keep working.
 - [ ] Switch monthly to yearly works.

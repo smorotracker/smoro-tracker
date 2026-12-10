@@ -263,6 +263,13 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
         </Pressable>
       </Card>
 
+      <SectionTitle>Siri and Action Button</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row label="Clock on" value={'"Clock on with Smoro"'} />
+        <Row label="Clock off" value={'"Clock off with Smoro"'} last />
+      </Card>
+      <Text style={s.note}>Say it to Siri, or add it in the Shortcuts app. For the Action Button: iPhone Settings › Action Button › Shortcut › Smoro.</Text>
+
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
@@ -281,7 +288,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
             label="Back up now"
             right={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={[s.value, { color: colors.sub }]}>{cloudAt ? `${fmtDayShort(dayKey(cloudAt))}, ${fmtTime(cloudAt)}` : cloudOn(settings) ? 'Not yet' : 'Off'}</Text>
+                <Text style={[s.value, { color: colors.sub }]}>{cloudAt ? `${fmtDayShort(dayKey(cloudAt))}, ${fmtTime(cloudAt)}` : settings.demo ? 'Demo' : cloudOn(settings) ? 'Not yet' : 'Off'}</Text>
                 <Feather name="upload-cloud" size={20} color={colors.orange} />
               </View>
             }

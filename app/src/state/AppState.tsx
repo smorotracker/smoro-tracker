@@ -3,6 +3,7 @@ import { AppState as RNAppState, Platform } from 'react-native';
 import { setDayRates, setOrdinaryRate } from '../engine/rates';
 import { setHolidayState } from '../engine/holidays';
 import { autoCloudBackup } from '../services/icloud';
+import { applyClockQueue, onClockQueued } from '../services/intents';
 import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
@@ -119,6 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPhotoState(await getPhoto());
     await setupNotifications();
     await setWeekReminder(s.weekReminder);
+    await applyClockQueue();
     await closeAndAsk();
     setReady(true);
     void autoCloudBackup();
@@ -145,11 +147,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const id = setInterval(() => setNow(Date.now()), 60_000);
     const sub = RNAppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
-      void closeAndAsk();
+      void applyClockQueue().then(() => closeAndAsk());
       void autoCloudBackup();
     });
     const unlisten = listenForAnswers(() => settingsRef.current.demo, closeAndAsk);
+    const unQueue = onClockQueued(() => void applyClockQueue().then((n) => (n ? closeAndAsk() : undefined)));
     return () => {
+      unQueue();
       clearInterval(id);
       sub.remove();
       unlisten();

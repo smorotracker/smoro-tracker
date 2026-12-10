@@ -127,7 +127,8 @@
         {
           "faceIDPermission": "Smoro uses Face ID to unlock the app when you turn on the lock in your profile."
         }
-      ]
+      ],
+      "./plugins/withClockIntents"
     ],
     "scheme": "smoro",
     "splash": {

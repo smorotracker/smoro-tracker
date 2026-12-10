@@ -154,7 +154,13 @@ function SetupSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
   const save = async () => {
     const n = num(odo);
     if (!(n > 0 && n < 2_000_000)) return setErr('Type the km on the dash, like 84520');
-    const s: LogbookSetup = { car: car.trim() || undefined, rego: rego.trim().toUpperCase() || undefined, startDay: start, startOdo: Math.round(n) };
+    // Started in the past: the dash reading is today's, so take off the km driven since the start.
+    let startOdo = n;
+    if (back) {
+      const days = await loadRange(settings, start, today);
+      startOdo = Math.max(0, n - logbook(days, { startDay: start, startOdo: 0 }, today).trackedKm);
+    }
+    const s: LogbookSetup = { car: car.trim() || undefined, rego: rego.trim().toUpperCase() || undefined, startDay: start, startOdo: Math.round(startOdo) };
     await updateSettings({ logbook: s });
     setErr('');
   };
@@ -175,7 +181,7 @@ function SetupSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
       </View>
       <Text style={s.note}>
         {back
-          ? `Uses days Smoro already tracked, from ${fmtDayShort(start)}. Readings before today are worked out from GPS km.`
+          ? `Uses days Smoro already tracked, from ${fmtDayShort(start)}. Type today's reading: Smoro works back to the start from GPS km.`
           : `Runs ${fmtDayShort(start)} to ${fmtDayShort(logbookEnd(start))}.`}
       </Text>
       <View style={s.buttons}>

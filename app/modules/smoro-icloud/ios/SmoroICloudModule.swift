@@ -33,7 +33,7 @@ public class SmoroICloudModule: Module {
     Name("SmoroICloud")
 
     AsyncFunction("info") { () -> BackupInfo in
-      let info = BackupInfo()
+      var info = BackupInfo()
       guard let url = self.fileURL() else { return info }
       info.available = true
       let fm = FileManager.default
