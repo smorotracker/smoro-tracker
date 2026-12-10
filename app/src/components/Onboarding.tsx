@@ -38,7 +38,7 @@ export function Onboarding() {
     const ok = await addPlaceHere('Home', 'home');
     setBusy(false);
     if (ok) await finish();
-    else setMsg("Couldn't get your spot. You can save Home later in Settings.");
+    else setMsg("Couldn't get your spot. You can save Home later in Locations.");
   };
 
   return (
@@ -78,7 +78,7 @@ export function Onboarding() {
           <Text style={s.h1}>Are you at home now?</Text>
           <Text style={s.body}>Smoro uses Home to know when your day starts and ends. Save it now if you're there.</Text>
           <Big title={busy ? 'Saving…' : "Yes, save this spot as Home"} onPress={saveHome} />
-          <Small title="Not now. I'll do it in Settings." onPress={() => finish()} />
+          <Small title="Not now. I'll do it later in my profile." onPress={() => finish()} />
         </>
       )}
       {msg ? <Text style={s.msg}>{msg}</Text> : null}

@@ -1,5 +1,5 @@
 import { computeDay, DayInput, freeze } from '../engine/day';
-import { demoPings, demoPlaces } from '../engine/demo';
+import { demoPings } from '../engine/demo';
 import { addDays, dayKey } from '../engine/time';
 import { DayResult, Ping } from '../engine/types';
 import { makeStore, Settings, Store } from './store';
@@ -20,7 +20,7 @@ export async function dayInput(settings: Settings, day: string, now: number): Pr
   const store = makeStore(settings.demo);
   const [pings, places, overrides, dayOff, frozen, meta] = await Promise.all([
     pingsFor(store, settings.demo, day, now),
-    settings.demo ? Promise.resolve(demoPlaces) : store.getPlaces(),
+    store.getPlaces(),
     store.getOverrides(day),
     store.getDayOff(day),
     store.getFrozen(day),

@@ -11,6 +11,7 @@ import { useApp } from '../state/AppState';
 import { clock, colors, hm, radius } from '../theme';
 import { DayOffSheet } from './DayOffSheet';
 import { FixTimesSheet } from './FixTimesSheet';
+import { ProfileButton } from './Avatar';
 import { MapCard } from './map/MapCard';
 import { NoteCard } from './NoteCard';
 import { stopsFor, tripsFor, useReplay } from './map/shared';
@@ -90,6 +91,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
       {!inSheet && (
         <View style={s.titleRow}>
           <Text style={s.title}>{title(r.day)}</Text>
+          {isToday && <ProfileButton />}
         </View>
       )}
       {r.holiday ? <Text style={s.holiday}>{r.holiday}</Text> : null}
@@ -120,7 +122,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
         <StatusPill r={r} off={trackingOff} />
         {trackingOff && (
           <>
-            <Text style={s.idle}>Automatic tracking is off. Clock on yourself, or turn it on in Settings.</Text>
+            <Text style={s.idle}>Automatic tracking is off. Clock on yourself, or turn it on in your profile.</Text>
             {canClock && <ClockButton kind="on" onDone={() => void clockOn()} />}
             {onTurnOn && (
               <Pressable style={s.turnOn} onPress={onTurnOn} hitSlop={10} accessibilityRole="button">

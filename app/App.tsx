@@ -1,11 +1,16 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, AppState as RNAppState, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Onboarding } from './src/components/Onboarding';
 import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
-import { SettingsScreen } from './src/screens/SettingsScreen';
+import { Logo } from './src/components/Logo';
+import { Button } from './src/components/ui';
+import { LocationsScreen } from './src/screens/LocationsScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { unlock } from './src/services/profile';
+import { ProfileNav } from './src/state/nav';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { AppProvider, useApp } from './src/state/AppState';
 import { useTotals } from './src/state/useTotals';
@@ -45,17 +50,66 @@ export default function App() {
 function Main() {
   const { ready, settings } = useApp();
   const [tab, setTab] = useState<Tab>('today');
+  const [profile, setProfile] = useState(false);
+  const locked = useLock();
   if (ready && !settings.onboarded) return <Onboarding />;
+  if (locked) return <LockScreen onUnlock={locked} />;
+  if (profile) {
+    return (
+      <FadeIn key="profile">
+        <ProfileScreen onBack={() => setProfile(false)} />
+      </FadeIn>
+    );
+  }
   return (
-    <>
+    <ProfileNav.Provider value={() => setProfile(true)}>
       <FadeIn key={tab}>
-        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} onOpenSettings={() => setTab('settings')} />}
+        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} onOpenSettings={() => setProfile(true)} />}
         {tab === 'history' && <HistoryScreen />}
-        {tab === 'settings' && <SettingsScreen />}
+        {tab === 'locations' && <LocationsScreen />}
       </FadeIn>
       <TabBar tab={tab} onChange={setTab} />
       <WarmUp />
-    </>
+    </ProfileNav.Provider>
+  );
+}
+
+/**
+ * Face ID lock (Profile > Security). Locks when the app starts and when it goes to the background.
+ * Returns an unlock function while locked, or null when open.
+ */
+function useLock() {
+  const { ready, settings } = useApp();
+  const [locked, setLocked] = useState(false);
+  const started = useRef(false);
+  const lockOn = useRef(false);
+  lockOn.current = !!settings.lock;
+  useEffect(() => {
+    if (!ready || started.current) return;
+    started.current = true;
+    if (settings.lock) setLocked(true);
+  }, [ready, settings.lock]);
+  useEffect(() => {
+    const sub = RNAppState.addEventListener('change', (st) => st === 'background' && lockOn.current && setLocked(true));
+    return () => sub.remove();
+  }, []);
+  if (!locked || !settings.lock) return null;
+  return async () => {
+    if (await unlock()) setLocked(false);
+  };
+}
+
+function LockScreen({ onUnlock }: { onUnlock: () => void }) {
+  useEffect(() => {
+    onUnlock(); // ask straight away
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <View style={s.lock}>
+      <Logo size={72} />
+      <Text style={s.lockText}>Smoro is locked</Text>
+      <Button title="Unlock" onPress={onUnlock} style={{ alignSelf: 'stretch', marginHorizontal: 40 }} />
+    </View>
   );
 }
 
@@ -76,6 +130,8 @@ function Totals() {
 }
 
 const s = StyleSheet.create({
+  lock: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
+  lockText: { color: colors.text, fontSize: 20, fontWeight: '800' },
   outer: { flex: 1, backgroundColor: Platform.OS === 'web' ? '#05080B' : colors.bg },
   // On web (the preview), keep it phone-width and centred.
   phone: {

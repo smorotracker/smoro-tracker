@@ -3,29 +3,38 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Avatar } from '../components/Avatar';
 import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { rates } from '../engine/rates';
 import { RULES } from '../engine/rules';
 import { dayKey, fmtMins, MIN } from '../engine/time';
-import { PlaceKind } from '../engine/types';
 import { makeBackup, unpackBackup } from '../services/backup';
 import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
 import { fyStart } from '../engine/totals';
 import { shareText } from '../services/share';
 import { PRO_PRICE_SHORT, ProSheet } from '../components/ProSheet';
+import { canLock, pickPhoto, unlock } from '../services/profile';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
-const KIND_LABEL: Record<PlaceKind, string> = { home: 'Home', shed: 'Worksite', wholesaler: 'Wholesaler' };
+type TextField = 'profileName' | 'profileTrade' | 'profileAbn' | 'billTo';
+const FIELDS: Record<TextField, { label: string; placeholder: string; multiline?: boolean }> = {
+  profileName: { label: 'Name', placeholder: 'Your name' },
+  profileTrade: { label: 'Trade', placeholder: 'e.g. Electrical apprentice' },
+  profileAbn: { label: 'ABN', placeholder: 'Only if you invoice' },
+  billTo: { label: 'Invoices go to', placeholder: 'Business name and address', multiline: true },
+};
 
-export function SettingsScreen() {
-  const { settings, updateSettings, places, lastPing, now, canTrack, removePlace } = useApp();
+/** Profile: photo, account info, security, then everything that used to be the Settings tab. */
+export function ProfileScreen({ onBack }: { onBack: () => void }) {
+  const { settings, updateSettings, lastPing, now, canTrack, photo, setPhoto } = useApp();
+  const [field, setField] = useState<TextField | null>(null);
+  const [lockMsg, setLockMsg] = useState('');
   const [msg, setMsg] = useState('');
   const [toSettings, setToSettings] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
@@ -57,21 +66,70 @@ export function SettingsScreen() {
     setToSettings(res === 'no-foreground' || res === 'no-background' || res === 'no-precise');
   };
 
+  const toggleLock = async (on: boolean) => {
+    setLockMsg('');
+    if (!on) return void updateSettings({ lock: false });
+    if (!(await canLock())) return setLockMsg(canTrack ? 'Set up Face ID or a passcode in iPhone Settings first.' : 'Face ID lock works in the iPhone app.');
+    if (await unlock()) await updateSettings({ lock: true }); // check it works before turning it on
+  };
+  const changePhoto = async () => {
+    const uri = await pickPhoto();
+    if (uri) await setPhoto(uri);
+  };
+
   const lastPingText = lastPing ? `${fmtMins((now - lastPing.t) / MIN)} ago` : '—';
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
-      <View style={s.header}>
-        <Text style={s.h1}>Settings</Text>
+      <View style={s.topBar}>
+        <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={s.back}>
+          <Feather name="chevron-left" size={28} color={colors.orange} />
+          <Text style={s.backText}>Back</Text>
+        </Pressable>
+        <Text style={s.topTitle}>Profile</Text>
+        <View style={{ width: 70 }} />
       </View>
 
-      <Card style={s.brand}>
-        <Logo size={56} />
-        <View>
-          <Text style={s.brandName}>Smoro</Text>
-          <Text style={s.small}>Work hours tracker</Text>
-        </View>
+      <View style={s.me}>
+        <Pressable onPress={changePhoto} accessibilityRole="button" accessibilityLabel={photo ? 'Change profile photo' : 'Add profile photo'}>
+          <Avatar size={104} />
+          <View style={s.camera}>
+            <Feather name="camera" size={16} color={colors.bg} />
+          </View>
+        </Pressable>
+        <Text style={s.meName}>{settings.profileName || 'Add your name'}</Text>
+        <Text style={s.small}>{[settings.profileTrade, settings.pro ? 'Smoro Pro' : 'Free plan'].filter(Boolean).join(' · ')}</Text>
+        {photo && (
+          <Pressable onPress={() => void setPhoto(null)} hitSlop={8} accessibilityRole="button">
+            <Text style={s.removePhoto}>Remove photo</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <SectionTitle>Account info</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        {(Object.keys(FIELDS) as TextField[]).map((f, i, all) => (
+          <Pressable key={f} onPress={() => setField(f)} accessibilityRole="button" accessibilityLabel={`Edit ${FIELDS[f].label}`}>
+            <Row
+              label={FIELDS[f].label}
+              right={
+                <View style={s.valueWrap}>
+                  <Text style={s.value} numberOfLines={1}>{settings[f] || 'Add'}</Text>
+                  <Feather name="chevron-right" size={18} color={colors.sub} />
+                </View>
+              }
+              last={i === all.length - 1}
+            />
+          </Pressable>
+        ))}
       </Card>
+      <Text style={s.note}>Saved on this phone only. Smoro has no sign-in, so there's no password to forget. Name, ABN and "Invoices go to" fill in your PDF timesheets.</Text>
+
+      <SectionTitle>Security</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row label="Lock with Face ID" right={<Switch accessibilityLabel="Lock with Face ID" value={!!settings.lock} onValueChange={toggleLock} {...sw} />} last />
+      </Card>
+      <Text style={s.note}>{lockMsg || 'Asks for Face ID (or your passcode) each time you open Smoro. Tracking keeps running while locked.'}</Text>
 
       <SectionTitle>Tracking</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
@@ -138,33 +196,6 @@ export function SettingsScreen() {
       </Card>
       <Text style={s.note}>On and off alerts tell you Smoro saw you start and finish. Week check is a nudge on the last day of the pay week.</Text>
 
-      <SectionTitle>Saved places</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {places.length === 0 && <Row label="None yet" value="" last />}
-        {places.map((p, i) => (
-          <Row
-            key={p.id}
-            label={p.name}
-            right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={s.value}>{KIND_LABEL[p.kind]}</Text>
-                {!settings.demo && (
-                  <Pressable onPress={() => removePlace(p.id)} hitSlop={10} accessibilityLabel={`Remove ${p.name}`} accessibilityRole="button">
-                    <Text style={s.remove}>✕</Text>
-                  </Pressable>
-                )}
-              </View>
-            }
-            last={i === places.length - 1}
-          />
-        ))}
-      </Card>
-      {!settings.demo && (
-        <View style={s.buttons}>
-          <Button title="Save where I am" kind="secondary" onPress={() => setAddOpen(true)} />
-        </View>
-      )}
-
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
@@ -189,8 +220,11 @@ export function SettingsScreen() {
       <Pressable onPress={() => void updateSettings({ onboarded: false })} style={s.again} accessibilityRole="button">
         <Text style={s.againText}>Show welcome screens</Text>
       </Pressable>
-      <Text style={s.foot}>Version 1.0.0</Text>
-      <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
+      <View style={s.brand}>
+        <Logo size={28} />
+        <Text style={s.foot}>Smoro · Version 1.0.0</Text>
+      </View>
+      <TextSheet field={field} onClose={() => setField(null)} />
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
       <RateSheet visible={rateOpen} onClose={() => setRateOpen(false)} />
@@ -307,47 +341,46 @@ function RateSheet({ visible, onClose }: { visible: boolean; onClose: () => void
   );
 }
 
-function AddPlaceSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { addPlaceHere } = useApp();
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<PlaceKind>('home');
-  const [err, setErr] = useState('');
-
+/** Edit one Account info field. */
+function TextSheet({ field, onClose }: { field: TextField | null; onClose: () => void }) {
+  const { settings, updateSettings } = useApp();
+  const [text, setText] = useState('');
+  const [openFor, setOpenFor] = useState<TextField | null>(null);
+  if (field && openFor !== field) {
+    setOpenFor(field);
+    setText(settings[field] ?? '');
+  }
+  const close = () => {
+    setOpenFor(null);
+    onClose();
+  };
+  const f = field ? FIELDS[field] : null;
   return (
-    <Sheet visible={visible} title="Save this spot" onClose={onClose}>
-      <SectionTitle>Type</SectionTitle>
-      <View style={s.chips}>
-        {(['home', 'shed', 'wholesaler'] as PlaceKind[]).map((k) => (
-          <Pressable
-            key={k}
-            onPress={() => {
-              setKind(k);
-              if (!name || ['Home', 'Shed'].includes(name)) setName(k === 'home' ? 'Home' : k === 'shed' ? 'Shed' : '');
-            }}
-            style={[s.chip, kind === k && s.chipOn]}
-          >
-            <Text style={[s.chipText, kind === k && { color: colors.bg }]}>{KIND_LABEL[k]}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <SectionTitle>Name</SectionTitle>
+    <Sheet visible={!!field} title={f?.label ?? ''} onClose={close}>
       <Card>
-        <TextInput value={name} onChangeText={setName} placeholder="e.g. L&H" style={s.input} autoCapitalize="words" />
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder={f?.placeholder}
+          placeholderTextColor={colors.sub}
+          style={[s.input, f?.multiline && { minHeight: 60, textAlignVertical: 'top' }]}
+          multiline={f?.multiline}
+          autoCapitalize={field === 'profileAbn' ? 'none' : 'words'}
+          keyboardType={field === 'profileAbn' ? 'number-pad' : 'default'}
+          autoFocus
+          accessibilityLabel={f?.label}
+        />
       </Card>
       <View style={s.buttons}>
         <Button
           title="Save"
           onPress={async () => {
-            if (!name.trim()) return setErr('Add a name');
-            const ok = await addPlaceHere(name.trim(), kind);
-            if (!ok) return setErr('Could not get your location');
-            setName('');
-            setErr('');
-            onClose();
+            if (!field) return;
+            await updateSettings({ [field]: text.trim() || undefined });
+            close();
           }}
         />
       </View>
-      {err ? <Text style={s.msg}>{err}</Text> : null}
     </Sheet>
   );
 }
@@ -364,8 +397,16 @@ function Row({ label, value, right, last }: { label: string; value?: string; rig
 const s = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
   h1: { fontSize: 34, fontWeight: '800', color: colors.text },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  brandName: { fontSize: 24, fontWeight: '900', color: colors.text },
+  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 16 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 8, paddingBottom: 4 },
+  back: { flexDirection: 'row', alignItems: 'center', width: 70 },
+  backText: { color: colors.orange, fontSize: 17, fontWeight: '600' },
+  topTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
+  me: { alignItems: 'center', gap: 6, paddingTop: 12, paddingBottom: 18 },
+  camera: { position: 'absolute', right: 2, bottom: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
+  meName: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: 8 },
+  removePhoto: { color: colors.sub, fontSize: 14, fontWeight: '600', marginTop: 4 },
+  valueWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, maxWidth: '60%' },
   small: { fontSize: 14, color: colors.sub },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.silver },
@@ -378,7 +419,7 @@ const s = StyleSheet.create({
   note: { fontSize: 14, color: colors.sub, marginHorizontal: 32, marginTop: -6, marginBottom: 18, lineHeight: 19 },
   again: { alignSelf: 'center', padding: 8, marginTop: 8 },
   againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
-  foot: { fontSize: 13, color: colors.sub, textAlign: 'center', marginTop: 16 },
+  foot: { fontSize: 13, color: colors.sub, textAlign: 'center' },
   buttons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14 },
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },
   chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },

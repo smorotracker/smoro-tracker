@@ -5,12 +5,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
-export type Tab = 'today' | 'history' | 'settings';
+export type Tab = 'today' | 'history' | 'locations';
 
 const tabs: { key: Tab; label: string; icon: (c: string) => ReactNode }[] = [
   { key: 'today', label: 'Workday', icon: (c) => <Feather name="briefcase" size={24} color={c} /> },
   { key: 'history', label: 'History', icon: (c) => <Feather name="calendar" size={24} color={c} /> },
-  { key: 'settings', label: 'Settings', icon: (c) => <Feather name="settings" size={24} color={c} /> },
+  { key: 'locations', label: 'Locations', icon: (c) => <Feather name="map-pin" size={24} color={c} /> },
 ];
 
 /** Space to leave at the bottom of each screen so the floating bar doesn't cover content. */
