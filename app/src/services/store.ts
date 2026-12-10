@@ -31,6 +31,7 @@ export type Settings = {
   holidayRate?: number; // own $/h for public holidays
   holidayState?: string; // AuState for public holidays; empty = QLD
   logbook?: LogbookSetup; // car logbook for tax (Pro)
+  icloudBackup?: boolean; // daily backup to your own iCloud; empty = on
   profileTrade?: string; // e.g. Electrical apprentice
   lock?: boolean; // Face ID to open the app
   workWeek?: Partial<WorkWeek>; // days, usual hours, pay week start (Profile > Work week)

@@ -1,21 +1,41 @@
 import { Feather } from '@expo/vector-icons';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CLOUD_WHY, cloudInfo, restoreFromCloud } from '../services/icloud';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { Logo } from './Logo';
 
 // First open: what Smoro does, why it needs location "Always", and saving Home.
 // Apple wants the reason shown before the permission prompt, so step 2 explains it first.
+// A new phone with a Smoro backup in iCloud gets "Restore from iCloud" on the first screen.
 
 type Step = 'hello' | 'location' | 'home';
 
 export function Onboarding() {
-  const { updateSettings, addPlaceHere, canTrack } = useApp();
+  const { updateSettings, addPlaceHere, canTrack, reload } = useApp();
   const [step, setStep] = useState<Step>('hello');
   const [msg, setMsg] = useState('');
   const [toSettings, setToSettings] = useState(false); // iOS won't ask twice: send them to Settings
   const [busy, setBusy] = useState(false);
+  const [inCloud, setInCloud] = useState(false); // a backup is waiting in iCloud
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    void cloudInfo().then((i) => setInCloud(!!i?.exists));
+  }, []);
+
+  const restore = async () => {
+    setMsg('');
+    setBusy(true);
+    const r = await restoreFromCloud({ onboarded: false });
+    if (r.ok) await reload();
+    setBusy(false);
+    if (!r.ok) return setMsg(r.message ?? CLOUD_WHY[r.why]);
+    setRestored(true);
+    setInCloud(false);
+    setMsg(`Restored ${r.days} day${r.days === 1 ? '' : 's'} and your places. Now let Smoro track on this phone.`);
+    setStep('location');
+  };
 
   const finish = (patch: { demo?: boolean } = {}) => updateSettings({ ...patch, onboarded: true });
 
@@ -26,7 +46,8 @@ export function Onboarding() {
     setBusy(true);
     const res = await updateSettings({ demo: false, tracking: true });
     setBusy(false);
-    if (res === 'ok') setStep('home');
+    if (res === 'ok' && restored) await finish(); // Home came back with the backup
+    else if (res === 'ok') setStep('home');
     else if (res === 'no-precise') setMsg("Turn on Precise Location in iPhone Settings › Smoro › Location. Without it Smoro can't tell one site from the next.");
     else setMsg('Smoro needs location set to "Always". You can change it in iPhone Settings › Smoro › Location.');
     if (res !== 'ok') setToSettings(true);
@@ -53,6 +74,7 @@ export function Onboarding() {
           <Point icon="edit-2" text="Something wrong? Fix any time in one tap" />
           <Point icon="lock" text="Stays on your phone. No account." />
           <Big title="Next" onPress={() => setStep('location')} />
+          {inCloud && <Small title={busy ? 'Getting your backup…' : 'New phone? Restore from iCloud'} onPress={restore} />}
           <Small title="Just look around with demo data" onPress={() => finish({ demo: true })} />
         </>
       )}

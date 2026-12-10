@@ -1,7 +1,7 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../components/Avatar';
 import { WidgetPreviewSheet } from '../components/WidgetPreview';
@@ -11,9 +11,10 @@ import { Button, Card, SectionTitle } from '../components/ui';
 import { rates } from '../engine/rates';
 import { AuState, holidayState, STATE_NAMES, STATES } from '../engine/holidays';
 import { RULES } from '../engine/rules';
-import { DAY_SHORT, dayKey, fmtMins, MIN } from '../engine/time';
+import { DAY_SHORT, dayKey, fmtDayShort, fmtMins, fmtTime, MIN } from '../engine/time';
 import { DEFAULT_WORK_WEEK, fmtHours, weekTargetMins, workWeek } from '../engine/workWeek';
 import { makeBackup, unpackBackup } from '../services/backup';
+import { backupToCloud, CLOUD_WHY, cloudOn, cloudReady, lastCloudBackup, restoreFromCloud } from '../services/icloud';
 import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
 import { fyStart } from '../engine/totals';
@@ -33,7 +34,7 @@ const FIELDS: Record<TextField, { label: string; placeholder: string; multiline?
 
 /** Profile: photo, account info, security, then everything that used to be the Settings tab. */
 export function ProfileScreen({ onBack }: { onBack: () => void }) {
-  const { settings, updateSettings, lastPing, now, canTrack, photo, setPhoto } = useApp();
+  const { settings, updateSettings, lastPing, now, canTrack, photo, setPhoto, reload } = useApp();
   const [field, setField] = useState<TextField | null>(null);
   const [lockMsg, setLockMsg] = useState('');
   const [msg, setMsg] = useState('');
@@ -45,6 +46,40 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const [stateOpen, setStateOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const [cloudAt, setCloudAt] = useState<number | null>(null);
+  const [cloudSure, setCloudSure] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  useEffect(() => {
+    void lastCloudBackup().then(setCloudAt);
+  }, []);
+
+  const cloudNow = async () => {
+    if (settings.demo) return setDataMsg('Demo data is never backed up. Turn on tracking first.');
+    setCloudBusy(true);
+    setDataMsg('Backing up to iCloud…');
+    const r = await backupToCloud();
+    setCloudBusy(false);
+    if (r.ok) {
+      setCloudAt(r.at);
+      setDataMsg(`Backed up to iCloud: ${r.days} day${r.days === 1 ? '' : 's'} of tracking.`);
+    } else setDataMsg(CLOUD_WHY[r.why]);
+  };
+
+  const cloudRestore = async () => {
+    if (!cloudReady()) return setDataMsg(CLOUD_WHY.unavailable);
+    if (!cloudSure) {
+      setCloudSure(true);
+      return setDataMsg('Days in the iCloud backup replace the same days on this phone. Tap Restore again to go ahead.');
+    }
+    setCloudSure(false);
+    setCloudBusy(true);
+    setDataMsg('Getting your backup from iCloud…');
+    const r = await restoreFromCloud({ onboarded: true, tracking: settings.tracking && !settings.demo });
+    setCloudBusy(false);
+    if (!r.ok) return setDataMsg(r.message ?? CLOUD_WHY[r.why]);
+    await reload();
+    setDataMsg(`Restored ${r.days} day${r.days === 1 ? '' : 's'} from iCloud.`);
+  };
 
   const exportCsv = async () => {
     setDataMsg('Getting your days…');
@@ -237,17 +272,35 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
 
       <SectionTitle>Your data</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
+        <Row
+          label="iCloud backup"
+          right={<Switch accessibilityLabel="iCloud backup" value={settings.icloudBackup !== false} onValueChange={(v) => void updateSettings({ icloudBackup: v }).then(() => (v && !settings.demo ? cloudNow() : undefined))} {...sw} />}
+        />
+        <Pressable onPress={cloudNow} disabled={cloudBusy} accessibilityRole="button" accessibilityLabel="Back up to iCloud now">
+          <Row
+            label="Back up now"
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[s.value, { color: colors.sub }]}>{cloudAt ? `${fmtDayShort(dayKey(cloudAt))}, ${fmtTime(cloudAt)}` : cloudOn(settings) ? 'Not yet' : 'Off'}</Text>
+                <Feather name="upload-cloud" size={20} color={colors.orange} />
+              </View>
+            }
+          />
+        </Pressable>
+        <Pressable onPress={cloudRestore} disabled={cloudBusy} accessibilityRole="button" accessibilityLabel="Restore from iCloud">
+          <Row label={cloudSure ? 'Tap to restore from iCloud' : 'Restore from iCloud'} right={<Feather name="download-cloud" size={20} color={colors.orange} />} />
+        </Pressable>
         <Pressable onPress={backup} accessibilityRole="button">
-          <Row label="Back up my data" right={<Feather name="share" size={20} color={colors.orange} />} />
+          <Row label="Send a backup file" right={<Feather name="share" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={() => setRestoreOpen(true)} accessibilityRole="button">
-          <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} />
+          <Row label="Restore a backup file" right={<Feather name="download" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={exportCsv} accessibilityRole="button">
           <Row label="Hours for a spreadsheet" right={<Feather name="grid" size={20} color={colors.orange} />} last />
         </Pressable>
       </Card>
-      <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>
+      <Text style={s.note}>{dataMsg || settings.icloudBackup !== false ? 'Backs up to your own iCloud once a day. Smoro never sees it. A new phone can restore it on the welcome screen.' : 'Your hours stay on this phone. Turn on iCloud backup, or send a backup to yourself now and then.'}</Text>
 
       <Pressable onPress={() => void updateSettings({ onboarded: false })} style={s.again} accessibilityRole="button">
         <Text style={s.againText}>Show welcome screens</Text>

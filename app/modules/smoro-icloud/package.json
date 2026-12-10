@@ -1,0 +1,8 @@
+{
+  "name": "smoro-icloud",
+  "version": "1.0.0",
+  "description": "Smoro backup in your own iCloud Drive",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}

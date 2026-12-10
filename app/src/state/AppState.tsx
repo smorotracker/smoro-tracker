@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, u
 import { AppState as RNAppState, Platform } from 'react-native';
 import { setDayRates, setOrdinaryRate } from '../engine/rates';
 import { setHolidayState } from '../engine/holidays';
+import { autoCloudBackup } from '../services/icloud';
 import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
@@ -120,6 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await setWeekReminder(s.weekReminder);
     await closeAndAsk();
     setReady(true);
+    void autoCloudBackup();
     // Subscription check: Pro follows the App Store (turns off when a subscription lapses).
     // Unknown (offline) leaves it as it was. Does nothing until the store is switched on.
     if (storeAvailable()) {
@@ -141,7 +143,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Tick every minute; re-run the closer when the app comes back to the front.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
-    const sub = RNAppState.addEventListener('change', (st) => st === 'active' && closeAndAsk());
+    const sub = RNAppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      void closeAndAsk();
+      void autoCloudBackup();
+    });
     const unlisten = listenForAnswers(() => settingsRef.current.demo, closeAndAsk);
     return () => {
       clearInterval(id);
