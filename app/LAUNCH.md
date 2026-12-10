@@ -89,3 +89,13 @@ Everything else
 - App icon and splash colour: the icon and splash are hi-vis orange, but the app is navy with light blue.
 - Your own pay rate (branch `unsure-editable-pay-rate`): any user who isn't codie needs it before launch.
 - Award rates by apprentice year, and public holidays for states other than QLD.
+
+## Widget + Live Activity (branch unsure-live-activity-widget only)
+
+- Home Screen widget "Smoro week" (small): week hours, progress bar, today's status.
+- Live Activity on the Lock Screen / Dynamic Island while a shift is open: "On since 5:53 am" + live counter.
+- iOS rule: a Live Activity can only START while the app is open. It then updates and ends by itself
+  in the background. iOS also removes it after 8 hours on screen.
+- Needs an App Group (`group.com.smoro.tracker`) on the App ID; EAS sets up the extension's ID and
+  signing on the first build. Real-iPhone tests: widget shows the right week, activity starts on open,
+  counter ticks, it ends at "Off at", nothing shows in demo mode.

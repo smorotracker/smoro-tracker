@@ -73,7 +73,24 @@
       "expo-notifications",
       "expo-background-task",
       "expo-sharing",
-      "expo-iap"
+      "expo-iap",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "SmoroWeek",
+              "displayName": "Smoro week",
+              "description": "This pay week's hours and today's status",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "smoro",
     "splash": {
