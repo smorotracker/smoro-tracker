@@ -3,6 +3,7 @@ import { demoPlaces } from '../engine/demo';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
 import type { WorkWeek } from '../engine/workWeek';
 import type { LatLon } from '../engine/geo';
+import type { LogbookSetup } from '../engine/logbook';
 
 /** A possible wholesaler stop waiting for a Yes/No ("Were you at L&H Southport?"). */
 export type WsAsk = { id: string; brand: string; name: string; lat: number; lon: number; arrive: number };
@@ -25,6 +26,11 @@ export type Settings = {
   profileAbn?: string;
   billTo?: string;
   payRate?: number; // ordinary $/h; empty = the default rate
+  satRate?: number; // own $/h for Saturdays; empty = paid like a weekday
+  sunRate?: number; // own $/h for Sundays
+  holidayRate?: number; // own $/h for public holidays
+  holidayState?: string; // AuState for public holidays; empty = QLD
+  logbook?: LogbookSetup; // car logbook for tax (Pro)
   profileTrade?: string; // e.g. Electrical apprentice
   lock?: boolean; // Face ID to open the app
   workWeek?: Partial<WorkWeek>; // days, usual hours, pay week start (Profile > Work week)

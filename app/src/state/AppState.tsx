@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { setOrdinaryRate } from '../engine/rates';
+import { setDayRates, setOrdinaryRate } from '../engine/rates';
+import { setHolidayState } from '../engine/holidays';
 import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
@@ -110,6 +111,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     settingsRef.current = s;
     setOrdinaryRate(s.payRate);
+    setDayRates({ sat: s.satRate, sun: s.sunRate, holiday: s.holidayRate });
+    setHolidayState(s.holidayState);
     setWorkWeek(s.workWeek);
     setSettingsState(s);
     setPhotoState(await getPhoto());
@@ -181,6 +184,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await setWeekReminder(next.weekReminder);
       }
       if ('payRate' in patch) setOrdinaryRate(next.payRate);
+      if ('satRate' in patch || 'sunRate' in patch || 'holidayRate' in patch) setDayRates({ sat: next.satRate, sun: next.sunRate, holiday: next.holidayRate });
+      if ('holidayState' in patch) setHolidayState(next.holidayState);
       if ('workWeek' in patch) {
         setWorkWeek(next.workWeek);
         await setWeekReminder(next.weekReminder); // the pay week's last day may have moved

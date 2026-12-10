@@ -1,30 +1,17 @@
-import { pay } from './day';
-import { distance } from './geo';
+import { dayPay } from './day';
+import { tripsOf } from './logbook';
 import { yearlyTax } from './tax';
 import { fyStart } from './totals';
 import { MONTH_LONG } from './time';
-import { DayResult, RouteRow } from './types';
+import { DayResult } from './types';
 
 // Tax time pack: hours, income and work kilometres for the financial year (1 July – 30 June).
 // Work km = driving between work places during the day. Home to the first job and the last job
 // home are left out, because the ATO usually treats those as private travel.
 
-const isWork = (r?: RouteRow) => !!r && (r.kind === 'job' || r.kind === 'shed' || r.kind === 'wholesaler');
-
 /** Kilometres driven between work places on one day. */
 export function workKm(d: DayResult): number {
-  if (!d.shift) return 0;
-  let m = 0;
-  d.rows.forEach((row, i) => {
-    if (row.kind !== 'transit') return;
-    const before = d.rows[i - 1];
-    const after = d.rows[i + 1];
-    if (!isWork(before) || !isWork(after) || before.leave === undefined || after.arrive === undefined) return;
-    const pts = d.path.filter(([, , t]) => t >= before.leave! && t <= after.arrive!);
-    const line = [before, ...pts.map(([lat, lon]) => ({ lat, lon })), after].filter((p): p is { lat: number; lon: number } => p.lat !== undefined && p.lon !== undefined);
-    for (let k = 1; k < line.length; k++) m += distance(line[k - 1], line[k]);
-  });
-  return m / 1000;
+  return tripsOf(d).reduce((a, t) => a + (t.work ? t.km : 0), 0);
 }
 
 export type TaxPack = {
@@ -50,7 +37,7 @@ export function taxPack(all: DayResult[], today: string): TaxPack {
   let km = 0;
   for (const d of worked) {
     const h = d.paidMins / 60;
-    const g = pay(d.paidMins).pay;
+    const g = dayPay(d).pay;
     const k = workKm(d);
     hours += h;
     ot += d.overtimeMins / 60;

@@ -21,6 +21,7 @@ export const PRO_FEATURES: { icon: keyof typeof Feather.glyphMap; text: string }
   { icon: 'dollar-sign', text: 'Payslip check, and a back-pay request to send your boss' },
   { icon: 'printer', text: 'PDF timesheets and invoices' },
   { icon: 'briefcase', text: 'Tax time pack: hours, pay and work km for the year' },
+  { icon: 'truck', text: 'Car logbook: 12 weeks of work trips for the ATO, filled in for you' },
   { icon: 'percent', text: 'Tax estimate for the year, so tax time has no surprises' },
 ];
 

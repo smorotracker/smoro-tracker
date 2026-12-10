@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PayslipCard } from '../components/PayslipCard';
+import { LogbookSheet } from '../components/LogbookSheet';
 import { PdfSheet } from '../components/PdfSheet';
 import { PRO_PRICE_SHORT, ProSheet } from '../components/ProSheet';
 import { TAB_BAR_SPACE } from '../components/TabBar';
@@ -32,6 +33,7 @@ export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
   const [proOpen, setProOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [packMsg, setPackMsg] = useState('');
+  const [logOpen, setLogOpen] = useState(false);
   const start = addDays(payWeekStart(today), offset * 7);
   const days = useWeek(start);
   const w = useMemo(() => (days ? summariseWeek(days, today) : null), [days, today]);
@@ -126,6 +128,15 @@ export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
           }}
         />}
         {packMsg ? <Text style={s.msg}>{packMsg}</Text> : null}
+        {!empty && (
+          <ActionRow
+            pro={!pro}
+            icon="truck"
+            title="Car logbook"
+            sub="12 weeks of work trips for the ATO, filled in for you"
+            onPress={() => (pro ? setLogOpen(true) : setProOpen(true))}
+          />
+        )}
 
         {!pro && (
           <Pressable style={({ pressed }) => [s.proBar, pressed && { opacity: 0.85 }]} onPress={() => setProOpen(true)} accessibilityRole="button">
@@ -137,6 +148,7 @@ export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
       </ScrollView>
 
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
+      <LogbookSheet visible={logOpen} onClose={() => setLogOpen(false)} />
       {days && <PdfSheet days={days} visible={pdfOpen} onClose={() => setPdfOpen(false)} />}
     </View>
   );

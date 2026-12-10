@@ -38,6 +38,7 @@ SMORO PRO
 • PDF timesheets and invoices
 • Tax estimate for the year
 • Tax time pack: hours, pay and work km for the year, as a PDF
+• Car logbook: 12 weeks of work trips for the ATO logbook method, filled in from your drives
 
 PRIVATE BY DESIGN
 • No account. No ads. No tracking.
