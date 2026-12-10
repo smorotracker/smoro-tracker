@@ -1,3 +1,4 @@
+import { fmtHours } from '../engine/workWeek';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WeekSummary } from '../engine/week';
@@ -45,7 +46,7 @@ export function WeekCard({ w, onOpen, title = 'This week', onDay }: { w: WeekSum
       </View>
       <View style={s.totals}>
         <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{hm(w.paidMins)}</Text>
-        <Text style={s.of}>of {w.targetMins / 60}h</Text>
+        <Text style={s.of}>of {fmtHours(w.targetMins)}</Text>
       </View>
       <View style={s.progress}>
         <View style={[s.progressFill, { width: `${pct * 100}%` }]} />

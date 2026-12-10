@@ -1,44 +1,60 @@
-// Lock Screen + Dynamic Island while a shift is open: "On since 5:53 am" and a live counter.
+// Lock Screen + Dynamic Island while a shift is open: what you're doing right now and for how long.
+// "In transit" while driving, or "1st job · 12 Smith St" with a live "time here" timer.
 // iPhone only. Built with expo-widgets: the 'widget' code runs in its own small runtime,
 // so it may only use its props and Expo UI parts (no hooks, no imports from the app).
-import { HStack, Image, Text, VStack } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { font, foregroundStyle, lineLimit, monospacedDigit, padding } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
 export type ShiftActivityProps = {
-  since: string; // "5:53 am"
-  startMs: number; // shift start, for the live counter
-  site: string; // "On at Shed"
+  now: string; // "In transit" / "1st job · 12 Smith St" / "Shed"
+  nowSinceMs: number; // when this started: the live "time here" timer counts from it
+  transit: boolean;
+  since: string; // shift start, "5:53 am"
+  startMs: number; // shift start, for the whole-shift timer
   finished?: string; // "Off at 2:14 pm · 7h 29m" once the day ends
 };
 
 const ShiftActivity = (p: ShiftActivityProps, _env: LiveActivityEnvironment) => {
   'widget';
   const blue = '#7DD3FC';
-  const counter = p.finished ? (
-    <Text modifiers={[font({ size: 15, weight: 'semibold' })]}>Done</Text>
+  const icon = p.finished ? 'checkmark.circle.fill' : p.transit ? 'car.fill' : 'briefcase.fill';
+  const here = <Text date={new Date(p.nowSinceMs)} dateStyle="timer" modifiers={[monospacedDigit(), foregroundStyle(blue), font({ size: 15, weight: 'semibold' })]} />;
+  const counter = p.finished ? <Text modifiers={[font({ size: 15, weight: 'semibold' })]}>Done</Text> : here;
+  const secondary = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
+  const shiftLine = p.finished ? (
+    <Text modifiers={[font({ size: 14 }), secondary]}>Day done</Text>
   ) : (
-    <Text date={new Date(p.startMs)} dateStyle="timer" modifiers={[monospacedDigit(), foregroundStyle(blue), font({ size: 15, weight: 'semibold' })]} />
+    <HStack spacing={4}>
+      <Text modifiers={[font({ size: 14 }), secondary]}>{`On since ${p.since} ·`}</Text>
+      <Text date={new Date(p.startMs)} dateStyle="timer" modifiers={[font({ size: 14 }), monospacedDigit(), secondary]} />
+    </HStack>
   );
   return {
     banner: (
       <HStack spacing={12} modifiers={[padding({ all: 14 })]}>
-        <Image systemName="briefcase.fill" color={blue} />
+        <Image systemName={icon} color={blue} />
         <VStack alignment="leading" spacing={2}>
-          <Text modifiers={[font({ size: 17, weight: 'bold' })]}>{p.finished ?? `On since ${p.since}`}</Text>
-          <Text modifiers={[font({ size: 14 }), foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>{p.site}</Text>
+          <Text modifiers={[font({ size: 17, weight: 'bold' }), lineLimit(1)]}>{p.finished ?? p.now}</Text>
+          {shiftLine}
         </VStack>
+        <Spacer />
         {p.finished ? null : (
-          <Text date={new Date(p.startMs)} dateStyle="timer" modifiers={[monospacedDigit(), foregroundStyle(blue), font({ size: 22, weight: 'bold' })]} />
+          <Text date={new Date(p.nowSinceMs)} dateStyle="timer" modifiers={[monospacedDigit(), foregroundStyle(blue), font({ size: 22, weight: 'bold' })]} />
         )}
       </HStack>
     ),
-    compactLeading: <Image systemName="briefcase.fill" color={blue} />,
+    compactLeading: <Image systemName={icon} color={blue} />,
     compactTrailing: counter,
-    minimal: <Image systemName="briefcase.fill" color={blue} />,
-    expandedLeading: <Image systemName="briefcase.fill" color={blue} />,
+    minimal: <Image systemName={icon} color={blue} />,
+    expandedLeading: <Image systemName={icon} color={blue} />,
     expandedTrailing: counter,
-    expandedBottom: <Text modifiers={[font({ size: 15 })]}>{p.finished ?? `On since ${p.since} · ${p.site}`}</Text>,
+    expandedBottom: (
+      <VStack alignment="leading" spacing={2}>
+        <Text modifiers={[font({ size: 16, weight: 'semibold' }), lineLimit(1)]}>{p.finished ?? p.now}</Text>
+        {shiftLine}
+      </VStack>
+    ),
   };
 };
 

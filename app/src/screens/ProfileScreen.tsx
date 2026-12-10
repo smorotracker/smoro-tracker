@@ -4,12 +4,14 @@ import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../components/Avatar';
+import { WidgetPreviewSheet } from '../components/WidgetPreview';
 import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { rates } from '../engine/rates';
 import { RULES } from '../engine/rules';
-import { dayKey, fmtMins, MIN } from '../engine/time';
+import { DAY_SHORT, dayKey, fmtMins, MIN } from '../engine/time';
+import { DEFAULT_WORK_WEEK, fmtHours, weekTargetMins, workWeek } from '../engine/workWeek';
 import { makeBackup, unpackBackup } from '../services/backup';
 import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
@@ -39,6 +41,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const [proOpen, setProOpen] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
   const [rateOpen, setRateOpen] = useState(false);
+  const [weekOpen, setWeekOpen] = useState(false);
+  const [widgetsOpen, setWidgetsOpen] = useState(false);
 
   const exportCsv = async () => {
     setDataMsg('Getting your days…');
@@ -159,6 +163,16 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       )}
       {settings.demo && <Text style={s.note}>Demo data is on. Turn it off to track for real.</Text>}
 
+      <SectionTitle>Work week</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={() => setWeekOpen(true)} accessibilityRole="button" accessibilityLabel="Change your work week">
+          <Row label="Work days" right={<Edit text={daysText(workWeek().days)} />} />
+          <Row label="Usual hours" right={<Edit text={`${workWeek().hoursPerDay} h a day · ${fmtHours(weekTargetMins())}`} />} />
+          <Row label="Pay week" right={<Edit text={`${DAY_SHORT[workWeek().startDay]} – ${DAY_SHORT[(workWeek().startDay + 6) % 7]}`} />} last />
+        </Pressable>
+      </Card>
+      <Text style={s.note}>Sets your weekly target and where each pay week starts. Smoro still tracks any day you work.</Text>
+
       <SectionTitle>Pay</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setRateOpen(true)} accessibilityRole="button" accessibilityLabel="Change your pay rate">
@@ -173,8 +187,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
           />
         </Pressable>
         <Row label="Overtime" value={`$${(rates().overtime + 1e-9).toFixed(2)}/h · time and a half`} />
-        <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} />
-        <Row label="Pay week" value="Thu – Wed" last />
+        <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} last />
       </Card>
 
       <SectionTitle>Calendar</SectionTitle>
@@ -189,12 +202,19 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
           right={<Switch accessibilityLabel="On and off alerts" value={settings.shiftAlerts} onValueChange={(v) => void updateSettings({ shiftAlerts: v })} {...sw} />}
         />
         <Row
-          label="Week check (Wed 5 pm)"
+          label={`Week check (${DAY_SHORT[(workWeek().startDay + 6) % 7]} 5 pm)`}
           right={<Switch accessibilityLabel="Week check reminder" value={settings.weekReminder} onValueChange={(v) => void updateSettings({ weekReminder: v })} {...sw} />}
           last
         />
       </Card>
       <Text style={s.note}>On and off alerts tell you Smoro saw you start and finish. Week check is a nudge on the last day of the pay week.</Text>
+
+      <SectionTitle>Widgets</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={() => setWidgetsOpen(true)} accessibilityRole="button">
+          <Row label="Lock Screen and Home Screen" right={<Feather name="chevron-right" size={18} color={colors.sub} />} last />
+        </Pressable>
+      </Card>
 
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
@@ -228,6 +248,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
       <RateSheet visible={rateOpen} onClose={() => setRateOpen(false)} />
+      <WorkWeekSheet visible={weekOpen} onClose={() => setWeekOpen(false)} />
+      <WidgetPreviewSheet visible={widgetsOpen} onClose={() => setWidgetsOpen(false)} />
     </ScrollView>
   );
 }
@@ -385,6 +407,125 @@ function TextSheet({ field, onClose }: { field: TextField | null; onClose: () =>
   );
 }
 
+const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Mon first
+
+/** "Mon – Fri", "Mon – Thu", "Mon, Wed, Fri". */
+export function daysText(days: number[]) {
+  const on = ORDER.filter((d) => days.includes(d));
+  if (!on.length) return 'None';
+  const idx = on.map((d) => ORDER.indexOf(d));
+  const run = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
+  if (run && on.length > 2) return `${DAY_SHORT[on[0]]} – ${DAY_SHORT[on[on.length - 1]]}`;
+  return on.map((d) => DAY_SHORT[d]).join(', ');
+}
+
+function Edit({ text }: { text: string }) {
+  return (
+    <View style={s.valueWrap}>
+      <Text style={s.value} numberOfLines={1}>{text}</Text>
+      <Feather name="chevron-right" size={18} color={colors.sub} />
+    </View>
+  );
+}
+
+/** Work days, usual hours a day, and the first day of the pay week. */
+function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { updateSettings } = useApp();
+  const [days, setDays] = useState<number[]>([]);
+  const [hours, setHours] = useState('');
+  const [start, setStart] = useState(4);
+  const [opened, setOpened] = useState(false);
+  const [err, setErr] = useState('');
+  if (visible && !opened) {
+    const w = workWeek();
+    setOpened(true);
+    setDays(w.days);
+    setHours(String(w.hoursPerDay));
+    setStart(w.startDay);
+    setErr('');
+  }
+  const close = () => {
+    setOpened(false);
+    onClose();
+  };
+  const h = Number(hours.replace(',', '.'));
+  const valid = h > 0 && h <= 16;
+  const total = valid ? Math.round(days.length * h * 10) / 10 : null;
+  const chip = (on: boolean) => [s.chip, on && s.chipOn];
+  const chipText = (on: boolean) => [s.chipText, on && { color: colors.bg }];
+
+  return (
+    <Sheet visible={visible} title="Work week" onClose={close}>
+      <SectionTitle>Days you work</SectionTitle>
+      <View style={s.chips}>
+        {ORDER.map((d) => {
+          const on = days.includes(d);
+          return (
+            <Pressable
+              key={d}
+              onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])}
+              style={[...chip(on), s.dayChip]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={DAY_SHORT[d]}
+            >
+              <Text style={chipText(on)}>{DAY_SHORT[d]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <SectionTitle>Usual hours a day</SectionTitle>
+      <View style={s.chips}>
+        {['7.6', '8', '9', '10'].map((v) => (
+          <Pressable key={v} onPress={() => setHours(v)} style={chip(hours === v)} accessibilityRole="radio" accessibilityState={{ selected: hours === v }}>
+            <Text style={chipText(hours === v)}>{v} h</Text>
+          </Pressable>
+        ))}
+        <TextInput
+          value={['7.6', '8', '9', '10'].includes(hours) ? '' : hours}
+          onChangeText={setHours}
+          placeholder="Other"
+          placeholderTextColor={colors.sub}
+          keyboardType="decimal-pad"
+          style={[s.chip, s.chipInput]}
+          accessibilityLabel="Other hours a day"
+        />
+      </View>
+      <Text style={s.note}>{total !== null ? `${total} h a week. Overtime still starts after ${RULES.overtimeAfterMins / 60} h in a day.` : 'Type hours, like 7.5'}</Text>
+      <SectionTitle>Pay week starts on</SectionTitle>
+      <View style={s.chips}>
+        {ORDER.map((d) => (
+          <Pressable key={d} onPress={() => setStart(d)} style={[...chip(start === d), s.dayChip]} accessibilityRole="radio" accessibilityState={{ selected: start === d }} accessibilityLabel={`Pay week starts ${DAY_SHORT[d]}`}>
+            <Text style={chipText(start === d)}>{DAY_SHORT[d]}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={s.buttons}>
+        <Button
+          title="Save"
+          onPress={async () => {
+            if (!days.length) return setErr('Pick at least one day');
+            if (!valid) return setErr('Type your usual hours, like 7.6');
+            await updateSettings({ workWeek: { days, hoursPerDay: h, startDay: start } });
+            close();
+          }}
+        />
+      </View>
+      {err ? <Text style={s.msg}>{err}</Text> : null}
+      <Pressable
+        onPress={async () => {
+          await updateSettings({ workWeek: undefined });
+          close();
+        }}
+        style={s.again}
+        accessibilityRole="button"
+      >
+        <Text style={s.againText}>Reset to Mon – Fri, {DEFAULT_WORK_WEEK.hoursPerDay} h, Thu – Wed</Text>
+      </Pressable>
+    </Sheet>
+  );
+}
+
 function Row({ label, value, right, last }: { label: string; value?: string; right?: React.ReactNode; last?: boolean }) {
   return (
     <View style={[s.row, !last && s.divider]}>
@@ -426,5 +567,7 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: { fontSize: 17, color: colors.text, paddingVertical: 4 },
+  dayChip: { paddingHorizontal: 0, width: 52, alignItems: 'center' },
+  chipInput: { width: 84, fontSize: 16, fontWeight: '700', color: colors.text, textAlign: 'center', paddingVertical: 9 },
 });
 

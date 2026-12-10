@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
 import { setOrdinaryRate } from '../engine/rates';
+import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
@@ -104,6 +105,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     settingsRef.current = s;
     setOrdinaryRate(s.payRate);
+    setWorkWeek(s.workWeek);
     setSettingsState(s);
     setPhotoState(await getPhoto());
     await setupNotifications();
@@ -174,6 +176,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await setWeekReminder(next.weekReminder);
       }
       if ('payRate' in patch) setOrdinaryRate(next.payRate);
+      if ('workWeek' in patch) {
+        setWorkWeek(next.workWeek);
+        await setWeekReminder(next.weekReminder); // the pay week's last day may have moved
+      }
       settingsRef.current = next;
       setSettingsState(next);
       await saveSettings(next);

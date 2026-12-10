@@ -79,6 +79,18 @@
         {
           "widgets": [
             {
+              "name": "SmoroNow",
+              "displayName": "Smoro now",
+              "description": "What you're doing now and for how long",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ]
+              }
+            },
+            {
               "name": "SmoroWeek",
               "displayName": "Smoro week",
               "description": "This pay week's hours and today's status",

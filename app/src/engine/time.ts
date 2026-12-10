@@ -1,3 +1,4 @@
+import { workWeek } from './workWeek';
 // All times are Australia/Brisbane: UTC+10, no daylight saving.
 // Times are stored as epoch milliseconds. Days are "YYYY-MM-DD" keys.
 
@@ -46,8 +47,9 @@ export function daysBetween(a: string, b: string): number {
 }
 
 /** Pay weeks run Thursday to Wednesday. Returns the Thursday. */
+/** First day of the pay week holding `day` (Thursday unless changed in Profile > Work week). */
 export function payWeekStart(day: string): string {
-  const back = (weekday(day) - 4 + 7) % 7;
+  const back = (weekday(day) - workWeek().startDay + 7) % 7;
   return addDays(day, -back);
 }
 

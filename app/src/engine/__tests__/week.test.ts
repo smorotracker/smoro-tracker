@@ -2,7 +2,8 @@ import { computeDay, pay } from '../day';
 import { demoPings, demoPlaces } from '../demo';
 import { addDays, at } from '../time';
 import { DayResult } from '../types';
-import { daysCsv, summariseWeek, timesheetText, WEEK_TARGET_MINS } from '../week';
+import { daysCsv, summariseWeek, timesheetText } from '../week';
+import { weekTargetMins } from '../workWeek';
 
 const THU = '2026-12-03';
 const TUE = '2026-12-08';
@@ -33,7 +34,7 @@ describe('week summary', () => {
   });
 
   it('counts hours left against a 38 hour week', () => {
-    expect(WEEK_TARGET_MINS).toBe(38 * 60);
+    expect(weekTargetMins()).toBe(38 * 60);
     expect(w.leftMins).toBe(Math.max(0, 38 * 60 - w.paidMins));
   });
 

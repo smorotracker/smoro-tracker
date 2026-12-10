@@ -1,3 +1,4 @@
+import { workWeek } from '../engine/workWeek';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { shiftAlert } from '../engine/insights';
@@ -87,7 +88,8 @@ export async function setWeekReminder(on: boolean) {
     await Notifications.scheduleNotificationAsync({
       identifier: WEEK_CHECK_ID,
       content: { title: 'Pay week ends today', body: 'Take 10 seconds to check your hours in Smoro.' },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: 4, hour: 17, minute: 0 }, // 1 = Sunday
+      // Last day of the pay week, 5 pm. Expo counts 1 = Sunday.
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: ((workWeek().startDay + 6) % 7) + 1, hour: 17, minute: 0 },
     });
   } catch {
     // Not allowed or not supported: the reminder is a nice-to-have.
