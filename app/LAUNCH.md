@@ -73,6 +73,7 @@ Everything else
 - [ ] Cancel in Manage subscription: Pro turns off after it ends, free features keep working.
 - [ ] Switch monthly to yearly works.
 - [ ] Large text (Settings › Display › Text Size, biggest): nothing cut off.
+- [ ] Wholesaler question: stop 3+ min at a wholesaler (e.g. Middy's): "Were you at …?" arrives once. Yes saves it (Locations shows it). Stop at a bakery next door: no question. Say No once: never asked there again.
 - [ ] Face ID lock: turn on in Profile › Security, close the app, reopen: asks for Face ID; cancel falls back to passcode; tracking still records while locked.
 - [ ] Profile photo: pick from Photos, crop square, shows on Workday; survives an app restart.
 - [ ] VoiceOver: every button reads sensibly.

@@ -2,6 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demoPlaces } from '../engine/demo';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
 import type { WorkWeek } from '../engine/workWeek';
+import type { LatLon } from '../engine/geo';
+
+/** A possible wholesaler stop waiting for a Yes/No ("Were you at L&H Southport?"). */
+export type WsAsk = { id: string; brand: string; name: string; lat: number; lon: number; arrive: number };
+
+// Demo: one sample question so the preview shows the card. Made-up spot near Molendinar.
+const DEMO_WS: WsAsk[] = [{ id: 'demo-ws', brand: "Middy's", name: "Middy's Molendinar", lat: -27.9735, lon: 153.3605, arrive: Date.parse('2026-12-09T06:41:00+10:00') }];
 
 // Everything is kept on the phone. One key per day for pings.
 // Demo mode keeps its edits under a separate prefix so it never touches real data.
@@ -74,6 +81,12 @@ export function makeStore(demo: boolean) {
     // Demo places start as the sample ones; edits to them stay in demo.
     getPlaces: () => getJSON<Place[]>(k('places'), demo ? demoPlaces : []),
     savePlaces: (p: Place[]) => setJSON(k('places'), p),
+    getWsPending: () => getJSON<WsAsk[]>(k('wsPending'), demo ? DEMO_WS : []),
+    saveWsPending: (a: WsAsk[]) => setJSON(k('wsPending'), a),
+    getWsDeclined: () => getJSON<LatLon[]>(k('wsDeclined'), []),
+    saveWsDeclined: (d: LatLon[]) => setJSON(k('wsDeclined'), d),
+    getWsChecked: () => getJSON<string[]>(k('wsChecked'), []),
+    saveWsChecked: (c: string[]) => setJSON(k('wsChecked'), c.slice(-300)),
     getOverrides: (day: string) => getJSON<Overrides>(k(`ov:${day}`), {}),
     saveOverrides: (day: string, o: Overrides) => setJSON(k(`ov:${day}`), o),
     getDayOff: (day: string) => getJSON<DayOff | null>(k(`off:${day}`), null),

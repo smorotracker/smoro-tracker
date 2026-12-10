@@ -9,7 +9,8 @@ import { loadDay, peekDay, runCloser } from '../services/days';
 import { proActive, storeAvailable } from '../services/purchases';
 import { clockOffOverrides, clockOnOverrides, setLongShiftReminder } from '../services/clock';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
-import { DEFAULT_SETTINGS, getPhoto, getSettings, makeStore, savePhoto, saveSettings, Settings } from '../services/store';
+import { DEFAULT_SETTINGS, getPhoto, getSettings, makeStore, savePhoto, saveSettings, Settings, WsAsk } from '../services/store';
+import { answerWholesaler } from '../services/wholesalers';
 import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
 
 type TimeField = 'start' | 'finish' | 'lunchMins';
@@ -38,6 +39,8 @@ type Ctx = {
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
   updatePlace: (id: string, patch: Partial<Pick<Place, 'name' | 'kind' | 'radius'>>) => Promise<void>;
   photo: string | null;
+  wsAsks: WsAsk[]; // "Were you at L&H Southport?" waiting for an answer
+  answerWholesaler: (id: string, yes: boolean) => Promise<void>;
   setPhoto: (uri: string | null) => Promise<void>;
   removePlace: (id: string) => Promise<void>;
   reload: () => Promise<void>; // after a restore: read settings and data again
@@ -78,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<Place[]>([]);
   const [lastPing, setLastPing] = useState<Ping | null>(null);
   const [photo, setPhotoState] = useState<string | null>(null);
+  const [wsAsks, setWsAsks] = useState<WsAsk[]>([]);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const canTrack = Platform.OS !== 'web';
@@ -91,6 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (today.askEarlyHome) await askEarlyHome(today.day, s.demo);
     const st = makeStore(s.demo);
     setPlaces(await st.getPlaces());
+    setWsAsks(await st.getWsPending());
     setLastPing(await st.getLastPing());
     setNow(Date.now());
     bump();
@@ -269,6 +274,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       bump();
     },
     photo,
+    wsAsks,
+    async answerWholesaler(id, yes) {
+      const saved = await answerWholesaler(id, yes, settingsRef.current.demo);
+      if (saved && !settingsRef.current.demo) await refreshFences();
+      await closeAndAsk();
+    },
     async setPhoto(uri) {
       setPhotoState(uri);
       await savePhoto(uri);

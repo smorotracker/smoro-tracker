@@ -1,0 +1,8 @@
+{
+  "name": "smoro-poi",
+  "version": "1.0.0",
+  "description": "Nearby businesses from Apple Maps, looked up on the phone",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}
