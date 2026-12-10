@@ -98,3 +98,15 @@ describe('Muse case: one ping is a moment, not a stay', () => {
     expect(r.shift).toBeNull();
   });
 });
+
+describe('Muse idea: fuzzy GPS fixes are ignored', () => {
+  it('a 1 km cell-tower fix at a site never starts the day', () => {
+    const ps: Ping[] = [
+      ...pings([[HOME, '00:05', '06:00']]),
+      ...[0, 10, 20, 30, 40].map((m) => ({ t: hm('06:30') + m * MIN, ...JOB_A, acc: 1000 })),
+      ...pings([[HOME, '07:20', '12:00']]),
+    ];
+    const r = computeDay({ day: TUE, pings: ps, places, now: hm('12:00') });
+    expect(r.shift).toBeNull();
+  });
+});
