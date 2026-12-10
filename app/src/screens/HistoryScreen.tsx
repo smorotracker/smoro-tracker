@@ -10,6 +10,7 @@ import { shareText } from '../services/share';
 import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
+import { HoursCheckCard } from '../components/HoursCheckCard';
 import { MonthView } from '../components/MonthView';
 import { PayScreen } from './PayScreen';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
@@ -132,6 +133,7 @@ export function HistoryScreen() {
                   />
                 )
               )}
+              {!future && week && <HoursCheckCard days={days} week={week} onOpenDay={(day) => setOpenKey(day)} />}
               {!future && week && week.daysWorked > 0 && (
                 <Pressable style={({ pressed }) => [s.send, pressed && { opacity: 0.8 }]} onPress={send} accessibilityRole="button">
                   <Feather name="share" size={20} color={colors.bg} />
