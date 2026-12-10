@@ -1,7 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
 import { fullDayAt } from '../engine/insights';
 import { ClockButton } from './ClockButton';
@@ -12,6 +11,7 @@ import { clock, colors, hm, radius } from '../theme';
 import { DayOffSheet } from './DayOffSheet';
 import { FixTimesSheet } from './FixTimesSheet';
 import { ProfileButton } from './Avatar';
+import { addressFor } from '../services/address';
 import { MapCard } from './map/MapCard';
 import { NoteCard } from './NoteCard';
 import { stopsFor, tripsFor, useReplay } from './map/shared';
@@ -31,15 +31,11 @@ function useAddress(row?: RouteRow) {
   const [addr, setAddr] = useState<string | null>(null);
   useEffect(() => {
     setAddr(null);
-    if (!row || row.lat === undefined || row.lon === undefined || Platform.OS === 'web') return;
+    if (!row || row.lat === undefined || row.lon === undefined) return;
     let live = true;
-    Location.reverseGeocodeAsync({ latitude: row.lat, longitude: row.lon })
-      .then(([a]) => {
-        if (!live || !a) return;
-        const street = [a.streetNumber, a.street].filter(Boolean).join(' ');
-        setAddr([street, a.district ?? a.city].filter(Boolean).join(',\n'));
-      })
-      .catch(() => {});
+    void addressFor(row.lat, row.lon).then((a) => {
+      if (live && a) setAddr([a.street, a.suburb].filter(Boolean).join(',\n'));
+    });
     return () => {
       live = false;
     };

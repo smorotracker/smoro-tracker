@@ -1,12 +1,10 @@
 import { pay } from './day';
-import { RULES } from './rules';
 import { addDays, DAY_SHORT, TZ_OFFSET_MS, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 
 // One pay week (Thu–Wed) added up. Display only: never changes a day's times.
 
-/** Full week of ordinary hours: 5 days of the overtime threshold (38h). */
-export const WEEK_TARGET_MINS = RULES.overtimeAfterMins * 5;
+import { weekTargetMins } from './workWeek';
 
 export type WeekDay = {
   day: string;
@@ -54,8 +52,8 @@ export function summariseWeek(days: DayResult[], today: string): WeekSummary {
     pay: worked.reduce((a, d) => a + pay(d.paidMins).pay, 0),
     daysWorked: worked.length,
     needsCheck: out.filter((d) => d.needsCheck).length,
-    targetMins: WEEK_TARGET_MINS,
-    leftMins: Math.max(0, WEEK_TARGET_MINS - paidMins),
+    targetMins: weekTargetMins(),
+    leftMins: Math.max(0, weekTargetMins() - paidMins),
   };
 }
 

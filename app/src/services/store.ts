@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demoPlaces } from '../engine/demo';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
+import type { WorkWeek } from '../engine/workWeek';
 
 // Everything is kept on the phone. One key per day for pings.
 // Demo mode keeps its edits under a separate prefix so it never touches real data.
@@ -19,6 +20,7 @@ export type Settings = {
   payRate?: number; // ordinary $/h; empty = the default rate
   profileTrade?: string; // e.g. Electrical apprentice
   lock?: boolean; // Face ID to open the app
+  workWeek?: Partial<WorkWeek>; // days, usual hours, pay week start (Profile > Work week)
 };
 
 export type DayMeta = {
