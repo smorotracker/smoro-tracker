@@ -1,12 +1,13 @@
-// Web preview map: a drawn stand-in on a pale grey ground (the preview can't load map tiles).
+// Web preview map: a drawn stand-in (rough Gold Coast basemap) because the preview can't load map tiles.
 // On iPhone, MapCard.native.tsx is used instead (Esri World Light Gray Base tiles).
 // Resting map: fitted still snapshot of the whole day with the "Draw, then sweep" line.
 // Replay Day (codie's spec, 10 Dec 2026): Play flies stop to stop. Display only: no data changes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { colors } from '../../theme';
 import { mapStyles, ReplayButton, ReplayLabel } from './ReplayLabel';
+import { BROADWATER, localStreets, OCEAN, RIVERS, ROADS, SUBURBS } from './goldCoast';
 import { RouteLine } from './RouteLine';
 import {
   DOT,
@@ -31,6 +32,7 @@ const H = 260;
 const PAD = 30;
 const PAD_TOP = 64; // room for the Play button
 const FONT = 'Helvetica, Arial, sans-serif';
+const WATER = '#CFD8DE';
 const STOP_METRES = 1500; // width of the view when zoomed in on a stop
 const M_PER_DEG = 111320;
 
@@ -133,22 +135,63 @@ export function MapCard({ rows, trips, replay }: Props) {
   const { state, playing } = replay;
   const current = replay.current(stops);
   const jobPts = jobPins.map((j) => project(j));
-  // The pale ground's grid moves with the camera so flights feel like flights.
-  const ox = (((-cam.x * cam.s + W / 2) % 40) + 40) % 40;
-  const oy = (((-cam.y * cam.s + H / 2) % 40) + 40) % 40;
+  const pt = (q: [number, number]) => project({ lat: q[0], lon: q[1] });
+  const line = (pts: [number, number][]) => pts.map((q) => { const p = pt(q); return `${p.x},${p.y}`; }).join(' ');
+  // Close up, show made-up local streets so a stop doesn't sit on a blank page.
+  const k = world.k;
+  const viewKm = (W / cam.s) * (M_PER_DEG / 1000);
+  const streetFade = Math.max(0, Math.min(1, (6 - viewKm) / 3));
+  const streets =
+    streetFade > 0
+      ? localStreets(-(cam.y + H / 2 / cam.s), -(cam.y - H / 2 / cam.s), (cam.x - W / 2 / cam.s) / k, (cam.x + W / 2 / cam.s) / k)
+      : [];
+  // Suburb names: skip any that would sit on a pin or a place label.
+  const busy = [
+    ...jobPts.map((p) => ({ x: p.x - 16, y: p.y - 16, w: 32, h: 32 })),
+    ...placePins.map((p) => {
+      const q = project(p);
+      return labelBox(q.x, q.y, labelWidth(p.label), sides[p.key] ?? 'right');
+    }),
+    ...placePins.map((p) => {
+      const q = project(p);
+      return { x: q.x - 10, y: q.y - 10, w: 20, h: 20 };
+    }),
+  ];
+  const suburbs = SUBURBS.map((sb) => ({ ...sb, ...project(sb) })).filter((sb) => {
+    const w = sb.name.length * (sb.big ? 6.6 : 6) + 4;
+    const b = { x: sb.x - w / 2, y: sb.y - 8, w, h: 14 };
+    if (b.x < 2 || b.x + b.w > W - 2 || b.y < 2 || b.y + b.h > H - 2) return false;
+    return !busy.some((o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  });
 
   return (
     <View style={mapStyles.card}>
       <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
         <Rect x="0" y="0" width={W} height={H} fill={colors.mapLand} />
-        <G stroke="#F7F7F7" strokeWidth={1}>
-          {Array.from({ length: 10 }, (_, i) => (
-            <Polyline key={`v${i}`} points={`${ox + i * 40 - 40},0 ${ox + i * 40 - 40},${H}`} />
-          ))}
-          {Array.from({ length: 8 }, (_, i) => (
-            <Polyline key={`h${i}`} points={`0,${oy + i * 40 - 40} ${W},${oy + i * 40 - 40}`} />
-          ))}
-        </G>
+        {/* Preview-only Gold Coast basemap (rough). The iPhone shows real Esri tiles instead. */}
+        <Polygon points={line(OCEAN)} fill={WATER} />
+        <Polygon points={line(BROADWATER)} fill={WATER} />
+        {RIVERS.map((r, i) => (
+          <Polyline key={`r${i}`} points={line(r)} fill="none" stroke={WATER} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {streets.length > 0 && (
+          <G opacity={streetFade}>
+            {streets.map((seg, i) => (
+              <Polyline key={`st${i}`} points={line(seg)} fill="none" stroke="#FAFAFA" strokeWidth={2} strokeLinecap="round" />
+            ))}
+          </G>
+        )}
+        {ROADS.map((r, i) => (
+          <Polyline key={`rc${i}`} points={line(r.pts)} fill="none" stroke="#D9D9D9" strokeWidth={r.kind === 'motorway' ? 6.5 : 4.5} strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {ROADS.map((r, i) => (
+          <Polyline key={`rf${i}`} points={line(r.pts)} fill="none" stroke="#FFFFFF" strokeWidth={r.kind === 'motorway' ? 4.5 : 2.5} strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {suburbs.map((sb) => (
+          <SvgText key={sb.name} x={sb.x} y={sb.y + 4} fontSize={sb.big ? 11 : 10} fontWeight={sb.big ? '600' : '400'} fontFamily={FONT} textAnchor="middle" fill="#8E949A" letterSpacing={0.3}>
+            {sb.name}
+          </SvgText>
+        ))}
 
         {playing &&
           trips.map((t, i) => {

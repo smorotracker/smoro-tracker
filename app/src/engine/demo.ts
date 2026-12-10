@@ -3,9 +3,9 @@ import { at, dayStart, DAY_MS, isWeekday, MIN } from './time';
 import { Ping, Place } from './types';
 
 // Made-up sample pings so the app can be tried without real tracking.
-// Locations are random spots around Brisbane, not real addresses.
+// Locations are random spots around the Gold Coast, not real addresses.
 
-const BASE = { lat: -27.47, lon: 153.02 };
+const BASE = { lat: -27.98, lon: 153.31 };
 const off = (dLatKm: number, dLonKm: number): LatLon => ({
   lat: BASE.lat + dLatKm / 111,
   lon: BASE.lon + dLonKm / 98.5,
@@ -46,7 +46,7 @@ export function demoPings(day: string, now: number): Ping[] {
     return pings;
   }
 
-  const job = () => off(-12 + r() * 24, -10 + r() * 22);
+  const job = () => off(-12 + r() * 24, -10 + r() * 19); // stays inland of the Broadwater
   const legs: Leg[] = [{ to: place('shed'), stayMins: 15 + Math.floor(r() * 20) }];
   legs.push({ to: job(), stayMins: 180 + Math.floor(r() * 60) });
   if (r() < 0.6) legs.push({ to: place(r() < 0.5 ? 'lh' : 'haymans'), stayMins: 12 + Math.floor(r() * 15) });
