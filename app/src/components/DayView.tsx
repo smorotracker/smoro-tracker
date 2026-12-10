@@ -13,7 +13,7 @@ import { DayOffSheet } from './DayOffSheet';
 import { FixTimesSheet } from './FixTimesSheet';
 import { MapCard } from './map/MapCard';
 import { NoteCard } from './NoteCard';
-import { tripsFor, useReplay } from './map/shared';
+import { stopsFor, tripsFor, useReplay } from './map/shared';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const t = (v: number) => clock(fmtTime(v));
@@ -69,7 +69,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
   const [offOpen, setOffOpen] = useState(false);
   const trips = useMemo(() => tripsFor(r.rows, r.path), [r.rows, r.path]);
   const replay = useReplay(trips);
-  const stops = r.rows.filter((x) => x.kind !== 'transit' && x.lat !== undefined);
+  const stops = useMemo(() => stopsFor(r.rows), [r.rows]);
   const sh = r.shift;
   const route = [...r.rows].reverse(); // latest on top, Home at the bottom
 
@@ -82,7 +82,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
   const onRowPress = (row: RouteRow) => {
     if (!replay.playing) return;
     const i = stops.indexOf(row);
-    if (i >= 0) replay.jumpTo(i - 1);
+    if (i >= 0) replay.jumpToStop(i); // jump there, then carry on
   };
 
   return (
