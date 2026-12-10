@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { shiftAlert } from '../engine/insights';
 import { DayResult } from '../engine/types';
 import { clockOffFromReminder, setupClockCategory } from './clock';
+import { answerWholesaler, setupWholesalerCategory } from './wholesalers';
 import { makeStore, Settings } from './store';
 
 // Rule 3: home before 3pm -> ask once "finishing early today?"
@@ -25,6 +26,7 @@ export async function setupNotifications() {
     { identifier: 'no', buttonTitle: 'No', options: { opensAppToForeground: false } },
   ]);
   await setupClockCategory();
+  await setupWholesalerCategory();
 }
 
 export async function requestNotificationPermission() {
@@ -68,6 +70,13 @@ export function listenForAnswers(demo: () => boolean, onAnswered: () => void) {
     const left = res.notification.request.content.data?.left as number | undefined;
     if (day && id === 'clockoff' && left) {
       await clockOffFromReminder(day, left, demo());
+      return onAnswered();
+    }
+    const wsId = res.notification.request.content.data?.wsId as string | undefined;
+    if (wsId && (id === 'ws-yes' || id === 'ws-no')) {
+      const saved = await answerWholesaler(wsId, id === 'ws-yes', demo());
+      // A new saved place needs its geofence. Loaded here to keep tracking.ts out of this file's imports.
+      if (saved) await require('./tracking').refreshFences().catch(() => {});
       return onAnswered();
     }
     if (!day || (id !== 'yes' && id !== 'no')) return;

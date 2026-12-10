@@ -78,12 +78,14 @@ function autoDay(input: DayInput, cutoff: number): Auto {
   const path = makePath(pings, start, end);
 
   // Rule 1: clock-on = first work stop arriving 5:00am–12:00pm.
-  // Rule 8: wholesalers only clock on Mon–Fri.
-  const clockOn = rows.find((r) => {
+  // Rule 8: wholesalers only clock on Mon–Fri, and only when the shed or a job follows
+  // (codie, 10 Dec 2026): a supply run on the way to work starts the day; a lone stop doesn't.
+  const clockOn = rows.find((r, i) => {
     if (!WORK.has(r.kind) || r.arrive === undefined) return false;
     const m = minuteOfDay(r.arrive);
     if (r.arrive < start || m < RULES.clockOnFromMin || m > RULES.clockOnToMin) return false;
-    return r.kind !== 'wholesaler' || isWeekday(day);
+    if (r.kind !== 'wholesaler') return true;
+    return isWeekday(day) && rows.slice(i + 1).some((x) => x.kind === 'job' || x.kind === 'shed');
   });
   if (!clockOn) return { rows, path, start: null, finish: null, finishEstimated: false };
 

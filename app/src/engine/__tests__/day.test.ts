@@ -202,6 +202,18 @@ describe('Shed and wholesalers (rules 7, 8)', () => {
     near(r.shift?.start.final, hm(TUE, '06:15'), 0);
     expect(r.rows.map((x) => x.label)).toEqual(['Home', 'Transit', 'L&H', 'Transit', '1st job', 'Transit', 'Home']);
   });
+  it('a lone wholesaler stop (no shed or job after) does not start the day', () => {
+    const r = run(TUE, [[HOME, '00:05', '07:00'], [LH, '07:15', '07:35'], [HOME, '08:00', '23:50']], '12:00');
+    expect(r.shift).toBeNull();
+  });
+  it('a wholesaler stop then the shed starts the day at the wholesaler', () => {
+    const r = run(TUE, [[HOME, '00:05', '06:00'], [LH, '06:15', '06:25'], [SHED, '06:40', '14:00'], [HOME, '14:30', '23:50']], '16:00');
+    near(r.shift?.start.final, hm(TUE, '06:15'), 0);
+  });
+  it('while still at the wholesaler first thing, the day has not started yet', () => {
+    const r = run(TUE, [[HOME, '00:05', '06:00'], [LH, '06:15', '06:40']], '06:30');
+    expect(r.shift).toBeNull();
+  });
   it('a wholesaler cannot clock on at the weekend', () => {
     const r = run(SAT, [[HOME, '00:05', '07:00'], [LH, '07:15', '07:35'], [HOME, '08:00', '23:50']], '12:00');
     expect(r.shift).toBeNull();

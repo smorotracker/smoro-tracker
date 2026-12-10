@@ -10,6 +10,7 @@ import { runCloser } from './days';
 import { askEarlyHome, sendShiftAlert } from './notify';
 import { remindIfLeftWhileOn } from './clock';
 import { syncLiveStatus } from './liveStatus';
+import { findWholesalers } from './wholesalers';
 import { getSettings, makeStore } from './store';
 
 // The new location API has no web version, so it's only loaded on the phone.
@@ -46,6 +47,7 @@ async function afterNewData() {
   else await sendShiftAlert(today, settings);
   await remindIfLeftWhileOn(today, settings);
   await syncLiveStatus(today, null, { demo: settings.demo, inForeground: false });
+  await findWholesalers(today.day, settings);
 }
 
 async function recordPings(pings: Ping[]) {

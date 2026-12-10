@@ -59,7 +59,7 @@ function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
 }
 
 export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean; onTurnOn?: () => void }) {
-  const { answerEarly, settings, clockOn, clockOff } = useApp();
+  const { answerEarly, settings, clockOn, clockOff, wsAsks, answerWholesaler } = useApp();
   const canClock = isToday && !inSheet && r.status !== 'dayoff';
   const trackingOff = isToday && !settings.demo && !settings.tracking && !r.shift && r.status === 'none';
   const [fixOpen, setFixOpen] = useState(false);
@@ -104,6 +104,22 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
               <Text style={s.answerText}>No</Text>
             </Pressable>
           </View>
+        </View>
+      )}
+
+      {isToday && !inSheet && wsAsks[0] && (
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Were you at {wsAsks[0].name}?</Text>
+          <Text style={s.label}>You stopped there at {t(wsAsks[0].arrive)}. Yes saves it as a wholesaler, so stops there count as work.</Text>
+          <View style={s.answerRow}>
+            <Pressable style={s.answer} onPress={() => answerWholesaler(wsAsks[0].id, true)} accessibilityRole="button" accessibilityLabel={`Yes, I was at ${wsAsks[0].name}`}>
+              <Text style={s.answerText}>Yes</Text>
+            </Pressable>
+            <Pressable style={s.answer} onPress={() => answerWholesaler(wsAsks[0].id, false)} accessibilityRole="button" accessibilityLabel="No, don't ask about this spot again">
+              <Text style={s.answerText}>No</Text>
+            </Pressable>
+          </View>
+          <Text style={s.wsNote}>No = I won't ask about this spot again.</Text>
         </View>
       )}
 
@@ -293,6 +309,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
 }
 
 const s = StyleSheet.create({
+  wsNote: { fontSize: 13, color: colors.sub, marginTop: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 20, marginBottom: 16, gap: 12 },
   verify: { color: colors.amber, fontSize: 15, fontWeight: '700', marginTop: 10 },
   title: { flex: 1, fontSize: 26, lineHeight: 31, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
