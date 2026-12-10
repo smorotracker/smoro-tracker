@@ -54,6 +54,17 @@
             ]
           }
         ]
+      },
+      "entitlements": {
+        "com.apple.developer.icloud-container-identifiers": [
+          "iCloud.com.smoro.tracker"
+        ],
+        "com.apple.developer.icloud-services": [
+          "CloudDocuments"
+        ],
+        "com.apple.developer.ubiquity-container-identifiers": [
+          "iCloud.com.smoro.tracker"
+        ]
       }
     },
     "web": {
@@ -116,7 +127,8 @@
         {
           "faceIDPermission": "Smoro uses Face ID to unlock the app when you turn on the lock in your profile."
         }
-      ]
+      ],
+      "./plugins/withClockIntents"
     ],
     "scheme": "smoro",
     "splash": {

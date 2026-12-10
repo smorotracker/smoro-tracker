@@ -1,0 +1,8 @@
+{
+  "name": "smoro-intents",
+  "version": "1.0.0",
+  "description": "Siri and Shortcuts clock on and off",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}

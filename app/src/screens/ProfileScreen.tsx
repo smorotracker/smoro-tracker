@@ -1,7 +1,7 @@
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../components/Avatar';
 import { WidgetPreviewSheet } from '../components/WidgetPreview';
@@ -9,10 +9,12 @@ import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { rates } from '../engine/rates';
+import { AuState, holidayState, STATE_NAMES, STATES } from '../engine/holidays';
 import { RULES } from '../engine/rules';
-import { DAY_SHORT, dayKey, fmtMins, MIN } from '../engine/time';
+import { DAY_SHORT, dayKey, fmtDayShort, fmtMins, fmtTime, MIN } from '../engine/time';
 import { DEFAULT_WORK_WEEK, fmtHours, weekTargetMins, workWeek } from '../engine/workWeek';
 import { makeBackup, unpackBackup } from '../services/backup';
+import { backupToCloud, CLOUD_WHY, cloudOn, cloudReady, lastCloudBackup, restoreFromCloud } from '../services/icloud';
 import { loadRange } from '../services/days';
 import { daysCsv } from '../engine/week';
 import { fyStart } from '../engine/totals';
@@ -32,7 +34,7 @@ const FIELDS: Record<TextField, { label: string; placeholder: string; multiline?
 
 /** Profile: photo, account info, security, then everything that used to be the Settings tab. */
 export function ProfileScreen({ onBack }: { onBack: () => void }) {
-  const { settings, updateSettings, lastPing, now, canTrack, photo, setPhoto } = useApp();
+  const { settings, updateSettings, lastPing, now, canTrack, photo, setPhoto, reload } = useApp();
   const [field, setField] = useState<TextField | null>(null);
   const [lockMsg, setLockMsg] = useState('');
   const [msg, setMsg] = useState('');
@@ -40,9 +42,44 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [dataMsg, setDataMsg] = useState('');
-  const [rateOpen, setRateOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState<RateField | null>(null);
+  const [stateOpen, setStateOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const [cloudAt, setCloudAt] = useState<number | null>(null);
+  const [cloudSure, setCloudSure] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  useEffect(() => {
+    void lastCloudBackup().then(setCloudAt);
+  }, []);
+
+  const cloudNow = async () => {
+    if (settings.demo) return setDataMsg('Demo data is never backed up. Turn on tracking first.');
+    setCloudBusy(true);
+    setDataMsg('Backing up to iCloud…');
+    const r = await backupToCloud();
+    setCloudBusy(false);
+    if (r.ok) {
+      setCloudAt(r.at);
+      setDataMsg(`Backed up to iCloud: ${r.days} day${r.days === 1 ? '' : 's'} of tracking.`);
+    } else setDataMsg(CLOUD_WHY[r.why]);
+  };
+
+  const cloudRestore = async () => {
+    if (!cloudReady()) return setDataMsg(CLOUD_WHY.unavailable);
+    if (!cloudSure) {
+      setCloudSure(true);
+      return setDataMsg('Days in the iCloud backup replace the same days on this phone. Tap Restore again to go ahead.');
+    }
+    setCloudSure(false);
+    setCloudBusy(true);
+    setDataMsg('Getting your backup from iCloud…');
+    const r = await restoreFromCloud({ onboarded: true, tracking: settings.tracking && !settings.demo });
+    setCloudBusy(false);
+    if (!r.ok) return setDataMsg(r.message ?? CLOUD_WHY[r.why]);
+    await reload();
+    setDataMsg(`Restored ${r.days} day${r.days === 1 ? '' : 's'} from iCloud.`);
+  };
 
   const exportCsv = async () => {
     setDataMsg('Getting your days…');
@@ -175,25 +212,35 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
 
       <SectionTitle>Pay</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Pressable onPress={() => setRateOpen(true)} accessibilityRole="button" accessibilityLabel="Change your pay rate">
-          <Row
-            label="Your rate"
-            right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={s.value}>${rates().ordinary.toFixed(2)}/h</Text>
-                <Feather name="edit-2" size={16} color={colors.orange} />
-              </View>
-            }
-          />
-        </Pressable>
+        {RATE_FIELDS.map((f) => {
+          const v = f === 'payRate' ? rates().ordinary : settings[f];
+          return (
+            <Pressable key={f} onPress={() => setRateOpen(f)} accessibilityRole="button" accessibilityLabel={`Change ${RATE_INFO[f].label}`}>
+              <Row
+                label={RATE_INFO[f].label}
+                right={
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[s.value, v === undefined && { color: colors.sub }]}>{v === undefined ? 'Not set' : `$${v.toFixed(2)}/h`}</Text>
+                    <Feather name="edit-2" size={16} color={colors.orange} />
+                  </View>
+                }
+              />
+            </Pressable>
+          );
+        })}
         <Row label="Overtime" value={`$${(rates().overtime + 1e-9).toFixed(2)}/h · time and a half`} />
         <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} last />
       </Card>
+      <Text style={s.note}>Use the rates on your payslip or award. A day with no rate set is paid like a weekday. Weekend and holiday rates cover the whole day, so no overtime is added.</Text>
 
-      <SectionTitle>Calendar</SectionTitle>
+      <SectionTitle>Public holidays</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
-        <Row label="QLD public holidays" right={<Switch accessibilityLabel="QLD public holidays" value={settings.holidays} onValueChange={(v) => void updateSettings({ holidays: v })} {...sw} />} last />
+        <Row label="Show public holidays" right={<Switch accessibilityLabel="Show public holidays" value={settings.holidays} onValueChange={(v) => void updateSettings({ holidays: v })} {...sw} />} />
+        <Pressable onPress={() => setStateOpen(true)} accessibilityRole="button" accessibilityLabel="Change your state">
+          <Row label="State" right={<Edit text={STATE_NAMES[holidayState()]} />} last />
+        </Pressable>
       </Card>
+      <Text style={s.note}>State-wide days only. Local show days aren't included: mark those as a day off or fix the times yourself.</Text>
 
       <SectionTitle>Reminders</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
@@ -216,6 +263,13 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
         </Pressable>
       </Card>
 
+      <SectionTitle>Siri and Action Button</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row label="Clock on" value={'"Clock on with Smoro"'} />
+        <Row label="Clock off" value={'"Clock off with Smoro"'} last />
+      </Card>
+      <Text style={s.note}>Say it to Siri, or add it in the Shortcuts app. For the Action Button: iPhone Settings › Action Button › Shortcut › Smoro.</Text>
+
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
@@ -225,17 +279,35 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
 
       <SectionTitle>Your data</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
+        <Row
+          label="iCloud backup"
+          right={<Switch accessibilityLabel="iCloud backup" value={settings.icloudBackup !== false} onValueChange={(v) => void updateSettings({ icloudBackup: v }).then(() => (v && !settings.demo ? cloudNow() : undefined))} {...sw} />}
+        />
+        <Pressable onPress={cloudNow} disabled={cloudBusy} accessibilityRole="button" accessibilityLabel="Back up to iCloud now">
+          <Row
+            label="Back up now"
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={[s.value, { color: colors.sub }]}>{cloudAt ? `${fmtDayShort(dayKey(cloudAt))}, ${fmtTime(cloudAt)}` : settings.demo ? 'Demo' : cloudOn(settings) ? 'Not yet' : 'Off'}</Text>
+                <Feather name="upload-cloud" size={20} color={colors.orange} />
+              </View>
+            }
+          />
+        </Pressable>
+        <Pressable onPress={cloudRestore} disabled={cloudBusy} accessibilityRole="button" accessibilityLabel="Restore from iCloud">
+          <Row label={cloudSure ? 'Tap to restore from iCloud' : 'Restore from iCloud'} right={<Feather name="download-cloud" size={20} color={colors.orange} />} />
+        </Pressable>
         <Pressable onPress={backup} accessibilityRole="button">
-          <Row label="Back up my data" right={<Feather name="share" size={20} color={colors.orange} />} />
+          <Row label="Send a backup file" right={<Feather name="share" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={() => setRestoreOpen(true)} accessibilityRole="button">
-          <Row label="Restore a backup" right={<Feather name="download" size={20} color={colors.orange} />} />
+          <Row label="Restore a backup file" right={<Feather name="download" size={20} color={colors.orange} />} />
         </Pressable>
         <Pressable onPress={exportCsv} accessibilityRole="button">
           <Row label="Hours for a spreadsheet" right={<Feather name="grid" size={20} color={colors.orange} />} last />
         </Pressable>
       </Card>
-      <Text style={s.note}>{dataMsg || 'Your hours stay on this phone. Send a backup to yourself now and then.'}</Text>
+      <Text style={s.note}>{dataMsg || settings.icloudBackup !== false ? 'Backs up to your own iCloud once a day. Smoro never sees it. A new phone can restore it on the welcome screen.' : 'Your hours stay on this phone. Turn on iCloud backup, or send a backup to yourself now and then.'}</Text>
 
       <Pressable onPress={() => void updateSettings({ onboarded: false })} style={s.again} accessibilityRole="button">
         <Text style={s.againText}>Show welcome screens</Text>
@@ -247,7 +319,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <TextSheet field={field} onClose={() => setField(null)} />
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
-      <RateSheet visible={rateOpen} onClose={() => setRateOpen(false)} />
+      <RateSheet field={rateOpen} onClose={() => setRateOpen(null)} />
+      <StateSheet visible={stateOpen} onClose={() => setStateOpen(false)} />
       <WorkWeekSheet visible={weekOpen} onClose={() => setWeekOpen(false)} />
       <WidgetPreviewSheet visible={widgetsOpen} onClose={() => setWidgetsOpen(false)} />
     </ScrollView>
@@ -308,8 +381,17 @@ function RestoreSheet({ visible, onClose }: { visible: boolean; onClose: () => v
   );
 }
 
-/** Set your own hourly rate (before tax). Overtime follows at time and a half. */
-function RateSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+type RateField = 'payRate' | 'satRate' | 'sunRate' | 'holidayRate';
+const RATE_FIELDS: RateField[] = ['payRate', 'satRate', 'sunRate', 'holidayRate'];
+const RATE_INFO: Record<RateField, { label: string; title: string; note: string }> = {
+  payRate: { label: 'Your rate', title: 'Your pay rate', note: "Your ordinary hourly rate before tax. It's on your payslip or your award." },
+  satRate: { label: 'Saturday rate', title: 'Saturday rate', note: 'What you get an hour for Saturday work, before tax. Check your payslip or award.' },
+  sunRate: { label: 'Sunday rate', title: 'Sunday rate', note: 'What you get an hour for Sunday work, before tax. Check your payslip or award.' },
+  holidayRate: { label: 'Public holiday rate', title: 'Public holiday rate', note: 'What you get an hour for working a public holiday, before tax. Check your payslip or award.' },
+};
+
+/** Set one of your own hourly rates (before tax). Overtime follows the ordinary rate at time and a half. */
+function RateSheet({ field, onClose }: { field: RateField | null; onClose: () => void }) {
   const { settings, updateSettings } = useApp();
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
@@ -318,19 +400,23 @@ function RateSheet({ visible, onClose }: { visible: boolean; onClose: () => void
     setErr('');
     onClose();
   };
+  const info = field ? RATE_INFO[field] : RATE_INFO.payRate;
+  const current = field === 'payRate' ? rates().ordinary : field ? settings[field] : undefined;
   return (
-    <Sheet visible={visible} title="Your pay rate" onClose={close}>
-      <Text style={[s.note, { marginHorizontal: 20 }]}>Your ordinary hourly rate before tax. It's on your payslip or your award.</Text>
+    <Sheet visible={!!field} title={info.title} onClose={close}>
+      <Text style={[s.note, { marginHorizontal: 20 }]}>{info.note}</Text>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={s.label}>$</Text>
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder={rates().ordinary.toFixed(2)}
+            placeholder={current !== undefined ? current.toFixed(2) : '0.00'}
+            placeholderTextColor={colors.sub}
             keyboardType="decimal-pad"
             style={[s.input, { flex: 1, minWidth: 0 }]}
             autoFocus
+            accessibilityLabel={info.title}
           />
           <Text style={s.value}>an hour</Text>
         </View>
@@ -339,26 +425,51 @@ function RateSheet({ visible, onClose }: { visible: boolean; onClose: () => void
         <Button
           title="Save"
           onPress={async () => {
+            if (!field) return;
             const n = Number(text.replace(/[$,\s]/g, ''));
             if (!(n > 0 && n < 1000)) return setErr('Type your rate, like 24.50');
-            await updateSettings({ payRate: Math.round(n * 100) / 100 });
+            await updateSettings({ [field]: Math.round(n * 100) / 100 });
             close();
           }}
         />
       </View>
-      {settings.payRate !== undefined && (
+      {field && settings[field] !== undefined && (
         <Pressable
           onPress={async () => {
-            await updateSettings({ payRate: undefined });
+            await updateSettings({ [field]: undefined });
             close();
           }}
           style={s.again}
           accessibilityRole="button"
         >
-          <Text style={s.againText}>Use the default rate (${RULES.ordinaryRate.toFixed(2)})</Text>
+          <Text style={s.againText}>{field === 'payRate' ? `Use the default rate ($${RULES.ordinaryRate.toFixed(2)})` : 'Clear: pay this day like a weekday'}</Text>
         </Pressable>
       )}
       {err ? <Text style={s.msg}>{err}</Text> : null}
+    </Sheet>
+  );
+}
+
+/** Pick the state whose public holidays Smoro shows and pays. */
+function StateSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { updateSettings } = useApp();
+  const pick = async (st: AuState) => {
+    await updateSettings({ holidayState: st });
+    onClose();
+  };
+  return (
+    <Sheet visible={visible} title="Your state" onClose={onClose}>
+      <Card style={{ paddingVertical: 4 }}>
+        {STATES.map((st, i) => (
+          <Pressable key={st} onPress={() => void pick(st)} accessibilityRole="button" accessibilityState={{ selected: holidayState() === st }}>
+            <Row
+              label={STATE_NAMES[st]}
+              right={holidayState() === st ? <Feather name="check" size={18} color={colors.orange} /> : undefined}
+              last={i === STATES.length - 1}
+            />
+          </Pressable>
+        ))}
+      </Card>
     </Sheet>
   );
 }

@@ -1,5 +1,5 @@
 import { rates } from './rates';
-import { pay } from './day';
+import { dayPay } from './day';
 import { daysBetween } from './time';
 import { DayResult } from './types';
 
@@ -18,7 +18,7 @@ export const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
 
 function add(days: DayResult[]): Total {
   return days.reduce<Total>(
-    (t, d) => ({ mins: t.mins + d.paidMins, days: t.days + 1, pay: t.pay + pay(d.paidMins).pay, overtimeMins: t.overtimeMins + d.overtimeMins }),
+    (t, d) => ({ mins: t.mins + d.paidMins, days: t.days + 1, pay: t.pay + dayPay(d).pay, overtimeMins: t.overtimeMins + d.overtimeMins }),
     { mins: 0, days: 0, pay: 0, overtimeMins: 0 },
   );
 }

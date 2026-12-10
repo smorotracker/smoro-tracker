@@ -1,4 +1,4 @@
-import { pay } from './day';
+import { dayPay } from './day';
 import { addDays, DAY_SHORT, TZ_OFFSET_MS, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 
@@ -49,7 +49,7 @@ export function summariseWeek(days: DayResult[], today: string): WeekSummary {
     days: out,
     paidMins,
     overtimeMins: worked.reduce((a, d) => a + d.overtimeMins, 0),
-    pay: worked.reduce((a, d) => a + pay(d.paidMins).pay, 0),
+    pay: worked.reduce((a, d) => a + dayPay(d).pay, 0),
     daysWorked: worked.length,
     needsCheck: out.filter((d) => d.needsCheck).length,
     targetMins: weekTargetMins(),

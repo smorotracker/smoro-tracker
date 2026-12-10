@@ -1,4 +1,4 @@
-import { rates } from './rates';
+import { flatRate, PayKind, payKind, rates } from './rates';
 import { holidayName } from './holidays';
 import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
@@ -39,15 +39,24 @@ function field<T>(auto: T, ov: Override<T> | undefined, label: string, skipped: 
 
 const fmtT = (v: number | null) => (v === null ? '—' : fmtTime(v));
 
-export function pay(paidMins: number) {
+/** Rule 10. A weekday: ordinary rate, then overtime after 7.6 h. A Saturday, Sunday or
+ *  public holiday with the person's own rate set: every paid hour at that rate. */
+export function pay(paidMins: number, kind: PayKind = 'weekday') {
+  const flat = flatRate(kind);
+  if (flat !== undefined) return { ordinaryMins: 0, overtimeMins: 0, specialMins: paidMins, kind, pay: (paidMins / 60) * flat };
   const ordinaryMins = Math.min(paidMins, RULES.overtimeAfterMins);
   const overtimeMins = Math.max(0, paidMins - RULES.overtimeAfterMins);
   return {
     ordinaryMins,
     overtimeMins,
+    specialMins: 0,
+    kind,
     pay: (ordinaryMins / 60) * rates().ordinary + (overtimeMins / 60) * rates().overtime,
   };
 }
+
+/** A worked-out day's pay, at the rate for that day. */
+export const dayPay = (d: Pick<DayResult, 'day' | 'paidMins' | 'holiday'>) => pay(d.paidMins, payKind(d.day, d.holiday));
 
 /** Thin the ping trail for drawing on the map. */
 function makePath(pings: Ping[], from: number, to: number): PathPoint[] {
@@ -193,7 +202,7 @@ export function computeDay(input: DayInput): DayResult {
     path: a.path,
     shift,
     paidMins,
-    ...pay(paidMins),
+    ...(({ ordinaryMins, overtimeMins, pay: p }) => ({ ordinaryMins, overtimeMins, pay: p }))(pay(paidMins, payKind(day, holiday))),
     closeable,
     askEarlyHome,
     ...(handOpen && !frozen ? { clockedOn: true, ...(a.finish !== null ? { leftWhileOn: a.finish } : {}) } : {}),

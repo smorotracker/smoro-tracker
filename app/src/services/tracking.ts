@@ -11,6 +11,8 @@ import { askEarlyHome, sendShiftAlert } from './notify';
 import { remindIfLeftWhileOn } from './clock';
 import { syncLiveStatus } from './liveStatus';
 import { findWholesalers } from './wholesalers';
+import { autoCloudBackup } from './icloud';
+import { applyClockQueue } from './intents';
 import { getSettings, makeStore } from './store';
 
 // The new location API has no web version, so it's only loaded on the phone.
@@ -41,6 +43,7 @@ const MAX_FENCES = 20; // iOS limit
 let hereFence: { lat: number; lon: number } | null = null;
 
 async function afterNewData() {
+  await applyClockQueue(); // Siri / Action Button clock on or off since last time
   const settings = await getSettings();
   const today = await runCloser(settings);
   if (today.askEarlyHome) await askEarlyHome(today.day, settings.demo);
@@ -48,6 +51,7 @@ async function afterNewData() {
   await remindIfLeftWhileOn(today, settings);
   await syncLiveStatus(today, null, { demo: settings.demo, inForeground: false });
   await findWholesalers(today.day, settings);
+  await autoCloudBackup();
 }
 
 async function recordPings(pings: Ping[]) {

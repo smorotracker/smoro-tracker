@@ -1,6 +1,9 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { setOrdinaryRate } from '../engine/rates';
+import { setDayRates, setOrdinaryRate } from '../engine/rates';
+import { setHolidayState } from '../engine/holidays';
+import { autoCloudBackup } from '../services/icloud';
+import { applyClockQueue, onClockQueued } from '../services/intents';
 import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
@@ -110,13 +113,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     settingsRef.current = s;
     setOrdinaryRate(s.payRate);
+    setDayRates({ sat: s.satRate, sun: s.sunRate, holiday: s.holidayRate });
+    setHolidayState(s.holidayState);
     setWorkWeek(s.workWeek);
     setSettingsState(s);
     setPhotoState(await getPhoto());
     await setupNotifications();
     await setWeekReminder(s.weekReminder);
+    await applyClockQueue();
     await closeAndAsk();
     setReady(true);
+    void autoCloudBackup();
     // Subscription check: Pro follows the App Store (turns off when a subscription lapses).
     // Unknown (offline) leaves it as it was. Does nothing until the store is switched on.
     if (storeAvailable()) {
@@ -138,9 +145,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Tick every minute; re-run the closer when the app comes back to the front.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
-    const sub = RNAppState.addEventListener('change', (st) => st === 'active' && closeAndAsk());
+    const sub = RNAppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      void applyClockQueue().then(() => closeAndAsk());
+      void autoCloudBackup();
+    });
     const unlisten = listenForAnswers(() => settingsRef.current.demo, closeAndAsk);
+    const unQueue = onClockQueued(() => void applyClockQueue().then((n) => (n ? closeAndAsk() : undefined)));
     return () => {
+      unQueue();
       clearInterval(id);
       sub.remove();
       unlisten();
@@ -181,6 +194,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await setWeekReminder(next.weekReminder);
       }
       if ('payRate' in patch) setOrdinaryRate(next.payRate);
+      if ('satRate' in patch || 'sunRate' in patch || 'holidayRate' in patch) setDayRates({ sat: next.satRate, sun: next.sunRate, holiday: next.holidayRate });
+      if ('holidayState' in patch) setHolidayState(next.holidayState);
       if ('workWeek' in patch) {
         setWorkWeek(next.workWeek);
         await setWeekReminder(next.weekReminder); // the pay week's last day may have moved

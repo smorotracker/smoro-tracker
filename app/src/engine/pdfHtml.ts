@@ -1,5 +1,5 @@
-import { rates } from './rates';
-import { pay } from './day';
+import { flatRate, KIND_LABEL, PayKind, rates } from './rates';
+import { dayPay } from './day';
 import { addDays, DAY_SHORT, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 import { summariseWeek } from './week';
@@ -26,6 +26,7 @@ export function weekPdfHtml(days: DayResult[], today: string, info: PdfInfo): st
   const rows: string[] = [];
   let ordMins = 0;
   let otMins = 0;
+  const special = new Map<PayKind, { mins: number; pay: number }>();
   for (const d of days) {
     if (d.day > today) continue;
     const sh = d.shift;
@@ -35,9 +36,13 @@ export function weekPdfHtml(days: DayResult[], today: string, info: PdfInfo): st
       if (why) rows.push(`<tr class="off"><td>${name}</td><td colspan="4">${esc(why)}</td><td></td></tr>`);
       continue;
     }
-    const p = pay(d.paidMins);
+    const p = dayPay(d);
     ordMins += p.ordinaryMins;
     otMins += p.overtimeMins;
+    if (p.specialMins) {
+      const x = special.get(p.kind) ?? { mins: 0, pay: 0 };
+      special.set(p.kind, { mins: x.mins + p.specialMins, pay: x.pay + p.pay });
+    }
     const fin = sh.finish.final === null ? '—' : fmtTime(sh.finish.final);
     const note = d.note ? `<div class="note">${esc(d.note)}</div>` : '';
     const flag = sh.finishEstimated ? ' <span class="flag">est.</span>' : '';
@@ -47,14 +52,17 @@ export function weekPdfHtml(days: DayResult[], today: string, info: PdfInfo): st
   }
   const ordPay = (ordMins / 60) * rates().ordinary;
   const otPay = (otMins / 60) * rates().overtime;
+  const spRows = [...special].map(([k, x]) => `<tr><td>${KIND_LABEL[k]} ${(x.mins / 60).toFixed(2)} h × ${money(flatRate(k) ?? 0)}</td><td>${money(x.pay)}</td></tr>`).join('');
+  const spPay = [...special.values()].reduce((a, x) => a + x.pay, 0);
   const who = info.name ? `<div class="who">${esc(info.name)}${invoice && info.abn ? ` · ABN ${esc(info.abn)}` : ''}</div>` : '';
   const billTo = invoice && info.billTo ? `<div class="bill"><b>Bill to</b><br>${esc(info.billTo).replace(/\n/g, '<br>')}</div>` : '';
   const invNo = invoice ? `<div class="meta">Invoice ${w.start.replace(/-/g, '')} · ${fmtDayShort(today)} ${today.slice(0, 4)}</div>` : '';
   const totals = invoice
     ? `<table class="sum">
-        <tr><td>Ordinary ${(ordMins / 60).toFixed(2)} h × ${money(rates().ordinary)}</td><td>${money(ordPay)}</td></tr>
+        ${ordMins > 0 || !spRows ? `<tr><td>Ordinary ${(ordMins / 60).toFixed(2)} h × ${money(rates().ordinary)}</td><td>${money(ordPay)}</td></tr>` : ''}
         ${otMins > 0 ? `<tr><td>Overtime ${(otMins / 60).toFixed(2)} h × ${money(rates().overtime)}</td><td>${money(otPay)}</td></tr>` : ''}
-        <tr class="total"><td>Total</td><td>${money(ordPay + otPay)}</td></tr>
+        ${spRows}
+        <tr class="total"><td>Total</td><td>${money(ordPay + otPay + spPay)}</td></tr>
       </table><p class="small">GST not included.</p>`
     : `<table class="sum">
         <tr><td>Days worked</td><td>${w.daysWorked}</td></tr>
