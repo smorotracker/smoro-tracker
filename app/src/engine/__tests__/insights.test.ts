@@ -7,7 +7,7 @@ const shift = (startH: number, startM: number, lunch?: number): Shift => {
   return {
     start: { auto: start, final: start, source: 'auto' },
     finish: { auto: null, final: null, source: 'auto' },
-    lunchMins: lunch === undefined ? { auto: 0, final: 0, source: 'auto' } : { auto: 30, final: lunch, source: 'codie' },
+    lunchMins: lunch === undefined ? { auto: 0, final: 0, source: 'auto' } : { auto: 30, final: lunch, source: 'you' },
     finishEstimated: false,
   };
 };

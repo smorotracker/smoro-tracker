@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WeekSummary } from '../engine/week';
 import { colors, hm, radius } from '../theme';
+import { rateSet } from '../engine/rates';
 
 // "This week" at a glance: hours so far, a bar for each day Thu–Wed, and what still needs checking.
 
@@ -53,7 +54,7 @@ export function WeekCard({ w, onOpen, title = 'This week', onDay }: { w: WeekSum
       </View>
       <Text style={s.sub}>
         {w.leftMins > 0 ? `${hm(w.leftMins)} to go` : w.overtimeMins > 0 ? `Full week + ${hm(w.overtimeMins)} overtime` : 'Full week done'}
-        {`  ·  $${Math.round(w.pay).toLocaleString('en-AU')} est.`}
+        {rateSet() ? `  ·  $${Math.round(w.pay).toLocaleString('en-AU')} est.` : ''}
       </Text>
       <WeekBars w={w} onDay={onDay} />
       {w.needsCheck > 0 && (

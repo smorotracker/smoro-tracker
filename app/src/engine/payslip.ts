@@ -22,7 +22,7 @@ export function backPayMessage(days: DayResult[], weekStart: string, c: { paysli
   }
   lines.push(
     '',
-    `That's ${c.diffHours.toFixed(2)} hours short, about $${c.money.toFixed(2)} before tax.`,
+    `That's ${c.diffHours.toFixed(2)} hours short${c.money > 0 ? `, about $${c.money.toFixed(2)} before tax` : ''}.`,
     'Could you please check it and fix it in the next pay?',
     '',
     'Thanks',
@@ -61,5 +61,5 @@ export function checkPayslip(w: WeekSummary, payslipHours: number): PayslipCheck
   const diffHours = Math.round((smoroHours - payslipHours) * 100) / 100;
   const slack = PAYSLIP_SLACK_MINS / 60;
   const status = Math.abs(diffHours) <= slack ? 'match' : diffHours > 0 ? 'short' : 'over';
-  return { smoroHours, payslipHours, diffHours, status, money: Math.abs(diffHours) * rates().ordinary };
+  return { smoroHours, payslipHours, diffHours, status, money: Math.abs(diffHours) * (rates().ordinary ?? 0) };
 }

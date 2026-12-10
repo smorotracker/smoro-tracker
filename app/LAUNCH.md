@@ -79,6 +79,9 @@ Everything else
 - [ ] Siri clock on while the app is open: the Workday updates straight away.
 - [ ] Shortcuts app lists Smoro's Clock on and Clock off.
 - [ ] Car logbook: start with the dash odometer, drive a work day, trips show with km; PDF opens.
+- [ ] Time zones: set the iPhone to Sydney (Settings › General › Date & Time): start, finish and day edges are right. Check a day across the October and April clock change if possible. (Uses Intl time zones in Hermes: if they're missing, Smoro stays on Brisbane time.)
+- [ ] New user: no pay rate set shows "Add your pay rate" on Pay, not $0. The welcome screen's rate step saves it.
+- [ ] Overtime steps: a 10-hour day with 1.5× for 2 h then 2× matches a hand calculation.
 - [ ] Public holiday rate set: a worked holiday pays at that rate in History › Pay and the invoice.
 - [ ] Start trial (sandbox), then Restore on a second install.
 - [ ] Cancel in Manage subscription: Pro turns off after it ends, free features keep working.

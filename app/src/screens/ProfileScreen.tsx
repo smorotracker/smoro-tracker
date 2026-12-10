@@ -8,9 +8,8 @@ import { WidgetPreviewSheet } from '../components/WidgetPreview';
 import { Logo } from '../components/Logo';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
-import { rates } from '../engine/rates';
+import { DEFAULT_OVERTIME, DEMO_RATE, OvertimeStep, overtimeSteps, overtimeText, rates } from '../engine/rates';
 import { AuState, holidayState, STATE_NAMES, STATES } from '../engine/holidays';
-import { RULES } from '../engine/rules';
 import { DAY_SHORT, dayKey, fmtDayShort, fmtMins, fmtTime, MIN } from '../engine/time';
 import { DEFAULT_WORK_WEEK, fmtHours, weekTargetMins, workWeek } from '../engine/workWeek';
 import { makeBackup, unpackBackup } from '../services/backup';
@@ -27,7 +26,7 @@ import { colors } from '../theme';
 type TextField = 'profileName' | 'profileTrade' | 'profileAbn' | 'billTo';
 const FIELDS: Record<TextField, { label: string; placeholder: string; multiline?: boolean }> = {
   profileName: { label: 'Name', placeholder: 'Your name' },
-  profileTrade: { label: 'Trade', placeholder: 'e.g. Electrical apprentice' },
+  profileTrade: { label: 'Job', placeholder: 'e.g. Electrician, plumber, carpenter' },
   profileAbn: { label: 'ABN', placeholder: 'Only if you invoice' },
   billTo: { label: 'Invoices go to', placeholder: 'Business name and address', multiline: true },
 };
@@ -44,6 +43,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const [dataMsg, setDataMsg] = useState('');
   const [rateOpen, setRateOpen] = useState<RateField | null>(null);
   const [stateOpen, setStateOpen] = useState(false);
+  const [otOpen, setOtOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [cloudAt, setCloudAt] = useState<number | null>(null);
@@ -205,7 +205,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
         <Pressable onPress={() => setWeekOpen(true)} accessibilityRole="button" accessibilityLabel="Change your work week">
           <Row label="Work days" right={<Edit text={daysText(workWeek().days)} />} />
           <Row label="Usual hours" right={<Edit text={`${workWeek().hoursPerDay} h a day · ${fmtHours(weekTargetMins())}`} />} />
-          <Row label="Pay week" right={<Edit text={`${DAY_SHORT[workWeek().startDay]} – ${DAY_SHORT[(workWeek().startDay + 6) % 7]}`} />} last />
+          <Row label="Pay week" right={<Edit text={`${DAY_SHORT[workWeek().startDay]} – ${DAY_SHORT[(workWeek().startDay + 6) % 7]}`} />} />
+          <Row label="Unpaid lunch" right={<Edit text={workWeek().lunchMins ? `${workWeek().lunchMins} min` : 'None'} />} last />
         </Pressable>
       </Card>
       <Text style={s.note}>Sets your weekly target and where each pay week starts. Smoro still tracks any day you work.</Text>
@@ -228,10 +229,17 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
             </Pressable>
           );
         })}
-        <Row label="Overtime" value={`$${(rates().overtime + 1e-9).toFixed(2)}/h · time and a half`} />
-        <Row label="Overtime after" value={`${RULES.overtimeAfterMins / 60} h a day`} last />
+        <Pressable onPress={() => setOtOpen(true)} accessibilityRole="button" accessibilityLabel="Change overtime">
+          <Row label="Overtime" right={<Edit text={overtimeText()} />} />
+        </Pressable>
+        <Pressable onPress={() => setWeekOpen(true)} accessibilityRole="button" accessibilityLabel="Change when overtime starts">
+          <Row label="Overtime after" right={<Edit text={`${workWeek().hoursPerDay} h a day`} />} last />
+        </Pressable>
       </Card>
-      <Text style={s.note}>Use the rates on your payslip or award. A day with no rate set is paid like a weekday. Weekend and holiday rates cover the whole day, so no overtime is added.</Text>
+      <Text style={s.note}>
+        {settings.demo && settings.payRate === undefined ? `Demo uses a sample rate of $${DEMO_RATE}/h. ` : ''}
+        Use the rates on your payslip or award. A day with no rate set is paid like a weekday. Weekend and holiday rates cover the whole day, so no overtime is added.
+      </Text>
 
       <SectionTitle>Public holidays</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
@@ -321,6 +329,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <ProSheet visible={proOpen} onClose={() => setProOpen(false)} />
       <RateSheet field={rateOpen} onClose={() => setRateOpen(null)} />
       <StateSheet visible={stateOpen} onClose={() => setStateOpen(false)} />
+      <OvertimeSheet visible={otOpen} onClose={() => setOtOpen(false)} />
       <WorkWeekSheet visible={weekOpen} onClose={() => setWeekOpen(false)} />
       <WidgetPreviewSheet visible={widgetsOpen} onClose={() => setWidgetsOpen(false)} />
     </ScrollView>
@@ -390,7 +399,7 @@ const RATE_INFO: Record<RateField, { label: string; title: string; note: string 
   holidayRate: { label: 'Public holiday rate', title: 'Public holiday rate', note: 'What you get an hour for working a public holiday, before tax. Check your payslip or award.' },
 };
 
-/** Set one of your own hourly rates (before tax). Overtime follows the ordinary rate at time and a half. */
+/** Set one of your own hourly rates (before tax). Overtime is a step up from the ordinary rate. */
 function RateSheet({ field, onClose }: { field: RateField | null; onClose: () => void }) {
   const { settings, updateSettings } = useApp();
   const [text, setText] = useState('');
@@ -442,10 +451,71 @@ function RateSheet({ field, onClose }: { field: RateField | null; onClose: () =>
           style={s.again}
           accessibilityRole="button"
         >
-          <Text style={s.againText}>{field === 'payRate' ? `Use the default rate ($${RULES.ordinaryRate.toFixed(2)})` : 'Clear: pay this day like a weekday'}</Text>
+          <Text style={s.againText}>{field === 'payRate' ? 'Clear my rate' : 'Clear: pay this day like a weekday'}</Text>
         </Pressable>
       )}
       {err ? <Text style={s.msg}>{err}</Text> : null}
+    </Sheet>
+  );
+}
+
+const OT_PRESETS: { label: string; steps: OvertimeStep[] }[] = [
+  { label: '1.5× for 2 h, then 2×', steps: [{ mins: 120, x: 1.5 }, { x: 2 }] },
+  { label: '1.5× for 3 h, then 2×', steps: [{ mins: 180, x: 1.5 }, { x: 2 }] },
+  { label: '1.5× for all overtime', steps: [{ x: 1.5 }] },
+  { label: '2× for all overtime', steps: [{ x: 2 }] },
+  { label: 'No overtime rate (1×)', steps: [{ x: 1 }] },
+];
+const sameSteps = (a: OvertimeStep[], b: OvertimeStep[]) => JSON.stringify(a) === JSON.stringify(b);
+
+/** How overtime is paid. Most awards: time and a half for the first 2 or 3 hours, then double. */
+function OvertimeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { updateSettings } = useApp();
+  const [first, setFirst] = useState('');
+  const [x1, setX1] = useState('');
+  const [x2, setX2] = useState('');
+  const [err, setErr] = useState('');
+  const pick = async (steps: OvertimeStep[]) => {
+    await updateSettings({ overtime: sameSteps(steps, DEFAULT_OVERTIME) ? undefined : steps });
+    onClose();
+  };
+  const custom = async () => {
+    const h = Number(first.replace(',', '.'));
+    const a = Number(x1.replace(',', '.'));
+    const b = Number(x2.replace(',', '.'));
+    if (!(h > 0 && h <= 12 && a >= 1 && a <= 5 && b >= 1 && b <= 5)) return setErr('Fill in all three, like 2 h at 1.5× then 2×');
+    setErr('');
+    await pick([{ mins: Math.round(h * 60), x: a }, { x: b }]);
+  };
+  const r = rates().ordinary;
+  return (
+    <Sheet visible={visible} title="Overtime" onClose={onClose}>
+      <Text style={[s.note, { marginTop: 0 }]}>Overtime starts after your usual {workWeek().hoursPerDay} h a day. Check your award or contract for the steps.</Text>
+      <Card style={{ paddingVertical: 4 }}>
+        {OT_PRESETS.map((p, i) => (
+          <Pressable key={p.label} onPress={() => void pick(p.steps)} accessibilityRole="radio" accessibilityState={{ selected: sameSteps(p.steps, overtimeSteps()) }}>
+            <Row
+              label={p.label}
+              right={sameSteps(p.steps, overtimeSteps()) ? <Feather name="check" size={18} color={colors.orange} /> : undefined}
+              last={i === OT_PRESETS.length - 1}
+            />
+          </Pressable>
+        ))}
+      </Card>
+      <SectionTitle>Your own steps: first hours, then the rest</SectionTitle>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <TextInput value={first} onChangeText={setFirst} placeholder="2" placeholderTextColor={colors.sub} keyboardType="decimal-pad" style={[s.input, s.stepInput]} accessibilityLabel="First hours" />
+        <Text style={s.value}>h at</Text>
+        <TextInput value={x1} onChangeText={setX1} placeholder="1.5" placeholderTextColor={colors.sub} keyboardType="decimal-pad" style={[s.input, s.stepInput]} accessibilityLabel="First rate times" />
+        <Text style={s.value}>× then</Text>
+        <TextInput value={x2} onChangeText={setX2} placeholder="2" placeholderTextColor={colors.sub} keyboardType="decimal-pad" style={[s.input, s.stepInput]} accessibilityLabel="Then rate times" />
+        <Text style={s.value}>×</Text>
+      </Card>
+      <View style={s.buttons}>
+        <Button title="Save my steps" kind="secondary" onPress={custom} />
+      </View>
+      {err ? <Text style={s.msg}>{err}</Text> : null}
+      {r !== undefined && <Text style={s.note}>At your rate: {overtimeSteps().map((st) => `$${(r * st.x).toFixed(2)}/h`).join(', then ')}.</Text>}
     </Sheet>
   );
 }
@@ -545,6 +615,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
   const [days, setDays] = useState<number[]>([]);
   const [hours, setHours] = useState('');
   const [start, setStart] = useState(4);
+  const [lunch, setLunch] = useState(30);
   const [opened, setOpened] = useState(false);
   const [err, setErr] = useState('');
   if (visible && !opened) {
@@ -553,6 +624,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
     setDays(w.days);
     setHours(String(w.hoursPerDay));
     setStart(w.startDay);
+    setLunch(w.lunchMins);
     setErr('');
   }
   const close = () => {
@@ -602,7 +674,16 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
           accessibilityLabel="Other hours a day"
         />
       </View>
-      <Text style={s.note}>{total !== null ? `${total} h a week. Overtime still starts after ${RULES.overtimeAfterMins / 60} h in a day.` : 'Type hours, like 7.5'}</Text>
+      <Text style={s.note}>{total !== null ? `${total} h a week. Overtime starts after ${h} h in a day.` : 'Type hours, like 7.5'}</Text>
+      <SectionTitle>Unpaid lunch</SectionTitle>
+      <View style={s.chips}>
+        {[0, 30, 45, 60].map((m) => (
+          <Pressable key={m} onPress={() => setLunch(m)} style={chip(lunch === m)} accessibilityRole="radio" accessibilityState={{ selected: lunch === m }}>
+            <Text style={chipText(lunch === m)}>{m === 0 ? 'None' : `${m} min`}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.note}>Taken off any day of 5 hours or more. You can still change it on a day.</Text>
       <SectionTitle>Pay week starts on</SectionTitle>
       <View style={s.chips}>
         {ORDER.map((d) => (
@@ -617,7 +698,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
           onPress={async () => {
             if (!days.length) return setErr('Pick at least one day');
             if (!valid) return setErr('Type your usual hours, like 7.6');
-            await updateSettings({ workWeek: { days, hoursPerDay: h, startDay: start } });
+            await updateSettings({ workWeek: { days, hoursPerDay: h, startDay: start, lunchMins: lunch } });
             close();
           }}
         />
@@ -631,7 +712,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
         style={s.again}
         accessibilityRole="button"
       >
-        <Text style={s.againText}>Reset to Mon – Fri, {DEFAULT_WORK_WEEK.hoursPerDay} h, Thu – Wed</Text>
+        <Text style={s.againText}>Reset (Mon – Fri, {DEFAULT_WORK_WEEK.hoursPerDay} h, 30 min lunch)</Text>
       </Pressable>
     </Sheet>
   );
@@ -678,6 +759,7 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: { fontSize: 17, color: colors.text, paddingVertical: 4 },
+  stepInput: { width: 46, textAlign: 'center', borderBottomWidth: 1, borderBottomColor: colors.line },
   dayChip: { paddingHorizontal: 0, width: 52, alignItems: 'center' },
   chipInput: { width: 84, fontSize: 16, fontWeight: '700', color: colors.text, textAlign: 'center', paddingVertical: 9 },
 });

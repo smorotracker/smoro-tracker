@@ -12,6 +12,8 @@ import { addDays, fmtDayShort, payWeekStart } from '../engine/time';
 import { summariseWeek } from '../engine/week';
 import { shareTaxPack } from '../services/taxPack';
 import { useApp } from '../state/AppState';
+import { useOpenProfile } from '../state/nav';
+import { rateSet } from '../engine/rates';
 import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { colors, hm } from '../theme';
@@ -24,6 +26,7 @@ const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
 export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
   const { today, settings } = useApp();
   const pro = settings.pro;
+  const openProfile = useOpenProfile();
   // Payslips are for weeks that have finished, so open on last week until this week has work in it.
   const thisWeek = useWeek(payWeekStart(today));
   const thisWorked = thisWeek ? thisWeek.some((d) => d.shift && d.day <= today) : null;
@@ -66,6 +69,15 @@ export function PayScreen({ embedded }: { embedded?: boolean } = {}) {
           </Pressable>
         </View>
 
+        {!rateSet() && (
+          <Pressable onPress={openProfile} accessibilityRole="button">
+            <Card>
+              <Text style={s.label}>Add your pay rate</Text>
+              <Text style={[s.small, { marginTop: 8, lineHeight: 21 }]}>Smoro shows your pay once it knows your hourly rate. Find it on your payslip, then add it in Profile › Pay.</Text>
+              <Text style={[s.actionTitle, { color: colors.orange, marginTop: 10 }]}>Open Profile ›</Text>
+            </Card>
+          </Pressable>
+        )}
         {empty ? (
           <Card>
             <Text style={s.label}>No pay to show yet</Text>

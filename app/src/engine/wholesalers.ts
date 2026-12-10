@@ -10,8 +10,11 @@ import { distance, LatLon } from './geo';
 import { Ping } from './types';
 import type { Visit } from './stops';
 
-/** Brands to look for: codie's rule 8 list, plus Middy's and Rexel (big electrical wholesalers). */
-export const WHOLESALER_BRANDS = ['L&H', 'Haymans', 'Ideal Electrical', 'CNW', 'Bunnings', 'Polyaire', "Middy's", 'Rexel'];
+/** Default brands to look for (electrical and trade suppliers). Each person can edit the list in Locations. */
+export const WHOLESALER_BRANDS = ['L&H', 'Haymans', 'Ideal Electrical', 'CNW', "Middy's", 'Rexel', 'Reece', 'Tradelink', 'Bunnings', 'Polyaire'];
+
+/** The person's list from Locations, or the defaults. */
+export const brandsFor = (s: { wsBrands?: string[] }) => (s.wsBrands && s.wsBrands.length ? s.wsBrands : WHOLESALER_BRANDS);
 
 export const WS_MIN_STOP_MINS = 3;
 export const WS_MAX_ACCURACY_M = 30;

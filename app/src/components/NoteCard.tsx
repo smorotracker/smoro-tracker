@@ -8,7 +8,7 @@ import { colors, radius } from '../theme';
 import { Sheet } from './Sheet';
 import { Button } from './ui';
 
-// A few words about the day: what you worked on. Handy for the apprentice logbook and shows on the timesheet.
+// A few words about the day: what you worked on. Handy as a work diary, and it shows on the timesheet.
 
 const IDEAS = ['Ran cable', 'Fit-off', 'Switchboard', 'Testing', 'Rough-in', 'Service call'];
 export const NOTE_MAX = 280;

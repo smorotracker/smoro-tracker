@@ -1,10 +1,8 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { setDayRates, setOrdinaryRate } from '../engine/rates';
-import { setHolidayState } from '../engine/holidays';
+import { applySettings } from '../services/engineSettings';
 import { autoCloudBackup } from '../services/icloud';
 import { applyClockQueue, onClockQueued } from '../services/intents';
-import { setWorkWeek } from '../engine/workWeek';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
@@ -112,10 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await saveSettings(s);
     }
     settingsRef.current = s;
-    setOrdinaryRate(s.payRate);
-    setDayRates({ sat: s.satRate, sun: s.sunRate, holiday: s.holidayRate });
-    setHolidayState(s.holidayState);
-    setWorkWeek(s.workWeek);
+    applySettings(s);
     setSettingsState(s);
     setPhotoState(await getPhoto());
     await setupNotifications();
@@ -193,11 +188,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (patch.weekReminder) await requestNotificationPermission();
         await setWeekReminder(next.weekReminder);
       }
-      if ('payRate' in patch) setOrdinaryRate(next.payRate);
-      if ('satRate' in patch || 'sunRate' in patch || 'holidayRate' in patch) setDayRates({ sat: next.satRate, sun: next.sunRate, holiday: next.holidayRate });
-      if ('holidayState' in patch) setHolidayState(next.holidayState);
+      applySettings(next);
       if ('workWeek' in patch) {
-        setWorkWeek(next.workWeek);
         await setWeekReminder(next.weekReminder); // the pay week's last day may have moved
       }
       settingsRef.current = next;

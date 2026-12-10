@@ -218,7 +218,7 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
   else if (!d.dayOff && !isFuture && !isToday) sub = 'Nothing tracked';
 
   const edited =
-    sh && (sh.start.source === 'codie' || sh.finish.source === 'codie' || sh.lunchMins.source === 'codie' || d.rows.some((r) => r.labelEdited));
+    sh && (sh.start.source === 'you' || sh.finish.source === 'you' || sh.lunchMins.source === 'you' || d.rows.some((r) => r.labelEdited));
 
   return (
     <Pressable onPress={onPress} style={[s.row, !last && s.divider]} accessibilityRole="button">

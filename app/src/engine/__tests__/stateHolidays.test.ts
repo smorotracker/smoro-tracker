@@ -90,3 +90,14 @@ describe('your own weekend and holiday rates', () => {
     expect(payKind('2026-12-12')).toBe('weekday');
   });
 });
+
+import { stateForZone } from '../holidays';
+
+describe('state from the phone time zone', () => {
+  it('maps Australian zones, QLD when unknown', () => {
+    expect(stateForZone('Australia/Sydney')).toBe('NSW');
+    expect(stateForZone('Australia/Perth')).toBe('WA');
+    expect(stateForZone('Australia/Brisbane')).toBe('QLD');
+    expect(stateForZone('Europe/London')).toBe('QLD');
+  });
+});

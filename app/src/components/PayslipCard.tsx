@@ -62,7 +62,7 @@ export function PayslipCard({ w, days }: { w: WeekSummary; days: DayResult[] }) 
                 {c.status === 'match'
                   ? 'Matches. Nice.'
                   : c.status === 'short'
-                    ? `${h2(c.diffHours)} h short, about $${c.money.toFixed(2)}. Worth asking your boss.`
+                    ? `${h2(c.diffHours)} h short${c.money > 0 ? `, about $${c.money.toFixed(2)}` : ''}. Worth asking your boss.`
                     : `Payslip has ${h2(-c.diffHours)} h more than Smoro. Check the days marked "check".`}
               </Text>
             </View>

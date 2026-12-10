@@ -1,13 +1,14 @@
-import { RULES } from './rules';
+import { overtimeAfterMins } from './rates';
+import { workWeek } from './workWeek';
 import { fmtMins, fmtTime, MIN } from './time';
 import { DayResult, Shift } from './types';
 
 // Small helpers for the Workday screen. Display only: never feed back into the rules.
 
-/** When today's paid time reaches a full ordinary day (7h 36m), counting lunch. */
+/** When today's paid time reaches your usual hours (7h 36m by default), counting lunch. */
 export function fullDayAt(sh: Shift): number {
-  const lunch = sh.lunchMins.source === 'codie' ? sh.lunchMins.final : RULES.lunchMins; // a full day is over 5 h, so lunch applies
-  return sh.start.final + (RULES.overtimeAfterMins + lunch) * MIN;
+  const lunch = sh.lunchMins.source === 'you' ? sh.lunchMins.final : workWeek().lunchMins; // a full day is over 5 h, so lunch applies
+  return sh.start.final + (overtimeAfterMins() + lunch) * MIN;
 }
 
 export type ShiftAlert = { kind: 'on' | 'off'; title: string; body: string };

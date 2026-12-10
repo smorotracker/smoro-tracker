@@ -6,15 +6,16 @@ import { Sheet } from '../components/Sheet';
 import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { Place, PlaceKind } from '../engine/types';
+import { brandsFor, WHOLESALER_BRANDS } from '../engine/wholesalers';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
-export const KIND_LABEL: Record<PlaceKind, string> = { home: 'Home', shed: 'Worksite', wholesaler: 'Wholesaler' };
+export const KIND_LABEL: Record<PlaceKind, string> = { home: 'Home', shed: 'Worksite', wholesaler: 'Supplier' };
 const KIND_ICON: Record<PlaceKind, keyof typeof Feather.glyphMap> = { home: 'home', shed: 'tool', wholesaler: 'shopping-cart' };
 const KINDS: PlaceKind[] = ['home', 'shed', 'wholesaler'];
 const RADII = [50, 75, 100, 150, 200, 300];
 
-/** Saved places: Home, the shed or worksite, wholesalers. Smoro knows you're there when you're inside the circle. */
+/** Saved places: Home, your base (shed, depot, workshop), suppliers. Smoro knows you're there when you're inside the circle. */
 export function LocationsScreen() {
   const { places, settings } = useApp();
   const [edit, setEdit] = useState<Place | null>(null);
@@ -26,12 +27,12 @@ export function LocationsScreen() {
         <Text style={s.h1}>Locations</Text>
         <ProfileButton />
       </View>
-      <Text style={s.intro}>Places you go often. Smoro uses them to tell home, the shed and supply runs apart from jobs.</Text>
+      <Text style={s.intro}>Places you go often. Smoro uses them to tell home, your base (shed, depot or workshop) and supply runs apart from jobs.</Text>
 
       {places.length === 0 ? (
         <Card style={s.empty}>
           <Feather name="map-pin" size={28} color={colors.sub} />
-          <Text style={s.emptyText}>No saved places yet. Stand at home or the shed and tap "Save where I am".</Text>
+          <Text style={s.emptyText}>No saved places yet. Stand at home or your base (shed, depot or workshop) and tap "Save where I am".</Text>
         </Card>
       ) : (
         <Card style={{ paddingVertical: 4 }}>
@@ -61,9 +62,62 @@ export function LocationsScreen() {
       </View>
       {settings.demo && <Text style={s.note}>Demo data is on: changes here only affect the demo.</Text>}
 
+      <SuppliersCard />
+
       <EditPlaceSheet place={edit} onClose={() => setEdit(null)} />
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
     </ScrollView>
+  );
+}
+
+/** Supplier brands Smoro looks for when you stop somewhere new. Defaults suit sparkies and plumbers. */
+function SuppliersCard() {
+  const { settings, updateSettings } = useApp();
+  const [text, setText] = useState('');
+  const brands = brandsFor(settings);
+  const save = (next: string[]) => void updateSettings({ wsBrands: next.length ? next : undefined });
+  const add = () => {
+    const b = text.trim();
+    if (!b || brands.some((x) => x.toLowerCase() === b.toLowerCase())) return setText('');
+    save([...brands, b]);
+    setText('');
+  };
+  return (
+    <>
+      <SectionTitle>Suppliers Smoro looks for</SectionTitle>
+      <View style={s.chips}>
+        {brands.map((b) => (
+          <Pressable key={b} onPress={() => save(brands.filter((x) => x !== b))} style={[s.chip, s.brandChip]} accessibilityRole="button" accessibilityLabel={`Remove ${b}`}>
+            <Text style={s.chipText}>{b}</Text>
+            <Feather name="x" size={14} color={colors.sub} />
+          </Pressable>
+        ))}
+      </View>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={add}
+          placeholder="Add a supplier name"
+          placeholderTextColor={colors.sub}
+          style={[s.input, { flex: 1 }]}
+          returnKeyType="done"
+          accessibilityLabel="Add a supplier"
+        />
+        <Pressable onPress={add} accessibilityRole="button" accessibilityLabel="Add">
+          <Feather name="plus-circle" size={24} color={colors.orange} />
+        </Pressable>
+      </Card>
+      <Text style={s.note}>
+        Stop a few minutes at one of these and Smoro asks if it was a supply run. Tap a name to remove it.
+        {settings.wsBrands ? '' : ' These are the starting list.'}
+      </Text>
+      {settings.wsBrands && (
+        <Pressable onPress={() => save([])} style={{ alignSelf: 'center', padding: 8 }} accessibilityRole="button">
+          <Text style={{ color: colors.orange, fontSize: 16, fontWeight: '700' }}>Reset to the starting list ({WHOLESALER_BRANDS.length})</Text>
+        </Pressable>
+      )}
+    </>
   );
 }
 
@@ -206,6 +260,7 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },
   chip: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },
   chipOn: { backgroundColor: colors.orange, borderColor: colors.orange },
+  brandChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   chipText: { fontSize: 16, fontWeight: '700', color: colors.text },
   input: { fontSize: 17, color: colors.text, paddingVertical: 4 },
   remove: { alignSelf: 'center', padding: 10 },

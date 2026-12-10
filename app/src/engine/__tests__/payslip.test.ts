@@ -3,6 +3,9 @@ import { computeDay } from '../day';
 import { demoPings, demoPlaces } from '../demo';
 import { addDays, at } from '../time';
 import { WeekSummary } from '../week';
+import { setOrdinaryRate as setRateForTest } from '../rates';
+
+setRateForTest(17.97); // a sample rate: each person sets their own
 
 const week = (paidMins: number) => ({ paidMins } as WeekSummary);
 

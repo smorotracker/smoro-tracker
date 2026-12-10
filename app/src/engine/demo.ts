@@ -1,5 +1,5 @@
 import { distance, LatLon } from './geo';
-import { at, dayStart, DAY_MS, isWeekday, MIN } from './time';
+import { at, dayEnd, dayStart, isWeekday, MIN } from './time';
 import { Ping, Place } from './types';
 
 // Made-up sample pings so the app can be tried without real tracking.
@@ -76,11 +76,11 @@ export function demoPings(day: string, now: number): Ping[] {
     if (leg.quiet) {
       // Phone sat still and the fence missed the exit: finish will say "needs verifying".
       t += 25 * MIN;
-    } else if (t <= now && t < dayStart(day) + DAY_MS) {
+    } else if (t <= now && t < dayEnd(day)) {
       // The "here" fence fires when leaving: exact leaving time.
       pings.push({ t, lat: pos.lat, lon: pos.lon, kind: 'exit', region: 'here' });
     }
-    if (t > dayStart(day) + DAY_MS) break;
+    if (t > dayEnd(day)) break;
   }
-  return pings.filter((p) => p.t < dayStart(day) + DAY_MS);
+  return pings.filter((p) => p.t < dayEnd(day));
 }

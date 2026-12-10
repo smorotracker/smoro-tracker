@@ -4,6 +4,7 @@ import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
 import type { WorkWeek } from '../engine/workWeek';
 import type { LatLon } from '../engine/geo';
 import type { LogbookSetup } from '../engine/logbook';
+import type { OvertimeStep } from '../engine/rates';
 
 /** A possible wholesaler stop waiting for a Yes/No ("Were you at L&H Southport?"). */
 export type WsAsk = { id: string; brand: string; name: string; lat: number; lon: number; arrive: number };
@@ -31,6 +32,8 @@ export type Settings = {
   holidayRate?: number; // own $/h for public holidays
   holidayState?: string; // AuState for public holidays; empty = QLD
   logbook?: LogbookSetup; // car logbook for tax (Pro)
+  wsBrands?: string[]; // supplier brands to look for (Locations); empty = the defaults
+  overtime?: OvertimeStep[]; // overtime steps (Profile › Pay); empty = 1.5× for 2 h, then 2×
   icloudBackup?: boolean; // daily backup to your own iCloud; empty = on
   profileTrade?: string; // e.g. Electrical apprentice
   lock?: boolean; // Face ID to open the app

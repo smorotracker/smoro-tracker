@@ -38,7 +38,7 @@ export type RouteRow = {
   lon?: number;
 };
 
-export type Source = 'auto' | 'codie';
+export type Source = 'auto' | 'you'; // 'you' = changed by the person
 
 /** Every time keeps the auto value and the final value. */
 export type Field<T> = {
@@ -50,7 +50,7 @@ export type Field<T> = {
 
 export type Override<T> = {
   value: T;
-  autoAtEdit: T; // what auto was when Codie changed it
+  autoAtEdit: T; // what auto was when the person changed it
   at: number;
 };
 
@@ -110,8 +110,8 @@ export type DayResult = {
   askEarlyHome: boolean; // home before 3pm: ask once
   dayOff?: DayOff;
   holiday?: string;
-  skipped: string[]; // what recalculation would have changed on Codie's fields
+  skipped: string[]; // what recalculation would have changed on the person's edited fields
   clockedOn?: boolean; // clocked on by hand, still on
   leftWhileOn?: number; // GPS saw them leave work while still clocked on (for the reminder)
-  note?: string; // codie's own words about the day (logbook). Never used by the rules.
+  note?: string; // the person's own words about the day (logbook). Never used by the rules.
 };

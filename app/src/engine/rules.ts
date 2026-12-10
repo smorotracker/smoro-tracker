@@ -1,5 +1,6 @@
 // Every number the rules use, in one place.
-// Rule numbers match CONTEXT.md. Do not change without Codie.
+// Rule numbers match CONTEXT.md. Change only with the product owner's OK.
+// Pay rates, overtime and lunch length are each person's own (Profile), not here.
 
 export const RULES = {
   // Rule 1: clock-on
@@ -14,14 +15,8 @@ export const RULES = {
   // Day closer
   closerMin: 21 * 60 + 42, // 9:42pm
 
-  // Rule 5: lunch
-  lunchMins: 30,
+  // Rule 5: lunch (length is set in Profile › Work week)
   lunchAfterMins: 5 * 60,
-
-  // Rule 10: pay (display only)
-  ordinaryRate: 17.97,
-  overtimeRate: 26.955,
-  overtimeAfterMins: 7.6 * 60,
 
   // Rule 8: wholesalers
   wholesalerRadiusM: 60,

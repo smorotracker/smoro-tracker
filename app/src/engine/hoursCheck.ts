@@ -6,6 +6,7 @@ import { checkPayslip, PayslipCheck } from './payslip';
 import { DAY_SHORT, fmtTime, weekday } from './time';
 import { DayResult } from './types';
 import type { WeekSummary } from './week';
+import { workWeek } from './workWeek';
 
 export const SHORT_DAY_MINS = 2 * 60; // under 2 h worked: maybe a missed start
 export const LONG_DAY_MINS = 11 * 60; // over 11 h worked: worth a second look
@@ -42,7 +43,7 @@ export function hoursCheck(
     daysChecked++;
     const name = dayName(d.day);
 
-    if (sh.finishEstimated && sh.finish.source === 'codie') {
+    if (sh.finishEstimated && sh.finish.source === 'you') {
       out.push({ kind: 'noClockOff', day: d.day, title: `${name}: no clock off`, detail: `You clocked on but never clocked off. Smoro guessed ${sh.finish.final !== null ? time(sh.finish.final) : 'a finish'}.`, fix: 'openDay' });
     } else if (sh.finishEstimated) {
       out.push({ kind: 'estimated', day: d.day, title: `${name}: finish is a guess`, detail: `Smoro didn't see you leave, so ${sh.finish.final !== null ? time(sh.finish.final) : 'the finish'} is its best guess.`, fix: 'openDay' });
@@ -55,7 +56,7 @@ export function hoursCheck(
       out.push({ kind: 'long', day: d.day, title: `${name}: ${fmtMins(d.paidMins)}`, detail: 'A very long day. Check the start and finish are right.', fix: 'openDay' });
     }
     if (d.paidMins > NO_BREAK_MINS && sh.lunchMins.final === 0) {
-      out.push({ kind: 'noBreak', day: d.day, title: `${name}: no lunch break`, detail: `${fmtMins(d.paidMins)} with no break. Took one? Add 30 min.`, fix: 'addLunch' });
+      out.push({ kind: 'noBreak', day: d.day, title: `${name}: no lunch break`, detail: `${fmtMins(d.paidMins)} with no break. Took one? Add ${workWeek().lunchMins || 30} min.`, fix: 'addLunch' });
     }
   }
 
@@ -71,7 +72,7 @@ export function hoursCheck(
       out.push({
         kind: 'payslip',
         title: `Payslip ${payslip.diffHours.toFixed(2)} h short`,
-        detail: `Paid for ${payslip.payslipHours.toFixed(2)} h, Smoro counted ${payslip.smoroHours.toFixed(2)} h. About $${payslip.money.toFixed(2)}.`,
+        detail: `Paid for ${payslip.payslipHours.toFixed(2)} h, Smoro counted ${payslip.smoroHours.toFixed(2)} h.${payslip.money > 0 ? ` About $${payslip.money.toFixed(2)}.` : ''}`,
         fix: 'backPay',
       });
     }

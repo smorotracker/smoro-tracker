@@ -87,7 +87,7 @@ describe('csv export', () => {
 
   it('keeps the tracked times next to an edited time', () => {
     const days = demoWeek(TUE).map((d) =>
-      d.day === '2026-12-08' && d.shift ? { ...d, shift: { ...d.shift, start: { ...d.shift.start, final: d.shift.start.auto - 15 * 60000, source: 'codie' as const } } } : d,
+      d.day === '2026-12-08' && d.shift ? { ...d, shift: { ...d.shift, start: { ...d.shift.start, final: d.shift.start.auto - 15 * 60000, source: 'you' as const } } } : d,
     );
     const tue = daysCsv(days).split('\n').find((l) => l.startsWith('2026-12-08'))!.split(',');
     expect(tue[2]).not.toBe(tue[10]); // Start (edited) differs from Tracked start

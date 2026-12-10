@@ -160,7 +160,7 @@ export function logbookHtml(b: Logbook, setup: LogbookSetup, name?: string): str
   </div>
   <table><tr><th>Date</th><th>Time</th><th>Purpose</th><th>To</th><th class="n">Odo start</th><th class="n">Odo end</th><th class="n">Km</th></tr>${rows || '<tr><td colspan="7">No work trips yet.</td></tr>'}</table>
   <div class="note">
-    Trips and km recorded automatically by Smoro from the phone's GPS as each drive happened. Work trips are drives between work places during the day (jobs, the shed, wholesalers). Home to the first job and the last job home are left out as private travel.
+    Trips and km recorded automatically by Smoro from the phone's GPS as each drive happened. Work trips are drives between work places during the day (jobs, your base, suppliers). Home to the first job and the last job home are left out as private travel.
     Odometer readings marked ≈ are worked out from the start reading plus GPS km, and can drift from the car's real odometer. Write down the real reading at the start and end of the 12 weeks and enter both in Smoro.
     The ATO logbook method needs at least 12 continuous weeks that are typical of your travel, and the logbook is kept for 5 years. Check with the ATO or a tax agent before you claim.
   </div>
