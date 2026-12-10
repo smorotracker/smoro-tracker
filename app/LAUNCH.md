@@ -73,6 +73,8 @@ Everything else
 - [ ] Cancel in Manage subscription: Pro turns off after it ends, free features keep working.
 - [ ] Switch monthly to yearly works.
 - [ ] Large text (Settings › Display › Text Size, biggest): nothing cut off.
+- [ ] Face ID lock: turn on in Profile › Security, close the app, reopen: asks for Face ID; cancel falls back to passcode; tracking still records while locked.
+- [ ] Profile photo: pick from Photos, crop square, shows on Workday; survives an app restart.
 - [ ] VoiceOver: every button reads sensibly.
 - [ ] iPhone SE size and Pro Max size look right.
 
