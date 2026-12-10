@@ -1,6 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { demoPlaces } from '../engine/demo';
 import { setOrdinaryRate } from '../engine/rates';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
@@ -9,7 +8,7 @@ import { loadDay, peekDay, runCloser } from '../services/days';
 import { proActive, storeAvailable } from '../services/purchases';
 import { clockOffOverrides, clockOnOverrides, setLongShiftReminder } from '../services/clock';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
-import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
+import { DEFAULT_SETTINGS, getPhoto, getSettings, makeStore, savePhoto, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
 
 type TimeField = 'start' | 'finish' | 'lunchMins';
@@ -36,6 +35,9 @@ type Ctx = {
   setNote: (day: string, note: string) => Promise<void>;
   setPayslip: (weekStart: string, hours: number | null) => Promise<void>;
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
+  updatePlace: (id: string, patch: Partial<Pick<Place, 'name' | 'kind' | 'radius'>>) => Promise<void>;
+  photo: string | null;
+  setPhoto: (uri: string | null) => Promise<void>;
   removePlace: (id: string) => Promise<void>;
   reload: () => Promise<void>; // after a restore: read settings and data again
 };
@@ -74,6 +76,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const [places, setPlaces] = useState<Place[]>([]);
   const [lastPing, setLastPing] = useState<Ping | null>(null);
+  const [photo, setPhotoState] = useState<string | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const canTrack = Platform.OS !== 'web';
@@ -86,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const today = await runCloser(s);
     if (today.askEarlyHome) await askEarlyHome(today.day, s.demo);
     const st = makeStore(s.demo);
-    setPlaces(s.demo ? demoPlaces : await st.getPlaces());
+    setPlaces(await st.getPlaces());
     setLastPing(await st.getLastPing());
     setNow(Date.now());
     bump();
@@ -102,6 +105,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     settingsRef.current = s;
     setOrdinaryRate(s.payRate);
     setSettingsState(s);
+    setPhotoState(await getPhoto());
     await setupNotifications();
     await setWeekReminder(s.weekReminder);
     await closeAndAsk();
@@ -232,23 +236,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async addPlaceHere(name, kind) {
       const pos = await currentPosition();
       if (!pos) return false;
-      const st = makeStore(false);
+      const st = store();
       const list = await st.getPlaces();
       const radius = kind === 'wholesaler' ? RULES.wholesalerRadiusM : 100;
       const next = [...list, { id: `p${Date.now()}`, name, kind, radius, ...pos }];
       await st.savePlaces(next);
-      if (!settingsRef.current.demo) setPlaces(next);
-      await refreshFences();
+      setPlaces(next);
+      if (!settingsRef.current.demo) await refreshFences();
       bump();
       return true;
     },
     async removePlace(id) {
-      const st = makeStore(false);
+      const st = store();
       const next = (await st.getPlaces()).filter((p) => p.id !== id);
       await st.savePlaces(next);
-      if (!settingsRef.current.demo) setPlaces(next);
-      await refreshFences();
+      setPlaces(next);
+      if (!settingsRef.current.demo) await refreshFences();
       bump();
+    },
+    async updatePlace(id, patch) {
+      const st = store();
+      const next = (await st.getPlaces()).map((p) => (p.id === id ? { ...p, ...patch } : p));
+      await st.savePlaces(next);
+      setPlaces(next);
+      if (!settingsRef.current.demo) await refreshFences(); // radius changes move the geofence
+      bump();
+    },
+    photo,
+    async setPhoto(uri) {
+      setPhotoState(uri);
+      await savePhoto(uri);
     },
   };
 

@@ -90,6 +90,20 @@
             }
           ]
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Smoro lets you pick a photo for your profile. It stays on your phone.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Smoro uses Face ID to unlock the app when you turn on the lock in your profile."
+        }
       ]
     ],
     "scheme": "smoro",

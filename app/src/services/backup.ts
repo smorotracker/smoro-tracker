@@ -45,7 +45,8 @@ export function unpackBackup(text: string): { pairs: [string, string][] } | { er
 
 export async function makeBackup(now = Date.now()): Promise<{ text: string; days: number }> {
   const keys = await AsyncStorage.getAllKeys();
-  const pairs = await AsyncStorage.multiGet(keys.filter((k) => !k.startsWith('demo:')));
+  // The profile photo stays out: keeps backups small.
+  const pairs = await AsyncStorage.multiGet(keys.filter((k) => !k.startsWith('demo:') && k !== 'profilePhoto'));
   const b = packBackup(pairs, now);
   const days = Object.keys(b.data).filter((k) => k.startsWith('pings:')).length;
   return { text: JSON.stringify(b), days };

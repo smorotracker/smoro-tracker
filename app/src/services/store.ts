@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoPlaces } from '../engine/demo';
 import { DayOff, FrozenDay, Overrides, Ping, Place } from '../engine/types';
 
 // Everything is kept on the phone. One key per day for pings.
@@ -16,6 +17,8 @@ export type Settings = {
   profileAbn?: string;
   billTo?: string;
   payRate?: number; // ordinary $/h; empty = the default rate
+  profileTrade?: string; // e.g. Electrical apprentice
+  lock?: boolean; // Face ID to open the app
 };
 
 export type DayMeta = {
@@ -50,6 +53,13 @@ async function setJSON(key: string, v: unknown) {
 export const getSettings = async () => ({ ...DEFAULT_SETTINGS, ...(await getJSON<Partial<Settings>>('settings', {})) });
 export const saveSettings = (s: Settings) => setJSON('settings', s);
 
+// ---- profile photo (a small JPEG as a data URI, on this phone only) ----
+export const getPhoto = () => getJSON<string | null>('profilePhoto', null);
+export const savePhoto = async (uri: string | null) => {
+  if (uri) await setJSON('profilePhoto', uri);
+  else await AsyncStorage.removeItem('profilePhoto').catch(() => {});
+};
+
 // ---- per-mode data ----
 export function makeStore(demo: boolean) {
   const k = (key: string) => (demo ? `demo:${key}` : key);
@@ -59,7 +69,8 @@ export function makeStore(demo: boolean) {
       const cur = await getJSON<Ping[]>(k(`pings:${day}`), []);
       await setJSON(k(`pings:${day}`), [...cur, ...add]);
     },
-    getPlaces: () => getJSON<Place[]>(k('places'), []),
+    // Demo places start as the sample ones; edits to them stay in demo.
+    getPlaces: () => getJSON<Place[]>(k('places'), demo ? demoPlaces : []),
     savePlaces: (p: Place[]) => setJSON(k('places'), p),
     getOverrides: (day: string) => getJSON<Overrides>(k(`ov:${day}`), {}),
     saveOverrides: (day: string, o: Overrides) => setJSON(k(`ov:${day}`), o),
