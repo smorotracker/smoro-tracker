@@ -39,7 +39,7 @@ export function totals(days: DayResult[], today: string) {
     weeksTracked,
     weeklyAvgMins: per(year.mins),
     weeklyAvgPay: per(year.pay),
-    weeklyAvgOvertimePay: per((year.overtimeMins / 60) * rates().overtime),
+    weeklyAvgOvertimePay: per((year.overtimeMins / 60) * (rates().overtime ?? 0)),
   };
 }
 

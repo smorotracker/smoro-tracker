@@ -136,7 +136,7 @@ export function LogbookSheet({ visible, onClose }: { visible: boolean; onClose: 
       >
         <Text style={s.againText}>{sure ? 'Tap again to start a new logbook' : 'Start a new logbook'}</Text>
       </Pressable>
-      <Text style={s.note}>Work trips are drives between jobs, the shed and wholesalers. Home to the first job and back is private. Keep the PDF for 5 years.</Text>
+      <Text style={s.note}>Work trips are drives between jobs, your base and suppliers. Home to the first job and back is private. Keep the PDF for 5 years.</Text>
     </Sheet>
   );
 }

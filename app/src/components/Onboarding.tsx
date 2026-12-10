@@ -1,16 +1,17 @@
 import { Feather } from '@expo/vector-icons';
 import { ReactNode, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { holidayState, STATE_NAMES } from '../engine/holidays';
 import { CLOUD_WHY, cloudInfo, restoreFromCloud } from '../services/icloud';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { Logo } from './Logo';
 
-// First open: what Smoro does, why it needs location "Always", and saving Home.
+// First open: what Smoro does, why it needs location "Always", saving Home, and your pay rate.
 // Apple wants the reason shown before the permission prompt, so step 2 explains it first.
 // A new phone with a Smoro backup in iCloud gets "Restore from iCloud" on the first screen.
 
-type Step = 'hello' | 'location' | 'home';
+type Step = 'hello' | 'location' | 'home' | 'pay';
 
 export function Onboarding() {
   const { updateSettings, addPlaceHere, canTrack, reload } = useApp();
@@ -37,6 +38,14 @@ export function Onboarding() {
     setStep('location');
   };
 
+  const [rate, setRate] = useState('');
+  const saveRate = async () => {
+    const n = Number(rate.replace(/[$,\s]/g, ''));
+    if (!(n > 0 && n < 1000)) return setMsg('Type your rate, like 32.50, or skip for now.');
+    setMsg('');
+    await updateSettings({ payRate: Math.round(n * 100) / 100, onboarded: true });
+  };
+
   const finish = (patch: { demo?: boolean } = {}) => updateSettings({ ...patch, onboarded: true });
 
   const allow = async () => {
@@ -58,7 +67,7 @@ export function Onboarding() {
     setBusy(true);
     const ok = await addPlaceHere('Home', 'home');
     setBusy(false);
-    if (ok) await finish();
+    if (ok) setStep('pay');
     else setMsg("Couldn't get your spot. You can save Home later in Locations.");
   };
 
@@ -100,7 +109,32 @@ export function Onboarding() {
           <Text style={s.h1}>Are you at home now?</Text>
           <Text style={s.body}>Smoro uses Home to know when your day starts and ends. Save it now if you're there.</Text>
           <Big title={busy ? 'Saving…' : "Yes, save this spot as Home"} onPress={saveHome} />
-          <Small title="Not now. I'll do it later in my profile." onPress={() => finish()} />
+          <Small title="Not now. I'll do it later in Locations." onPress={() => setStep('pay')} />
+        </>
+      )}
+      {step === 'pay' && (
+        <>
+          <View style={s.icon}>
+            <Feather name="dollar-sign" size={40} color={colors.orange} />
+          </View>
+          <Text style={s.h1}>What do you get an hour?</Text>
+          <Text style={s.body}>Your rate before tax, from your payslip. Smoro uses it to show what you should be paid. Overtime and weekend rates are in your profile.</Text>
+          <View style={s.rateRow}>
+            <Text style={s.rateSign}>$</Text>
+            <TextInput
+              value={rate}
+              onChangeText={setRate}
+              placeholder="0.00"
+              placeholderTextColor={colors.sub}
+              keyboardType="decimal-pad"
+              style={s.rateInput}
+              accessibilityLabel="Hourly rate"
+            />
+            <Text style={s.body}>an hour</Text>
+          </View>
+          <Big title="Save and start" onPress={saveRate} />
+          <Small title="Skip. I'll add it later." onPress={() => finish()} />
+          <Text style={[s.body, { fontSize: 15, marginTop: 18 }]}>Public holidays: {STATE_NAMES[holidayState()]}, from your phone. Change it in your profile.</Text>
         </>
       )}
       {msg ? <Text style={s.msg}>{msg}</Text> : null}
@@ -110,7 +144,7 @@ export function Onboarding() {
 }
 
 function Dots({ step }: { step: Step }) {
-  const all: Step[] = ['hello', 'location', 'home'];
+  const all: Step[] = ['hello', 'location', 'home', 'pay'];
   return (
     <View style={s.dots}>
       {all.map((k) => (
@@ -163,5 +197,8 @@ const s = StyleSheet.create({
   bigText: { color: colors.bg, fontSize: 19, fontWeight: '800' },
   small: { marginTop: 18, padding: 6 },
   smallText: { color: colors.orange, fontSize: 17, fontWeight: '700' },
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  rateSign: { fontSize: 30, fontWeight: '800', color: colors.text },
+  rateInput: { fontSize: 30, fontWeight: '800', color: colors.text, minWidth: 120, borderBottomWidth: 2, borderBottomColor: colors.orange, paddingVertical: 4, textAlign: 'center' },
   msg: { color: colors.amber, fontSize: 16, textAlign: 'center', marginTop: 18, lineHeight: 22 },
 });

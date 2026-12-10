@@ -25,6 +25,6 @@ describe('work week', () => {
 
   it('ignores nonsense', () => {
     setWorkWeek({ days: [9, -1, 2, 2], hoursPerDay: 99, startDay: 8 });
-    expect(workWeek()).toEqual({ days: [2], hoursPerDay: 7.6, startDay: 4 });
+    expect(workWeek()).toEqual({ days: [2], hoursPerDay: 7.6, startDay: 4, lunchMins: 30 });
   });
 });

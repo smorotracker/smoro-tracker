@@ -3,6 +3,9 @@ import { demoPings, demoPlaces } from '../demo';
 import { taxPack, taxPackHtml, workKm } from '../taxpack';
 import { addDays, at } from '../time';
 import { DayResult } from '../types';
+import { setOrdinaryRate as setRateForTest } from '../rates';
+
+setRateForTest(17.97); // a sample rate: each person sets their own
 
 const today = '2026-12-08';
 const now = at(today, 23, 59);

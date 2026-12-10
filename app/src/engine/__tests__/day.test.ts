@@ -4,6 +4,9 @@ import { LatLon } from '../geo';
 import { holidayName } from '../holidays';
 import { addDays, at, fmtTime, MIN, payWeekStart } from '../time';
 import { Ping, Place } from '../types';
+import { setOrdinaryRate as setRateForTest } from '../rates';
+
+setRateForTest(17.97); // a sample rate: each person sets their own
 
 // ---- helpers -------------------------------------------------------------
 
@@ -227,7 +230,7 @@ describe('lunch (rule 5)', () => {
   });
   it('his lunch edit always wins', () => {
     const r = run(TUE, normalDay, '16:00', { overrides: { lunchMins: { value: 45, autoAtEdit: 30, at: 1 } } });
-    expect(r.shift?.lunchMins).toMatchObject({ auto: 30, final: 45, source: 'codie' });
+    expect(r.shift?.lunchMins).toMatchObject({ auto: 30, final: 45, source: 'you' });
   });
 });
 
@@ -238,7 +241,7 @@ describe('edits: auto vs final', () => {
       overrides: { start: { value: edited, autoAtEdit: hm(TUE, '06:30'), at: 1 } },
     });
     expect(r.shift?.start.final).toBe(edited);
-    expect(r.shift?.start.source).toBe('codie');
+    expect(r.shift?.start.source).toBe('you');
     expect(r.skipped[0]).toMatch(/^Start: auto would now be 6:10am/);
   });
   it('without the override, the field goes back to auto (undo)', () => {
@@ -304,7 +307,7 @@ describe('leaving-time rule', () => {
 
 it('pay: ordinary to 7.6 h, overtime after (rule 10)', () => {
   const r = pay(8 * 60);
-  expect(r.pay).toBeCloseTo(7.6 * 17.97 + 0.4 * 26.955, 6);
+  expect(r.pay).toBeCloseTo(7.6 * 17.97 + 0.4 * 17.97 * 1.5, 6);
 });
 
 it('pay weeks run Thursday to Wednesday', () => {

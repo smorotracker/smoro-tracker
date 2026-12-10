@@ -3,7 +3,7 @@ import { at } from '../time';
 import { DayResult } from '../types';
 import { summariseWeek } from '../week';
 
-const f = <T,>(v: T, source: 'auto' | 'codie' = 'auto') => ({ auto: v, final: v, source });
+const f = <T,>(v: T, source: 'auto' | 'you' = 'auto') => ({ auto: v, final: v, source });
 
 function day(d: string, o: { start?: string; finish?: string | null; paid?: number; lunch?: number; est?: boolean; handOpen?: boolean } = {}): DayResult {
   const [sh, sm] = (o.start ?? '06:00').split(':').map(Number);
@@ -12,7 +12,7 @@ function day(d: string, o: { start?: string; finish?: string | null; paid?: numb
   const paid = o.paid ?? 456;
   return {
     day: d, status: 'closed', rows: [], path: [],
-    shift: o.paid === 0 ? null : { start: f(at(d, sh, sm)), finish: f(finishT, o.handOpen ? 'codie' : 'auto'), lunchMins: f(o.lunch ?? 30), finishEstimated: !!o.est },
+    shift: o.paid === 0 ? null : { start: f(at(d, sh, sm)), finish: f(finishT, o.handOpen ? 'you' : 'auto'), lunchMins: f(o.lunch ?? 30), finishEstimated: !!o.est },
     paidMins: o.paid === 0 ? 0 : paid, ordinaryMins: paid, overtimeMins: 0, pay: 0, closeable: true, askEarlyHome: false, skipped: [],
   } as DayResult;
 }

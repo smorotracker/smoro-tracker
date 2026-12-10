@@ -1,8 +1,9 @@
-import { flatRate, PayKind, payKind, rates } from './rates';
+import { flatRate, overtimeAfterMins, overtimeSplit, PayKind, payKind, rates } from './rates';
+import { workWeek } from './workWeek';
 import { holidayName } from './holidays';
 import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
-import { at, dayStart, DAY_MS, fmtTime, isWeekday, MIN, minuteOfDay } from './time';
+import { at, dayEnd, dayStart, fmtTime, isWeekday, MIN, minuteOfDay } from './time';
 import {
   DayOff,
   DayResult,
@@ -34,24 +35,28 @@ const WORK = new Set(['job', 'shed', 'wholesaler']);
 function field<T>(auto: T, ov: Override<T> | undefined, label: string, skipped: string[], fmt: (v: T) => string): Field<T> {
   if (!ov) return { auto, final: auto, source: 'auto' };
   if (ov.autoAtEdit !== auto) skipped.push(`${label}: auto would now be ${fmt(auto)} (kept ${fmt(ov.value)})`);
-  return { auto, final: ov.value, source: 'codie', editedAt: ov.at };
+  return { auto, final: ov.value, source: 'you', editedAt: ov.at };
 }
 
 const fmtT = (v: number | null) => (v === null ? '—' : fmtTime(v));
 
-/** Rule 10. A weekday: ordinary rate, then overtime after 7.6 h. A Saturday, Sunday or
- *  public holiday with the person's own rate set: every paid hour at that rate. */
+/** Rule 10. A weekday: your rate up to your usual hours, then overtime in your steps.
+ *  A Saturday, Sunday or public holiday with your own rate set: every paid hour at that rate.
+ *  No rate set yet: hours still split, pay is 0. */
 export function pay(paidMins: number, kind: PayKind = 'weekday') {
   const flat = flatRate(kind);
-  if (flat !== undefined) return { ordinaryMins: 0, overtimeMins: 0, specialMins: paidMins, kind, pay: (paidMins / 60) * flat };
-  const ordinaryMins = Math.min(paidMins, RULES.overtimeAfterMins);
-  const overtimeMins = Math.max(0, paidMins - RULES.overtimeAfterMins);
+  if (flat !== undefined) return { ordinaryMins: 0, overtimeMins: 0, specialMins: paidMins, kind, ot: [], pay: (paidMins / 60) * flat };
+  const after = overtimeAfterMins();
+  const ordinaryMins = Math.min(paidMins, after);
+  const overtimeMins = Math.max(0, paidMins - after);
+  const ot = overtimeSplit(overtimeMins);
   return {
     ordinaryMins,
     overtimeMins,
     specialMins: 0,
     kind,
-    pay: (ordinaryMins / 60) * rates().ordinary + (overtimeMins / 60) * rates().overtime,
+    ot,
+    pay: (ordinaryMins / 60) * (rates().ordinary ?? 0) + ot.reduce((a, x) => a + (x.mins / 60) * x.rate, 0),
   };
 }
 
@@ -72,10 +77,10 @@ type Auto = { rows: RouteRow[]; path: PathPoint[]; start: number | null; finish:
 function autoDay(input: DayInput, cutoff: number): Auto {
   const { day, places, now, overrides } = input;
   const start = dayStart(day);
-  const end = start + DAY_MS;
+  const end = dayEnd(day);
   // Today, or a half day cut short: the last stop has no leaving time yet.
   const ongoing = now < end || cutoff < end;
-  // From the Muse tracker (Spec 017): a fuzzy fix can't prove where he was. GPS readings
+  // From the Muse tracker (Spec 017): a fuzzy fix can't prove where they were. GPS readings
   // worse than this are left out of stops and times. Fence enter/exit events always count.
   const pings = input.pings.filter((p) => p.t < Math.min(end, cutoff) && (p.kind === 'enter' || p.kind === 'exit' || p.acc === undefined || p.acc <= RULES.maxAccuracyM));
 
@@ -125,7 +130,7 @@ export function computeDay(input: DayInput): DayResult {
   const { day, now, overrides, dayOff, frozen } = input;
   const skipped: string[] = [];
   const holiday = input.showHolidays === false ? undefined : holidayName(day);
-  const end = dayStart(day) + DAY_MS;
+  const end = dayEnd(day);
 
   const empty: DayResult = {
     day,
@@ -149,7 +154,7 @@ export function computeDay(input: DayInput): DayResult {
 
   let a: Auto;
   if (frozen) {
-    // Rule 4: closed days never reopen. Only Codie's edits change them.
+    // Rule 4: closed days never reopen. Only the person's own edits change them.
     a = {
       rows: frozen.rows,
       path: frozen.path,
@@ -171,11 +176,11 @@ export function computeDay(input: DayInput): DayResult {
   // Clocked on by hand and not clocked off: the shift stays open, whatever GPS saw.
   // Once the day closes, GPS's leaving time (if any) fills in, marked "needs verifying".
   const handOpen = !!overrides?.open && !overrides?.finish;
-  if (handOpen) finish = { auto: a.finish, final: frozen ? a.finish : null, source: 'codie' };
+  if (handOpen) finish = { auto: a.finish, final: frozen ? a.finish : null, source: 'you' };
 
-  // Rule 5: lunch 30 min once on a day of 5 h or more. His edit wins.
+  // Rule 5: unpaid lunch (30 min unless changed in Profile › Work week) once on a day of 5 h or more. Your edit wins.
   const spanMins = finish.final === null && frozen ? 0 : ((finish.final ?? Math.min(now, end)) - start.final) / MIN;
-  const lunchAuto = spanMins >= RULES.lunchAfterMins ? RULES.lunchMins : 0;
+  const lunchAuto = spanMins >= RULES.lunchAfterMins ? workWeek().lunchMins : 0;
   const lunchMins = field<number>(lunchAuto, overrides?.lunchMins, 'Lunch', skipped, (v) => `${v}m`);
 
   const paidMins = Math.max(0, Math.round(spanMins - lunchMins.final));

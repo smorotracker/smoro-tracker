@@ -7,7 +7,7 @@ import { clock, colors } from '../theme';
 import { Sheet } from './Sheet';
 import { Button, Card, Pill } from './ui';
 
-// Fix times: his edits are the only way to correct a day (rule 4).
+// Fix times: the person's own edits are the only way to correct a day (rule 4).
 // Every field keeps the auto value; "Back to auto" undoes an edit.
 
 type Editing = { kind: 'start' | 'finish' } | { kind: 'lunchMins' } | { kind: 'job'; row: RouteRow } | null;
@@ -61,7 +61,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                   setEditing(null);
                 }}
               />
-              {f?.source === 'codie' && (
+              {f?.source === 'you' && (
                 <>
                   <View style={{ width: 10 }} />
                   <Button
@@ -118,7 +118,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                     </Pressable>
                   ))}
                 </View>
-                {sh.lunchMins.source === 'codie' && (
+                {sh.lunchMins.source === 'you' && (
                   <View style={s.actions}>
                     <Button title="Back to auto" kind="secondary" onPress={() => clearField(r.day, 'lunchMins').then(() => setEditing(null))} />
                   </View>
@@ -167,7 +167,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
 }
 
 function SourceTag({ f }: { f?: Field<number | null> | Field<number> }) {
-  if (f?.source === 'codie') return <Pill text="edited" tone="orange" />;
+  if (f?.source === 'you') return <Pill text="edited" tone="orange" />;
   return <Pill text="auto" tone="grey" />;
 }
 

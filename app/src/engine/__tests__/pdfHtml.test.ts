@@ -2,6 +2,9 @@ import { computeDay } from '../day';
 import { demoPings, demoPlaces } from '../demo';
 import { weekPdfHtml } from '../pdfHtml';
 import { addDays, at } from '../time';
+import { setOrdinaryRate as setRateForTest } from '../rates';
+
+setRateForTest(17.97); // a sample rate: each person sets their own
 
 const TUE = '2026-12-08';
 const now = at(TUE, 23, 59);

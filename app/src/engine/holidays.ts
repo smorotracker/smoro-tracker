@@ -26,6 +26,13 @@ export function setHolidayState(s: string | undefined) {
 }
 export const holidayState = () => current;
 
+const ZONE_STATE: Record<string, AuState> = {
+  Sydney: 'NSW', Broken_Hill: 'NSW', Lord_Howe: 'NSW', Melbourne: 'VIC', Brisbane: 'QLD', Lindeman: 'QLD',
+  Adelaide: 'SA', Perth: 'WA', Eucla: 'WA', Hobart: 'TAS', Darwin: 'NT', Canberra: 'ACT',
+};
+/** Best guess at the state from the phone's time zone (QLD if unknown). Can be changed in Profile. */
+export const stateForZone = (tz: string) => ZONE_STATE[tz.replace(/^Australia\//, '')] ?? 'QLD';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 

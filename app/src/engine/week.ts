@@ -1,5 +1,5 @@
 import { dayPay } from './day';
-import { addDays, DAY_SHORT, TZ_OFFSET_MS, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
+import { addDays, DAY_SHORT, dateNum, minuteOfDay, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 
 // One pay week (Thu–Wed) added up. Display only: never changes a day's times.
@@ -97,7 +97,7 @@ const csvCell = (v: string | number) => {
 /** Every worked or off day as CSV rows, for a spreadsheet. Times are 24-hour, hours are decimal.
  *  The last columns keep what the phone tracked, so edits stay visible (like Fair Work's Record My Hours). */
 export function daysCsv(days: DayResult[]): string {
-  const hhmm = (t: number | null) => (t === null ? '' : new Date(t + TZ_OFFSET_MS).toISOString().slice(11, 16));
+  const hhmm = (t: number | null) => (t === null ? '' : `${String(Math.floor(minuteOfDay(t) / 60)).padStart(2, '0')}:${String(minuteOfDay(t) % 60).padStart(2, '0')}`);
   const rows = [['Date', 'Day', 'Start', 'Finish', 'Lunch (min)', 'Hours', 'Overtime hours', 'Finish estimated', 'Day off', 'Note', 'Tracked start', 'Tracked finish', 'Edited']];
   for (const d of days) {
     const sh = d.shift;
@@ -115,7 +115,7 @@ export function daysCsv(days: DayResult[]): string {
       d.note ?? '',
       sh ? hhmm(sh.start.auto) : '',
       sh ? hhmm(sh.finish.auto) : '',
-      sh && (sh.start.source === 'codie' || sh.finish.source === 'codie' || sh.lunchMins.source === 'codie') ? 'yes' : '',
+      sh && (sh.start.source === 'you' || sh.finish.source === 'you' || sh.lunchMins.source === 'you') ? 'yes' : '',
     ]);
   }
   return rows.map((r) => r.map(csvCell).join(',')).join('\n');

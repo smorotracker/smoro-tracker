@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
 import { fullDayAt } from '../engine/insights';
 import { ClockButton } from './ClockButton';
-import { RULES } from '../engine/rules';
+import { overtimeAfterMins, rateSet } from '../engine/rates';
 import { DayResult, RouteRow } from '../engine/types';
 import { useApp } from '../state/AppState';
 import { clock, colors, hm, radius } from '../theme';
@@ -128,7 +128,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
         <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{sh ? hm(r.paidMins) : '0h 0m'}</Text>
         {sh && sh.lunchMins.final > 0 && (
           <Text style={s.lunch}>
-            Lunch –{sh.lunchMins.final} min{sh.lunchMins.source === 'codie' ? ' · edited' : ''}
+            Lunch –{sh.lunchMins.final} min{sh.lunchMins.source === 'you' ? ' · edited' : ''}
           </Text>
         )}
         <StatusPill r={r} off={trackingOff} />
@@ -153,9 +153,9 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
         {!trackingOff && !sh && canClock && r.status === 'none' && <ClockButton kind="on" onDone={() => void clockOn()} />}
         {sh && isToday && sh.finish.final === null && (
           <Text style={s.idle}>
-            {r.paidMins >= RULES.overtimeAfterMins
-              ? `Full day done. Overtime so far: ${hm(r.paidMins - RULES.overtimeAfterMins)}`
-              : `Full day (${hm(RULES.overtimeAfterMins)}) at ${t(fullDayAt(sh))}`}
+            {r.paidMins >= overtimeAfterMins()
+              ? `Full day done. Overtime so far: ${hm(r.paidMins - overtimeAfterMins())}`
+              : `Full day (${hm(overtimeAfterMins())}) at ${t(fullDayAt(sh))}`}
           </Text>
         )}
         {sh && canClock && sh.finish.final === null && <ClockButton kind="off" onDone={() => void clockOff(sh.finish.auto)} />}
@@ -164,16 +164,16 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
           <>
             <View style={s.divider} />
             <View style={s.stats}>
-              <Stat value={t(sh.start.final)} label="Start" edited={sh.start.source === 'codie'} />
+              <Stat value={t(sh.start.final)} label="Start" edited={sh.start.source === 'you'} />
               <Stat
                 value={sh.finish.final === null ? '—' : t(sh.finish.final)}
                 label="Finish"
                 warn={sh.finishEstimated}
-                edited={sh.finish.source === 'codie'}
+                edited={sh.finish.source === 'you'}
               />
-              <Stat value={money(r.pay)} label="Pay est." />
+              <Stat value={rateSet() ? money(r.pay) : 'Set rate'} label="Pay est." />
             </View>
-            {sh.finishEstimated && sh.finish.source !== 'codie' && (
+            {sh.finishEstimated && sh.finish.source !== 'you' && (
               <Text style={s.verify}>Finish needs verifying.</Text>
             )}
             {(onRow || offRow) && (

@@ -7,7 +7,7 @@ import { distance } from '../engine/geo';
 import { RULES } from '../engine/rules';
 import { buildVisits } from '../engine/stops';
 import { fmtTime } from '../engine/time';
-import { declinedNear, judgeStop, WS_DECLINED_M, WS_SEARCH_M, wholesalerName, worthChecking } from '../engine/wholesalers';
+import { brandsFor, declinedNear, judgeStop, WS_DECLINED_M, WS_SEARCH_M, wholesalerName, worthChecking } from '../engine/wholesalers';
 import { addressFor } from './address';
 import { makeStore, Settings, WsAsk } from './store';
 
@@ -50,7 +50,7 @@ export async function findWholesalers(day: string, settings: Settings, now = Dat
       if (found === null) continue; // lookup unavailable right now: try on the next wake-up
       checked.push(key);
       changed = true;
-      const hit = judgeStop(v, found);
+      const hit = judgeStop(v, found, brandsFor(settings));
       if (!hit) continue;
       const addr = await addressFor(hit.business.lat, hit.business.lon);
       const ask: WsAsk = {
