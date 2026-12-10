@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LONG, fmtTime, MONTH_SHORT, weekday } from '../engine/time';
 import { fullDayAt } from '../engine/insights';
+import { ClockButton } from './ClockButton';
 import { RULES } from '../engine/rules';
 import { DayResult, RouteRow } from '../engine/types';
 import { useApp } from '../state/AppState';
@@ -51,7 +52,7 @@ function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
   let text = off ? 'Tracking off' : wd === 0 || wd === 6 ? 'Weekend' : r.holiday ? 'Public holiday' : 'Not started';
   if (r.status === 'dayoff') text = r.dayOff?.note ?? 'Day off';
   else if (sh?.finish.final != null) text = `Off ${t(sh.finish.final)}`;
-  else if (sh) text = `On since ${t(sh.start.final)}`;
+  else if (sh) text = `${r.clockedOn ? 'Clocked on' : 'On'} since ${t(sh.start.final)}`;
   return (
     <View style={s.statusPill}>
       <View style={s.statusDot} />
@@ -61,7 +62,8 @@ function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
 }
 
 export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean; onTurnOn?: () => void }) {
-  const { answerEarly, settings } = useApp();
+  const { answerEarly, settings, clockOn, clockOff } = useApp();
+  const canClock = isToday && !inSheet && r.status !== 'dayoff';
   const trackingOff = isToday && !settings.demo && !settings.tracking && !r.shift && r.status === 'none';
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
@@ -118,10 +120,11 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
         <StatusPill r={r} off={trackingOff} />
         {trackingOff && (
           <>
-            <Text style={s.idle}>Location tracking is off, so Smoro isn't counting your hours.</Text>
+            <Text style={s.idle}>Automatic tracking is off. Clock on yourself, or turn it on in Settings.</Text>
+            {canClock && <ClockButton kind="on" onDone={() => void clockOn()} />}
             {onTurnOn && (
-              <Pressable style={({ pressed }) => [s.turnOn, pressed && { opacity: 0.85 }]} onPress={onTurnOn} accessibilityRole="button">
-                <Text style={s.turnOnText}>Turn on in Settings</Text>
+              <Pressable style={s.turnOn} onPress={onTurnOn} hitSlop={10} accessibilityRole="button">
+                <Text style={s.turnOnText}>Turn on automatic tracking</Text>
               </Pressable>
             )}
           </>
@@ -133,6 +136,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
               : 'Smoro starts counting by itself when you get to work.'}
           </Text>
         )}
+        {!trackingOff && !sh && canClock && r.status === 'none' && <ClockButton kind="on" onDone={() => void clockOn()} />}
         {sh && isToday && sh.finish.final === null && (
           <Text style={s.idle}>
             {r.paidMins >= RULES.overtimeAfterMins
@@ -140,6 +144,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
               : `Full day (${hm(RULES.overtimeAfterMins)}) at ${t(fullDayAt(sh))}`}
           </Text>
         )}
+        {sh && canClock && sh.finish.final === null && <ClockButton kind="off" onDone={() => void clockOff(sh.finish.auto)} />}
 
         {sh && (
           <>
@@ -226,8 +231,8 @@ function Stat({ value, label, edited, warn }: { value: string; label: string; ed
       <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text>
       <Text style={[s.statLabel, warn && { color: colors.amber, fontWeight: '700' }]} numberOfLines={1}>
         {label}
-        {edited ? <Text style={s.edited}> · edited</Text> : null}
       </Text>
+      {edited ? <Text style={[s.statLabel, s.edited, { marginTop: 0 }]}>edited</Text> : null}
     </View>
   );
 }
@@ -298,8 +303,8 @@ const s = StyleSheet.create({
   cardTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 4 },
   label: { fontSize: 17, fontWeight: '600', color: colors.sub },
   big: { fontSize: 64, fontWeight: '900', color: colors.orange, letterSpacing: -1, marginTop: 4 },
-  turnOn: { marginTop: 14, alignSelf: 'flex-start', backgroundColor: colors.orange, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  turnOnText: { color: colors.bg, fontSize: 16, fontWeight: '700' },
+  turnOn: { marginTop: 12, alignSelf: 'center' },
+  turnOnText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   idle: { fontSize: 16, color: colors.sub, marginTop: 12, lineHeight: 22 },
   lunch: { fontSize: 19, color: colors.sub, marginTop: 2 },
   statusPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.pill, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginTop: 16, gap: 8 },

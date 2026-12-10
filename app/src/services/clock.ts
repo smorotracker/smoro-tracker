@@ -1,0 +1,81 @@
+// Clock on / clock off by hand (codie, 10 Dec 2026).
+// Your times win for that shift. GPS keeps running quietly and only reminds you if you leave
+// work while still clocked on. Stored as normal edits (overrides), so Fix times can change them.
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { fmtTime } from '../engine/time';
+import type { DayResult, Overrides } from '../engine/types';
+import { clock } from '../theme';
+import { makeStore, Settings } from './store';
+
+export const CLOCK_CATEGORY = 'clock-check';
+const LONG_SHIFT_ID = 'clock-long-shift';
+const LONG_SHIFT_HOURS = 10;
+const t = (ms: number) => clock(fmtTime(ms));
+
+export function clockOnOverrides(o: Overrides, now: number): Overrides {
+  const n: Overrides = { ...o, start: { value: now, autoAtEdit: now, at: now }, open: { at: now } };
+  delete n.finish;
+  return n;
+}
+
+export function clockOffOverrides(o: Overrides, at: number, autoFinish: number | null, now = Date.now()): Overrides {
+  const n: Overrides = { ...o, finish: { value: at, autoAtEdit: autoFinish ?? at, at: now } };
+  delete n.open;
+  return n;
+}
+
+/** A nudge if a hand clock-on runs past 10 hours (works with GPS off too). */
+export async function setLongShiftReminder(clockedOnAt: number | null) {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync(LONG_SHIFT_ID);
+    if (clockedOnAt === null) return;
+    const when = clockedOnAt + LONG_SHIFT_HOURS * 3600_000;
+    if (when <= Date.now()) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: LONG_SHIFT_ID,
+      content: { title: 'Still clocked on?', body: `You clocked on at ${t(clockedOnAt)}. Open Smoro to clock off.` },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(when) },
+    });
+  } catch {
+    // Reminders are a nice-to-have.
+  }
+}
+
+/** GPS saw you leave work while clocked on: ask once, with a one-tap "Clock off then". */
+export async function remindIfLeftWhileOn(today: DayResult, settings: Settings) {
+  if (!today.clockedOn || today.leftWhileOn === undefined) return;
+  const store = makeStore(settings.demo);
+  const meta = await store.getMeta(today.day);
+  if (meta.leftReminded) return;
+  await store.saveMeta(today.day, { ...meta, leftReminded: true });
+  if (Platform.OS === 'web' || settings.demo) return;
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Still clocked on?',
+      body: `Smoro saw you leave work at ${t(today.leftWhileOn)}.`,
+      categoryIdentifier: CLOCK_CATEGORY,
+      data: { day: today.day, left: today.leftWhileOn },
+    },
+    trigger: null,
+  }).catch(() => {});
+}
+
+/** Buttons for the reminder. */
+export async function setupClockCategory() {
+  if (Platform.OS === 'web') return;
+  await Notifications.setNotificationCategoryAsync(CLOCK_CATEGORY, [
+    { identifier: 'clockoff', buttonTitle: 'Clock off then', options: { opensAppToForeground: false } },
+    { identifier: 'still', buttonTitle: 'Still working', options: { opensAppToForeground: false } },
+  ]).catch(() => {});
+}
+
+/** "Clock off then" from the notification: finish = when GPS saw you leave. */
+export async function clockOffFromReminder(day: string, left: number, demo: boolean) {
+  const store = makeStore(demo);
+  const o = await store.getOverrides(day);
+  if (!o.open) return;
+  await store.saveOverrides(day, clockOffOverrides(o, left, left));
+  await setLongShiftReminder(null);
+}

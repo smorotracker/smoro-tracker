@@ -24,6 +24,7 @@ export type DayMeta = {
   note?: string;
   onSent?: boolean; // "On since" heads-up sent
   offSent?: boolean; // "Off at" heads-up sent
+  leftReminded?: boolean; // "Still clocked on?" sent after GPS saw them leave
 };
 
 export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false, shiftAlerts: true, pro: false };

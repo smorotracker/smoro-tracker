@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { shiftAlert } from '../engine/insights';
 import { DayResult } from '../engine/types';
+import { clockOffFromReminder, setupClockCategory } from './clock';
 import { makeStore, Settings } from './store';
 
 // Rule 3: home before 3pm -> ask once "finishing early today?"
@@ -22,6 +23,7 @@ export async function setupNotifications() {
     { identifier: 'yes', buttonTitle: 'Yes, finished', options: { opensAppToForeground: false } },
     { identifier: 'no', buttonTitle: 'No', options: { opensAppToForeground: false } },
   ]);
+  await setupClockCategory();
 }
 
 export async function requestNotificationPermission() {
@@ -62,6 +64,11 @@ export function listenForAnswers(demo: () => boolean, onAnswered: () => void) {
   const sub = Notifications.addNotificationResponseReceivedListener(async (res) => {
     const day = res.notification.request.content.data?.day as string | undefined;
     const id = res.actionIdentifier;
+    const left = res.notification.request.content.data?.left as number | undefined;
+    if (day && id === 'clockoff' && left) {
+      await clockOffFromReminder(day, left, demo());
+      return onAnswered();
+    }
     if (!day || (id !== 'yes' && id !== 'no')) return;
     await answerEarlyHome(day, demo(), id);
     onAnswered();

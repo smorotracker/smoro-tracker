@@ -7,6 +7,7 @@ import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, peekDay, runCloser } from '../services/days';
 import { proActive, storeAvailable } from '../services/purchases';
+import { clockOffOverrides, clockOnOverrides, setLongShiftReminder } from '../services/clock';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getSettings, makeStore, saveSettings, Settings } from '../services/store';
 import { currentPosition, refreshFences, resumeTracking, StartResult, startTracking, stopTracking } from '../services/tracking';
@@ -24,6 +25,8 @@ type Ctx = {
   canTrack: boolean;
   updateSettings: (s: Partial<Settings>) => Promise<StartResult | undefined>;
   setField: (day: string, f: TimeField, value: number, auto: number | null) => Promise<void>;
+  clockOn: () => Promise<void>; // today, now
+  clockOff: (autoFinish: number | null) => Promise<void>; // today, now
   clearField: (day: string, f: TimeField) => Promise<void>;
   setJobLabel: (day: string, rowId: string, n: number, auto: number) => Promise<void>;
   clearJobLabel: (day: string, rowId: string) => Promise<void>;
@@ -174,6 +177,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return result;
     },
 
+    async clockOn() {
+      const t = Date.now();
+      await editOverrides(dayKey(t), (o) => clockOnOverrides(o, t));
+      await setLongShiftReminder(t);
+    },
+    async clockOff(autoFinish) {
+      const t = Date.now();
+      await editOverrides(dayKey(t), (o) => clockOffOverrides(o, t, autoFinish, t));
+      await setLongShiftReminder(null);
+    },
     setField: (day, f, value, auto) =>
       editOverrides(day, (o) => ({ ...o, [f]: { value, autoAtEdit: auto, at: Date.now() } })),
     clearField: (day, f) =>

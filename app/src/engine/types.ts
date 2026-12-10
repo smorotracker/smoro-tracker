@@ -59,6 +59,7 @@ export type Overrides = {
   finish?: Override<number>;
   lunchMins?: Override<number>;
   jobLabels?: Record<string, Override<number>>; // row id -> job number
+  open?: { at: number }; // clocked on by hand and not clocked off yet: the shift stays open whatever GPS sees
 };
 
 export type DayOffNote = 'Sick' | 'RDO' | 'Holiday' | 'Other';
@@ -110,5 +111,7 @@ export type DayResult = {
   dayOff?: DayOff;
   holiday?: string;
   skipped: string[]; // what recalculation would have changed on Codie's fields
+  clockedOn?: boolean; // clocked on by hand, still on
+  leftWhileOn?: number; // GPS saw them leave work while still clocked on (for the reminder)
   note?: string; // codie's own words about the day (logbook). Never used by the rules.
 };

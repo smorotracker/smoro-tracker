@@ -55,6 +55,12 @@ Tracking
 - [ ] "Always" turned off in iPhone Settings: switch shows off, message explains.
 - [ ] Day closer runs by 9:42 pm and the day never reopens.
 
+Clock on / off by hand
+- [ ] Hold Clock on with automatic tracking on: your time wins, GPS start is ignored that day.
+- [ ] Leave work while clocked on: "Still clocked on?" arrives once; "Clock off then" sets the finish to when you left.
+- [ ] Automatic tracking off: Clock on and Clock off work with no GPS; 10-hour "Still clocked on?" reminder arrives.
+- [ ] A quick tap only shows "Hold the button"; a pocket can't clock you on.
+
 Notifications and alerts
 - [ ] "On since" and "Off at" alerts arrive at the right times.
 - [ ] Wednesday 5 pm week check arrives.
