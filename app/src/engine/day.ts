@@ -156,15 +156,19 @@ export function computeDay(input: DayInput): DayResult {
   }
 
   const start = field<number>(a.start ?? overrides!.start!.value, overrides?.start, 'Start', skipped, fmtT);
-  const finish = field<number | null>(a.finish, overrides?.finish as Override<number | null> | undefined, 'Finish', skipped, fmtT);
+  let finish = field<number | null>(a.finish, overrides?.finish as Override<number | null> | undefined, 'Finish', skipped, fmtT);
+  // Clocked on by hand and not clocked off: the shift stays open, whatever GPS saw.
+  // Once the day closes, GPS's leaving time (if any) fills in, marked "needs verifying".
+  const handOpen = !!overrides?.open && !overrides?.finish;
+  if (handOpen) finish = { auto: a.finish, final: frozen ? a.finish : null, source: 'codie' };
 
   // Rule 5: lunch 30 min once on a day of 5 h or more. His edit wins.
-  const spanMins = ((finish.final ?? Math.min(now, end)) - start.final) / MIN;
+  const spanMins = finish.final === null && frozen ? 0 : ((finish.final ?? Math.min(now, end)) - start.final) / MIN;
   const lunchAuto = spanMins >= RULES.lunchAfterMins ? RULES.lunchMins : 0;
   const lunchMins = field<number>(lunchAuto, overrides?.lunchMins, 'Lunch', skipped, (v) => `${v}m`);
 
   const paidMins = Math.max(0, Math.round(spanMins - lunchMins.final));
-  const shift: Shift = { start, finish, lunchMins, finishEstimated: a.finishEstimated && finish.source === 'auto' };
+  const shift: Shift = { start, finish, lunchMins, finishEstimated: (a.finishEstimated && finish.source === 'auto') || (handOpen && !!frozen) };
 
   // Rule 3: home before 3pm asks once; at/after 3pm closes straight away.
   let closeable = false;
@@ -190,6 +194,7 @@ export function computeDay(input: DayInput): DayResult {
     ...pay(paidMins),
     closeable,
     askEarlyHome,
+    ...(handOpen && !frozen ? { clockedOn: true, ...(a.finish !== null ? { leftWhileOn: a.finish } : {}) } : {}),
   };
 }
 

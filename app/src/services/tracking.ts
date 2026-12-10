@@ -8,6 +8,7 @@ import { dayKey } from '../engine/time';
 import { Ping, Place } from '../engine/types';
 import { runCloser } from './days';
 import { askEarlyHome, sendShiftAlert } from './notify';
+import { remindIfLeftWhileOn } from './clock';
 import { syncLiveStatus } from './liveStatus';
 import { getSettings, makeStore } from './store';
 
@@ -43,6 +44,7 @@ async function afterNewData() {
   const today = await runCloser(settings);
   if (today.askEarlyHome) await askEarlyHome(today.day, settings.demo);
   else await sendShiftAlert(today, settings);
+  await remindIfLeftWhileOn(today, settings);
   await syncLiveStatus(today, null, { demo: settings.demo, inForeground: false });
 }
 

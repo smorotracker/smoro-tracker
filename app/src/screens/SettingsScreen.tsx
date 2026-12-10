@@ -76,8 +76,8 @@ export function SettingsScreen() {
       <SectionTitle>Tracking</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row
-          label="Location tracking"
-          right={<Switch accessibilityLabel="Location tracking" value={settings.tracking} onValueChange={toggleTracking} disabled={!canTrack || settings.demo} {...sw} />}
+          label="Automatic tracking"
+          right={<Switch accessibilityLabel="Automatic tracking" value={settings.tracking} onValueChange={toggleTracking} disabled={!canTrack || settings.demo} {...sw} />}
         />
         <Row label="Last ping" value={settings.demo ? 'Demo' : lastPingText} />
         <Row
@@ -86,6 +86,13 @@ export function SettingsScreen() {
           last
         />
       </Card>
+      {!settings.demo && (
+        <Text style={s.note}>
+          {settings.tracking
+            ? 'On: Smoro tracks your day by itself. You can still clock on and off on the Workday screen.'
+            : 'Off: no GPS. Clock on and off yourself on the Workday screen.'}
+        </Text>
+      )}
       {msg ? <Text style={s.msg}>{msg}</Text> : null}
       {toSettings && (
         <Pressable onPress={() => void Linking.openSettings()} hitSlop={10} accessibilityRole="button" style={s.openSettings}>
