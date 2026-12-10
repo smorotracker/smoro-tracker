@@ -1,5 +1,5 @@
+import { rates } from './rates';
 import { pay } from './day';
-import { RULES } from './rules';
 import { addDays, DAY_SHORT, dateNum, fmtDayShort, fmtMins, fmtTime, MONTH_SHORT, monthIdx, weekday } from './time';
 import { DayResult } from './types';
 import { summariseWeek } from './week';
@@ -45,15 +45,15 @@ export function weekPdfHtml(days: DayResult[], today: string, info: PdfInfo): st
       `<tr><td>${name}${note}</td><td>${fmtTime(sh.start.final)}</td><td>${fin}${flag}</td><td>${sh.lunchMins.final ? `${sh.lunchMins.final}m` : '—'}</td><td>${(d.paidMins / 60).toFixed(2)}</td><td>${invoice ? money(p.pay) : fmtMins(d.paidMins)}</td></tr>`,
     );
   }
-  const ordPay = (ordMins / 60) * RULES.ordinaryRate;
-  const otPay = (otMins / 60) * RULES.overtimeRate;
+  const ordPay = (ordMins / 60) * rates().ordinary;
+  const otPay = (otMins / 60) * rates().overtime;
   const who = info.name ? `<div class="who">${esc(info.name)}${invoice && info.abn ? ` · ABN ${esc(info.abn)}` : ''}</div>` : '';
   const billTo = invoice && info.billTo ? `<div class="bill"><b>Bill to</b><br>${esc(info.billTo).replace(/\n/g, '<br>')}</div>` : '';
   const invNo = invoice ? `<div class="meta">Invoice ${w.start.replace(/-/g, '')} · ${fmtDayShort(today)} ${today.slice(0, 4)}</div>` : '';
   const totals = invoice
     ? `<table class="sum">
-        <tr><td>Ordinary ${(ordMins / 60).toFixed(2)} h × ${money(RULES.ordinaryRate)}</td><td>${money(ordPay)}</td></tr>
-        ${otMins > 0 ? `<tr><td>Overtime ${(otMins / 60).toFixed(2)} h × ${money(RULES.overtimeRate)}</td><td>${money(otPay)}</td></tr>` : ''}
+        <tr><td>Ordinary ${(ordMins / 60).toFixed(2)} h × ${money(rates().ordinary)}</td><td>${money(ordPay)}</td></tr>
+        ${otMins > 0 ? `<tr><td>Overtime ${(otMins / 60).toFixed(2)} h × ${money(rates().overtime)}</td><td>${money(otPay)}</td></tr>` : ''}
         <tr class="total"><td>Total</td><td>${money(ordPay + otPay)}</td></tr>
       </table><p class="small">GST not included.</p>`
     : `<table class="sum">

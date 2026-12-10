@@ -8,6 +8,7 @@ import { dayKey } from '../engine/time';
 import { Ping, Place } from '../engine/types';
 import { runCloser } from './days';
 import { askEarlyHome, sendShiftAlert } from './notify';
+import { syncLiveStatus } from './liveStatus';
 import { getSettings, makeStore } from './store';
 
 // The new location API has no web version, so it's only loaded on the phone.
@@ -42,6 +43,7 @@ async function afterNewData() {
   const today = await runCloser(settings);
   if (today.askEarlyHome) await askEarlyHome(today.day, settings.demo);
   else await sendShiftAlert(today, settings);
+  await syncLiveStatus(today, null, { demo: settings.demo, inForeground: false });
 }
 
 async function recordPings(pings: Ping[]) {

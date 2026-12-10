@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
 import { demoPlaces } from '../engine/demo';
+import { setOrdinaryRate } from '../engine/rates';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
@@ -96,6 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await saveSettings(s);
     }
     settingsRef.current = s;
+    setOrdinaryRate(s.payRate);
     setSettingsState(s);
     await setupNotifications();
     await setWeekReminder(s.weekReminder);
@@ -164,6 +166,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (patch.weekReminder) await requestNotificationPermission();
         await setWeekReminder(next.weekReminder);
       }
+      if ('payRate' in patch) setOrdinaryRate(next.payRate);
       settingsRef.current = next;
       setSettingsState(next);
       await saveSettings(next);

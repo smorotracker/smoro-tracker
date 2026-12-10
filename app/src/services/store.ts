@@ -15,6 +15,7 @@ export type Settings = {
   profileName?: string; // for PDF timesheets and invoices
   profileAbn?: string;
   billTo?: string;
+  payRate?: number; // ordinary $/h; empty = the default rate
 };
 
 export type DayMeta = {

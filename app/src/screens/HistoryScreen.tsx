@@ -11,6 +11,7 @@ import { useTotals } from '../state/useTotals';
 import { useWeek } from '../state/useWeek';
 import { WeekCard } from '../components/WeekCard';
 import { MonthView } from '../components/MonthView';
+import { PayScreen } from './PayScreen';
 import { addDays, DAY_SHORT, dateNum, fmtDayLong, fmtDayShort, fmtMins, fmtTime, payWeekStart, weekday } from '../engine/time';
 import { DayResult } from '../engine/types';
 import { useApp, useDay } from '../state/AppState';
@@ -24,7 +25,7 @@ export function HistoryScreen() {
   const [offset, setOffset] = useState(0); // 0 = this week
   const [openKey, setOpenKey] = useState<string | null>(null);
   const setOpenDay = (d: DayResult | null) => setOpenKey(d ? d.day : null);
-  const [mode, setMode] = useState<'week' | 'month'>('week');
+  const [mode, setMode] = useState<'week' | 'month' | 'pay'>('week');
   const slide = useRef(new Animated.Value(0)).current;
 
   const start = addDays(payWeekStart(today), offset * 7);
@@ -75,13 +76,15 @@ export function HistoryScreen() {
         <View style={[s.header, s.headRow]}>
           <Text style={s.h1}>History</Text>
           <View style={s.seg}>
-            {(['week', 'month'] as const).map((m) => (
+            {(['week', 'month', 'pay'] as const).map((m) => (
               <Pressable key={m} onPress={() => setMode(m)} style={[s.segBtn, mode === m && s.segOn]} accessibilityRole="button">
-                <Text style={[s.segText, mode === m && { color: colors.bg }]}>{m === 'week' ? 'Week' : 'Month'}</Text>
+                <Text style={[s.segText, mode === m && { color: colors.bg }]}>{m === 'week' ? 'Week' : m === 'month' ? 'Month' : 'Pay'}</Text>
               </Pressable>
             ))}
           </View>
         </View>
+
+        {mode === 'pay' && <PayScreen embedded />}
 
         {mode === 'month' && (
           <>
@@ -241,9 +244,9 @@ function DayRow({ d, isToday, isFuture, last, onPress }: { d: DayResult; isToday
 
 const s = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 6 },
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 },
   seg: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 999, padding: 4, borderWidth: 1, borderColor: colors.line },
-  segBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  segBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   segOn: { backgroundColor: colors.orange },
   segText: { fontSize: 15, fontWeight: '800', color: colors.sub },
   h1: { fontSize: 34, fontWeight: '800', color: colors.text },

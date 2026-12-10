@@ -33,4 +33,5 @@ export const RULES = {
   sameJobSiteM: 150, // back at an earlier job site = same job number
   driveKmh: 40, // leaving-time rule: drive time allowed
   estimateGapMins: 15, // bigger gap than this = "needs verifying"
+  maxAccuracyM: 100, // GPS fixes fuzzier than this are ignored (Muse Spec 017 idea)
 } as const;

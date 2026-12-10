@@ -1,5 +1,5 @@
+import { rates } from './rates';
 import { pay } from './day';
-import { RULES } from './rules';
 import { daysBetween } from './time';
 import { DayResult } from './types';
 
@@ -39,7 +39,7 @@ export function totals(days: DayResult[], today: string) {
     weeksTracked,
     weeklyAvgMins: per(year.mins),
     weeklyAvgPay: per(year.pay),
-    weeklyAvgOvertimePay: per((year.overtimeMins / 60) * RULES.overtimeRate),
+    weeklyAvgOvertimePay: per((year.overtimeMins / 60) * rates().overtime),
   };
 }
 

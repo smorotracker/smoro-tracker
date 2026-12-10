@@ -1,3 +1,4 @@
+import { rates } from './rates';
 import { holidayName } from './holidays';
 import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
@@ -44,7 +45,7 @@ export function pay(paidMins: number) {
   return {
     ordinaryMins,
     overtimeMins,
-    pay: (ordinaryMins / 60) * RULES.ordinaryRate + (overtimeMins / 60) * RULES.overtimeRate,
+    pay: (ordinaryMins / 60) * rates().ordinary + (overtimeMins / 60) * rates().overtime,
   };
 }
 
@@ -65,7 +66,9 @@ function autoDay(input: DayInput, cutoff: number): Auto {
   const end = start + DAY_MS;
   // Today, or a half day cut short: the last stop has no leaving time yet.
   const ongoing = now < end || cutoff < end;
-  const pings = input.pings.filter((p) => p.t < Math.min(end, cutoff));
+  // From the Muse tracker (Spec 017): a fuzzy fix can't prove where he was. GPS readings
+  // worse than this are left out of stops and times. Fence enter/exit events always count.
+  const pings = input.pings.filter((p) => p.t < Math.min(end, cutoff) && (p.kind === 'enter' || p.kind === 'exit' || p.acc === undefined || p.acc <= RULES.maxAccuracyM));
 
   const visits = buildVisits(pings, places, ongoing);
   const stops = joinStops(visits, Math.min(now, cutoff));
