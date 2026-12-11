@@ -5,7 +5,7 @@ import { demoPlaces } from '../demo';
 import { hoursCheck } from '../hoursCheck';
 import { at } from '../time';
 import { Overrides, Ping } from '../types';
-import { breakEndOverrides, breakStartOverrides } from '../../services/clock';
+import { breakAddOverrides, breakEndOverrides, breakRemoveOverrides, breakStartOverrides } from '../../services/clock';
 
 jest.mock('expo-notifications', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -110,6 +110,24 @@ describe('breaks', () => {
     stay(ps, shed, 6 * 60, 14 * 60);
     ps.push(ping(14, 30, home));
     expect(run(ps).shift!.lunchMins.final).toBe(0);
+  });
+
+  it('auto-deduct off: a break added after the fact comes off, and can be removed', () => {
+    setBreaks({ autoDeduct: false, detect: false });
+    const ps: Ping[] = [ping(5, 30, home)];
+    stay(ps, shed, 6 * 60, 14 * 60);
+    ps.push(ping(14, 30, home));
+    const typed: Overrides = { lunchMins: { value: 15, autoAtEdit: 0, at: 0 } };
+    expect(breakAddOverrides(typed, at(DAY, 12, 0), at(DAY, 12, 0))).toBeNull(); // no length
+    let o = breakAddOverrides(typed, at(DAY, 12, 0), at(DAY, 12, 30))!;
+    expect(o.lunchMins).toBeUndefined(); // the real break replaces a typed length
+    const r = run(ps, o);
+    expect(r.breaks).toHaveLength(1);
+    expect(r.shift!.lunchMins.final).toBe(30);
+    o = breakAddOverrides(o, at(DAY, 12, 15), at(DAY, 12, 45))!; // overlaps: replaces
+    expect(o.breaks).toEqual([{ start: at(DAY, 12, 15), end: at(DAY, 12, 45) }]);
+    o = breakRemoveOverrides(o, at(DAY, 12, 15));
+    expect(run(ps, o).shift!.lunchMins.final).toBe(0);
   });
 
   it('paid breaks are shown but never come off', () => {
