@@ -6,13 +6,13 @@ import { checkPayslip, PayslipCheck } from './payslip';
 import { DAY_SHORT, fmtTime, weekday } from './time';
 import { DayResult } from './types';
 import type { WeekSummary } from './week';
-import { workWeek } from './workWeek';
+import { breakMins, breaks, LONG_BREAK_MINS } from './breaks';
 
 export const SHORT_DAY_MINS = 2 * 60; // under 2 h worked: maybe a missed start
 export const LONG_DAY_MINS = 11 * 60; // over 11 h worked: worth a second look
 export const NO_BREAK_MINS = 6 * 60; // over 6 h with no lunch taken
 
-export type CheckKind = 'noClockOff' | 'estimated' | 'short' | 'long' | 'noBreak' | 'wholesaler' | 'payslip';
+export type CheckKind = 'noClockOff' | 'estimated' | 'short' | 'long' | 'noBreak' | 'twoBreaks' | 'longBreak' | 'wholesaler' | 'payslip';
 
 export type Finding = {
   kind: CheckKind;
@@ -55,8 +55,20 @@ export function hoursCheck(
     if (d.paidMins > LONG_DAY_MINS) {
       out.push({ kind: 'long', day: d.day, title: `${name}: ${fmtMins(d.paidMins)}`, detail: 'A very long day. Check the start and finish are right.', fix: 'openDay' });
     }
-    if (d.paidMins > NO_BREAK_MINS && sh.lunchMins.final === 0) {
-      out.push({ kind: 'noBreak', day: d.day, title: `${name}: no lunch break`, detail: `${fmtMins(d.paidMins)} with no break. Took one? Add ${workWeek().lunchMins || 30} min.`, fix: 'addLunch' });
+    // Breaks (Profile › Breaks › Check my breaks).
+    const bc = breaks();
+    if (bc.check) {
+      const known = d.breaks ?? [];
+      if (d.paidMins > NO_BREAK_MINS && sh.lunchMins.final === 0 && !known.length && !bc.paid) {
+        out.push({ kind: 'noBreak', day: d.day, title: `${name}: no break`, detail: `${fmtMins(d.paidMins)} with no break. Took one? Add ${bc.mins || 30} min.`, fix: 'addLunch' });
+      }
+      if (known.length >= 2) {
+        out.push({ kind: 'twoBreaks', day: d.day, title: `${name}: ${known.length} breaks`, detail: `Breaks at ${known.map((b) => time(b.start)).join(' and ')}. All of them come off your hours. Right?`, fix: 'openDay' });
+      }
+      const long = known.find((b) => breakMins(b) > LONG_BREAK_MINS);
+      if (long) {
+        out.push({ kind: 'longBreak', day: d.day, title: `${name}: ${breakMins(long)} min break`, detail: `From ${time(long.start)} to ${time(long.end)}. Longer than usual: was some of it work?`, fix: 'openDay' });
+      }
     }
   }
 

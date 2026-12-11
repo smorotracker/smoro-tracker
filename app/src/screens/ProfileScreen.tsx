@@ -10,6 +10,7 @@ import { Sheet } from '../components/Sheet';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { DEFAULT_OVERTIME, DEMO_RATE, OvertimeStep, overtimeSteps, overtimeText, rates } from '../engine/rates';
 import { AuState, holidayState, STATE_NAMES, STATES } from '../engine/holidays';
+import { breaks, BreakSettings, windowText } from '../engine/breaks';
 import { DAY_SHORT, dayKey, fmtDayShort, fmtMins, fmtTime, MIN } from '../engine/time';
 import { DEFAULT_WORK_WEEK, fmtHours, weekTargetMins, workWeek } from '../engine/workWeek';
 import { makeBackup, unpackBackup } from '../services/backup';
@@ -44,6 +45,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const [rateOpen, setRateOpen] = useState<RateField | null>(null);
   const [stateOpen, setStateOpen] = useState(false);
   const [otOpen, setOtOpen] = useState(false);
+  const [breakOpen, setBreakOpen] = useState(false);
+  const setBreak = (p: Partial<BreakSettings>) => void updateSettings({ breaks: { ...settings.breaks, ...p } });
   const [weekOpen, setWeekOpen] = useState(false);
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [cloudAt, setCloudAt] = useState<number | null>(null);
@@ -205,8 +208,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
         <Pressable onPress={() => setWeekOpen(true)} accessibilityRole="button" accessibilityLabel="Change your work week">
           <Row label="Work days" right={<Edit text={daysText(workWeek().days)} />} />
           <Row label="Usual hours" right={<Edit text={`${workWeek().hoursPerDay} h a day · ${fmtHours(weekTargetMins())}`} />} />
-          <Row label="Pay week" right={<Edit text={`${DAY_SHORT[workWeek().startDay]} – ${DAY_SHORT[(workWeek().startDay + 6) % 7]}`} />} />
-          <Row label="Unpaid lunch" right={<Edit text={workWeek().lunchMins ? `${workWeek().lunchMins} min` : 'None'} />} last />
+          <Row label="Pay week" right={<Edit text={`${DAY_SHORT[workWeek().startDay]} – ${DAY_SHORT[(workWeek().startDay + 6) % 7]}`} />} last />
         </Pressable>
       </Card>
       <Text style={s.note}>Sets your weekly target and where each pay week starts. Smoro still tracks any day you work.</Text>
@@ -239,6 +241,25 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <Text style={s.note}>
         {settings.demo && settings.payRate === undefined ? `Demo uses a sample rate of $${DEMO_RATE}/h. ` : ''}
         Use the rates on your payslip or award. A day with no rate set is paid like a weekday. Weekend and holiday rates cover the whole day, so no overtime is added.
+      </Text>
+
+      <SectionTitle>Breaks</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={() => setBreakOpen(true)} accessibilityRole="button" accessibilityLabel="Change break length and time">
+          <Row label="Break length" right={<Edit text={`${breaks().mins} min`} />} />
+          <Row label="Usual time" right={<Edit text={windowText()} />} />
+        </Pressable>
+        <Row label="Paid break" right={<Switch accessibilityLabel="Paid break" value={breaks().paid} onValueChange={(v) => setBreak({ paid: v })} {...sw} />} last />
+      </Card>
+      <Text style={s.note}>{breaks().paid ? 'Paid breaks are shown on your day but never taken off your hours.' : 'Unpaid: break time comes off your hours.'}</Text>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row label="Take it off long days" right={<Switch accessibilityLabel="Take a break off long days" value={breaks().autoDeduct} onValueChange={(v) => setBreak({ autoDeduct: v })} {...sw} />} />
+        <Row label="Spot breaks from stops" right={<Switch accessibilityLabel="Spot breaks from stops" value={breaks().detect} onValueChange={(v) => setBreak({ detect: v })} {...sw} />} />
+        <Row label="Start break button and Siri" right={<Switch accessibilityLabel="Start break button and Siri" value={breaks().quick} onValueChange={(v) => setBreak({ quick: v })} {...sw} />} />
+        <Row label="Check my breaks" right={<Switch accessibilityLabel="Check my breaks" value={breaks().check} onValueChange={(v) => setBreak({ check: v })} {...sw} />} last />
+      </Card>
+      <Text style={s.note}>
+        Take it off long days: no break seen on a day of 5 hours or more, your usual length comes off. Spot breaks: a 20 to 45 minute stop away from your jobs counts as a break in your usual time, and Smoro asks at other times. Start break: a button on Workday, or say "Start break with Smoro". Check my breaks: the weekly Hours check points out no break, two breaks, or one over 45 minutes.
       </Text>
 
       <SectionTitle>Public holidays</SectionTitle>
@@ -274,7 +295,8 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <SectionTitle>Siri and Action Button</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row label="Clock on" value={'"Clock on with Smoro"'} />
-        <Row label="Clock off" value={'"Clock off with Smoro"'} last />
+        <Row label="Clock off" value={'"Clock off with Smoro"'} />
+        <Row label="Breaks" value={'"Start break with Smoro"'} last />
       </Card>
       <Text style={s.note}>Say it to Siri, or add it in the Shortcuts app. For the Action Button: iPhone Settings › Action Button › Shortcut › Smoro.</Text>
 
@@ -330,6 +352,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <RateSheet field={rateOpen} onClose={() => setRateOpen(null)} />
       <StateSheet visible={stateOpen} onClose={() => setStateOpen(false)} />
       <OvertimeSheet visible={otOpen} onClose={() => setOtOpen(false)} />
+      <BreakSheet visible={breakOpen} onClose={() => setBreakOpen(false)} />
       <WorkWeekSheet visible={weekOpen} onClose={() => setWeekOpen(false)} />
       <WidgetPreviewSheet visible={widgetsOpen} onClose={() => setWidgetsOpen(false)} />
     </ScrollView>
@@ -520,6 +543,54 @@ function OvertimeSheet({ visible, onClose }: { visible: boolean; onClose: () => 
   );
 }
 
+const BREAK_LENGTHS = [15, 20, 30, 45, 60];
+const BREAK_FROMS = [10 * 60, 11 * 60, 11 * 60 + 30, 12 * 60, 12 * 60 + 30];
+const BREAK_TOS = [12 * 60 + 30, 13 * 60, 13 * 60 + 30, 14 * 60, 15 * 60];
+
+/** Break length and the usual time you take it. */
+function BreakSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { settings, updateSettings } = useApp();
+  const b = breaks();
+  const save = (p: Partial<BreakSettings>) => void updateSettings({ breaks: { ...settings.breaks, ...p } });
+  const chip = (on: boolean) => [s.chip, on && s.chipOn];
+  const chipText = (on: boolean) => [s.chipText, on && { color: colors.bg }];
+  const at = (m: number) => windowText(m, m).split(' – ')[0];
+  return (
+    <Sheet visible={visible} title="Breaks" onClose={onClose}>
+      <SectionTitle>Break length</SectionTitle>
+      <View style={s.chips}>
+        {BREAK_LENGTHS.map((m) => (
+          <Pressable key={m} onPress={() => save({ mins: m })} style={chip(b.mins === m)} accessibilityRole="radio" accessibilityState={{ selected: b.mins === m }}>
+            <Text style={chipText(b.mins === m)}>{m} min</Text>
+          </Pressable>
+        ))}
+      </View>
+      <SectionTitle>Usual time: from</SectionTitle>
+      <View style={s.chips}>
+        {BREAK_FROMS.map((m) => (
+          <Pressable key={m} onPress={() => save({ from: m, to: Math.max(b.to, m + 60) })} style={chip(b.from === m)} accessibilityRole="radio" accessibilityState={{ selected: b.from === m }} accessibilityLabel={`From ${at(m)}`}>
+            <Text style={chipText(b.from === m)}>{at(m)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <SectionTitle>Until</SectionTitle>
+      <View style={s.chips}>
+        {BREAK_TOS.map((m) => (
+          <Pressable key={m} onPress={() => save({ to: m, from: Math.min(b.from, m - 60) })} style={chip(b.to === m)} accessibilityRole="radio" accessibilityState={{ selected: b.to === m }} accessibilityLabel={`Until ${at(m)}`}>
+            <Text style={chipText(b.to === m)}>{at(m)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.note}>A short stop away from your jobs in this time counts as your break. Outside it, Smoro asks first.</Text>
+      {settings.breaks && (
+        <Pressable onPress={() => void updateSettings({ breaks: undefined })} style={s.again} accessibilityRole="button">
+          <Text style={s.againText}>Reset breaks (30 min unpaid, 11:30 am – 1:30 pm)</Text>
+        </Pressable>
+      )}
+    </Sheet>
+  );
+}
+
 /** Pick the state whose public holidays Smoro shows and pays. */
 function StateSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { updateSettings } = useApp();
@@ -615,7 +686,6 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
   const [days, setDays] = useState<number[]>([]);
   const [hours, setHours] = useState('');
   const [start, setStart] = useState(4);
-  const [lunch, setLunch] = useState(30);
   const [opened, setOpened] = useState(false);
   const [err, setErr] = useState('');
   if (visible && !opened) {
@@ -624,7 +694,6 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
     setDays(w.days);
     setHours(String(w.hoursPerDay));
     setStart(w.startDay);
-    setLunch(w.lunchMins);
     setErr('');
   }
   const close = () => {
@@ -675,15 +744,6 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
         />
       </View>
       <Text style={s.note}>{total !== null ? `${total} h a week. Overtime starts after ${h} h in a day.` : 'Type hours, like 7.5'}</Text>
-      <SectionTitle>Unpaid lunch</SectionTitle>
-      <View style={s.chips}>
-        {[0, 30, 45, 60].map((m) => (
-          <Pressable key={m} onPress={() => setLunch(m)} style={chip(lunch === m)} accessibilityRole="radio" accessibilityState={{ selected: lunch === m }}>
-            <Text style={chipText(lunch === m)}>{m === 0 ? 'None' : `${m} min`}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={s.note}>Taken off any day of 5 hours or more. You can still change it on a day.</Text>
       <SectionTitle>Pay week starts on</SectionTitle>
       <View style={s.chips}>
         {ORDER.map((d) => (
@@ -698,7 +758,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
           onPress={async () => {
             if (!days.length) return setErr('Pick at least one day');
             if (!valid) return setErr('Type your usual hours, like 7.6');
-            await updateSettings({ workWeek: { days, hoursPerDay: h, startDay: start, lunchMins: lunch } });
+            await updateSettings({ workWeek: { days, hoursPerDay: h, startDay: start } });
             close();
           }}
         />
@@ -712,7 +772,7 @@ function WorkWeekSheet({ visible, onClose }: { visible: boolean; onClose: () => 
         style={s.again}
         accessibilityRole="button"
       >
-        <Text style={s.againText}>Reset (Mon – Fri, {DEFAULT_WORK_WEEK.hoursPerDay} h, 30 min lunch)</Text>
+        <Text style={s.againText}>Reset (Mon – Fri, {DEFAULT_WORK_WEEK.hoursPerDay} h, Thu – Wed)</Text>
       </Pressable>
     </Sheet>
   );

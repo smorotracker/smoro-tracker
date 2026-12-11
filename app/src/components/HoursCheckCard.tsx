@@ -12,7 +12,7 @@ import { makeStore } from '../services/store';
 import { useApp } from '../state/AppState';
 import { colors, radius } from '../theme';
 import { ProSheet } from './ProSheet';
-import { workWeek } from '../engine/workWeek';
+import { breaks } from '../engine/breaks';
 
 const ICON: Record<Finding['kind'], keyof typeof Feather.glyphMap> = {
   noClockOff: 'clock',
@@ -20,6 +20,8 @@ const ICON: Record<Finding['kind'], keyof typeof Feather.glyphMap> = {
   short: 'minimize-2',
   long: 'maximize-2',
   noBreak: 'coffee',
+  twoBreaks: 'coffee',
+  longBreak: 'coffee',
   wholesaler: 'shopping-cart',
   payslip: 'file-text',
 };
@@ -64,7 +66,7 @@ export function HoursCheckCard({ days, week, onOpenDay, compact, onOpen }: { day
     if (f.fix === 'openDay' && f.day) onOpenDay?.(f.day);
     if (f.fix === 'addLunch' && f.day) {
       const d = days.find((x) => x.day === f.day);
-      if (d?.shift) await setField(f.day, 'lunchMins', workWeek().lunchMins || 30, d.shift.lunchMins.auto);
+      if (d?.shift) await setField(f.day, 'lunchMins', breaks().mins || 30, d.shift.lunchMins.auto);
     }
     if (f.fix === 'backPay' && res.payslip) {
       if (!settings.pro) return setProOpen(true);

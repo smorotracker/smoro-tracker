@@ -13,7 +13,7 @@ function day(d: string, o: { start?: string; finish?: string | null; paid?: numb
   return {
     day: d, status: 'closed', rows: [], path: [],
     shift: o.paid === 0 ? null : { start: f(at(d, sh, sm)), finish: f(finishT, o.handOpen ? 'you' : 'auto'), lunchMins: f(o.lunch ?? 30), finishEstimated: !!o.est },
-    paidMins: o.paid === 0 ? 0 : paid, ordinaryMins: paid, overtimeMins: 0, pay: 0, closeable: true, askEarlyHome: false, skipped: [],
+    paidMins: o.paid === 0 ? 0 : paid, ordinaryMins: paid, overtimeMins: 0, pay: 0, closeable: true, askEarlyHome: false, skipped: [], breaks: [], breakAsks: [],
   } as DayResult;
 }
 // Pay week Thu 3 Dec – Wed 9 Dec 2026, checked on Thu 10 Dec.

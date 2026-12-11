@@ -14,6 +14,7 @@ import { findWholesalers } from './wholesalers';
 import { autoCloudBackup } from './icloud';
 import { applyClockQueue } from './intents';
 import { applySettings } from './engineSettings';
+import { askBreaks } from './breaks';
 import { getSettings, makeStore } from './store';
 
 // The new location API has no web version, so it's only loaded on the phone.
@@ -51,6 +52,7 @@ async function afterNewData() {
   if (today.askEarlyHome) await askEarlyHome(today.day, settings.demo);
   else await sendShiftAlert(today, settings);
   await remindIfLeftWhileOn(today, settings);
+  await askBreaks(today, settings);
   await syncLiveStatus(today, null, { demo: settings.demo, inForeground: false });
   await findWholesalers(today.day, settings);
   await autoCloudBackup();

@@ -1,5 +1,5 @@
+import { BREAK_CAP_FACTOR, BreakEntry, breakMins, breaks } from './breaks';
 import { flatRate, overtimeAfterMins, overtimeSplit, PayKind, payKind, rates } from './rates';
-import { workWeek } from './workWeek';
 import { holidayName } from './holidays';
 import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
@@ -88,7 +88,8 @@ function autoDay(input: DayInput, cutoff: number): Auto {
   const stops = joinStops(visits, Math.min(now, cutoff));
   const jobOv: Record<string, number> = {};
   for (const [id, o] of Object.entries(overrides?.jobLabels ?? {})) jobOv[id] = o.value;
-  const rows = buildRows(stops, Math.min(now, cutoff), jobOv);
+  const bc = breaks();
+  const rows = buildRows(stops, Math.min(now, cutoff), jobOv, bc.detect ? { from: bc.from, to: bc.to } : undefined);
   const path = makePath(pings, start, end);
 
   // Rule 1: clock-on = first work stop arriving 5:00am–12:00pm.
@@ -147,6 +148,8 @@ export function computeDay(input: DayInput): DayResult {
     dayOff,
     holiday,
     skipped,
+    breaks: [],
+    breakAsks: [],
   };
 
   // Rule 9: day off. Full day = no tracking at all.
@@ -167,6 +170,8 @@ export function computeDay(input: DayInput): DayResult {
     a = autoDay(input, cutoff);
   }
 
+  a = { ...a, rows: resolveBreakRows(a.rows, overrides) };
+
   if (a.start === null && !overrides?.start) {
     return { ...empty, rows: a.rows, path: a.path, status: frozen ? 'closed' : dayOff ? 'dayoff' : 'none', closeable: !frozen && now >= end };
   }
@@ -178,9 +183,14 @@ export function computeDay(input: DayInput): DayResult {
   const handOpen = !!overrides?.open && !overrides?.finish;
   if (handOpen) finish = { auto: a.finish, final: frozen ? a.finish : null, source: 'you' };
 
-  // Rule 5: unpaid lunch (30 min unless changed in Profile › Work week) once on a day of 5 h or more. Your edit wins.
+  // Rule 5: breaks (Profile › Breaks). A break Smoro knows about (one you started, or a stop
+  // it spotted) comes off at its real length. None known: your usual length comes off a day
+  // of 5 h or more. Paid breaks never come off. Your own lunch edit always wins.
   const spanMins = finish.final === null && frozen ? 0 : ((finish.final ?? Math.min(now, end)) - start.final) / MIN;
-  const lunchAuto = spanMins >= RULES.lunchAfterMins ? workWeek().lunchMins : 0;
+  const bc = breaks();
+  const known = breakEntries(a.rows, overrides, frozen ? Infinity : now);
+  const knownMins = known.reduce((t, b) => t + breakMins(b), 0);
+  const lunchAuto = bc.paid ? 0 : known.length ? knownMins : bc.autoDeduct && spanMins >= RULES.lunchAfterMins ? bc.mins : 0;
   const lunchMins = field<number>(lunchAuto, overrides?.lunchMins, 'Lunch', skipped, (v) => `${v}m`);
 
   const paidMins = Math.max(0, Math.round(spanMins - lunchMins.final));
@@ -210,8 +220,39 @@ export function computeDay(input: DayInput): DayResult {
     ...(({ ordinaryMins, overtimeMins, pay: p }) => ({ ordinaryMins, overtimeMins, pay: p }))(pay(paidMins, payKind(day, holiday))),
     closeable,
     askEarlyHome,
+    breaks: known,
+    breakAsks: frozen ? [] : a.rows.filter((r) => r.breakState === 'ask'),
+    ...(known.find((b) => b.open) ? { onBreak: known.find((b) => b.open) } : {}),
     ...(handOpen && !frozen ? { clockedOn: true, ...(a.finish !== null ? { leftWhileOn: a.finish } : {}) } : {}),
   };
+}
+
+/** Break stops after your answers and switches: logged, waiting for an answer, or just a stop. */
+function resolveBreakRows(rows: RouteRow[], overrides?: Overrides): RouteRow[] {
+  const answers = overrides?.breakAnswers ?? {};
+  const detect = breaks().detect;
+  return rows.map((r) => {
+    if (r.kind !== 'break') return r;
+    const ans = answers[r.id];
+    if (ans === 'no' || (!detect && ans !== 'yes')) return { ...r, kind: 'job', label: 'Stop', pin: '•', breakState: undefined };
+    if (ans === 'yes') return { ...r, label: 'Break', breakState: 'yes' };
+    if (r.breakWhen === 'in') return { ...r, label: 'Break', breakState: 'auto' };
+    return { ...r, label: 'Break?', breakState: 'ask' };
+  });
+}
+
+/** Every break the day knows about: ones you started by hand, then stops Smoro logged. */
+export function breakEntries(rows: RouteRow[], overrides: Overrides | undefined, now: number): BreakEntry[] {
+  const cap = Math.max(15, breaks().mins) * BREAK_CAP_FACTOR * MIN;
+  const hand: BreakEntry[] = (overrides?.breaks ?? []).map((b) => {
+    const end = b.end ?? Math.min(now, b.start + cap);
+    return { start: b.start, end: Math.max(b.start, end), source: 'you', ...(b.end === undefined && now < b.start + cap ? { open: true } : {}) };
+  });
+  const stops: BreakEntry[] = rows
+    .filter((r) => (r.breakState === 'auto' || r.breakState === 'yes') && r.arrive !== undefined && r.leave !== undefined)
+    .map((r) => ({ start: r.arrive!, end: r.leave!, source: 'stop' as const, id: r.id }))
+    .filter((b) => !hand.some((h) => h.start < b.end && b.start < h.end)); // your own break wins
+  return [...hand, ...stops].sort((x, y) => x.start - y.start);
 }
 
 /** Snapshot to store when a day closes. */

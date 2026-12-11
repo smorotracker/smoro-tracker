@@ -28,7 +28,7 @@ describe('shift alerts', () => {
       const f = at('2026-12-08', finishH, 14);
       sh.finish = { auto: f, final: f, source: 'auto' };
     }
-    return { day: '2026-12-08', status, rows: [], path: [], shift: sh, paidMins: 449, ordinaryMins: 449, overtimeMins: 0, pay: 0, closeable: false, askEarlyHome: false, skipped: [] };
+    return { day: '2026-12-08', status, rows: [], path: [], shift: sh, paidMins: 449, ordinaryMins: 449, overtimeMins: 0, pay: 0, closeable: false, askEarlyHome: false, skipped: [], breaks: [], breakAsks: [] };
   };
 
   it('says on once, while the day is going', () => {

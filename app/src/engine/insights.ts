@@ -1,5 +1,5 @@
 import { overtimeAfterMins } from './rates';
-import { workWeek } from './workWeek';
+import { breaks } from './breaks';
 import { fmtMins, fmtTime, MIN } from './time';
 import { DayResult, Shift } from './types';
 
@@ -7,7 +7,8 @@ import { DayResult, Shift } from './types';
 
 /** When today's paid time reaches your usual hours (7h 36m by default), counting lunch. */
 export function fullDayAt(sh: Shift): number {
-  const lunch = sh.lunchMins.source === 'you' ? sh.lunchMins.final : workWeek().lunchMins; // a full day is over 5 h, so lunch applies
+  const usual = breaks().paid || !breaks().autoDeduct ? 0 : breaks().mins; // a full day is over 5 h, so the usual break applies
+  const lunch = sh.lunchMins.source === 'you' || sh.lunchMins.final > 0 ? sh.lunchMins.final : usual;
   return sh.start.final + (overtimeAfterMins() + lunch) * MIN;
 }
 
