@@ -80,6 +80,7 @@ Everything else
 - [ ] Shortcuts app lists Smoro's Clock on, Clock off, Start break and End break.
 - [ ] Siri: "Start break with Smoro" then "End break with Smoro" with the app closed: the Workday shows the break and hours drop by its length.
 - [ ] Break spotted: stop 20–45 min at a café between two jobs around 12: logged as Break, no question. Same stop at 2:30 pm: one "Were you on break?" notification; Yes and No buttons work from the lock screen.
+- [ ] Fix times › Add a break on a past day: hours drop by its length; Remove puts them back.
 - [ ] Real 30 min job at lunchtime logged as a break: "Not a break?" turns it back into a stop.
 - [ ] Car logbook: start with the dash odometer, drive a work day, trips show with km; PDF opens.
 - [ ] Time zones: set the iPhone to Sydney (Settings › General › Date & Time): start, finish and day edges are right. Check a day across the October and April clock change if possible. (Uses Intl time zones in Hermes: if they're missing, Smoro stays on Brisbane time.)

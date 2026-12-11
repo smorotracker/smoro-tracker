@@ -259,7 +259,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
         <Row label="Check my breaks" right={<Switch accessibilityLabel="Check my breaks" value={breaks().check} onValueChange={(v) => setBreak({ check: v })} {...sw} />} last />
       </Card>
       <Text style={s.note}>
-        Take it off long days: no break seen on a day of 5 hours or more, your usual length comes off. Spot breaks: a 20 to 45 minute stop away from your jobs counts as a break in your usual time, and Smoro asks at other times. Start break: a button on Workday, or say "Start break with Smoro". Check my breaks: the weekly Hours check points out no break, two breaks, or one over 45 minutes.
+        Take it off long days: no break seen on a day of 5 hours or more, your usual length comes off. Off? Add breaks yourself in Fix times. Spot breaks: a 20 to 45 minute stop away from your jobs counts as a break in your usual time, and Smoro asks at other times. Start break: a button on Workday, or say "Start break with Smoro". Check my breaks: the weekly Hours check points out no break, two breaks, or one over 45 minutes.
       </Text>
 
       <SectionTitle>Public holidays</SectionTitle>

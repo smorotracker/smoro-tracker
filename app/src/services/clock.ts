@@ -40,6 +40,21 @@ export function breakEndOverrides(o: Overrides, at: number): Overrides | null {
   return { ...o, breaks: list.map((b, j) => (j === i ? { ...b, end: at } : b)) };
 }
 
+/** A break added after the fact (Fix times). It replaces any hand break it overlaps,
+ *  and drops a typed break length, so the real break counts. Null if the times are wrong. */
+export function breakAddOverrides(o: Overrides, start: number, end: number): Overrides | null {
+  if (!(end > start)) return null;
+  const list = (o.breaks ?? []).filter((b) => b.end === undefined || !(b.start < end && start < b.end));
+  const next: Overrides = { ...o, breaks: [...list, { start, end }].sort((x, y) => x.start - y.start) };
+  delete next.lunchMins;
+  return next;
+}
+
+/** Remove a break you added (by its start). */
+export function breakRemoveOverrides(o: Overrides, start: number): Overrides {
+  return { ...o, breaks: (o.breaks ?? []).filter((b) => b.start !== start) };
+}
+
 /** "Were you on break?" Yes / No, or "Not a break" on a stop Smoro logged. */
 export function breakAnswerOverrides(o: Overrides, rowId: string, a: 'yes' | 'no'): Overrides {
   return { ...o, breakAnswers: { ...o.breakAnswers, [rowId]: a } };

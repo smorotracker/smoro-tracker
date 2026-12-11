@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { breaks } from '../engine/breaks';
 import { at, fmtTime, MIN } from '../engine/time';
 import { DayResult, Field, RouteRow } from '../engine/types';
 import { useApp } from '../state/AppState';
@@ -10,12 +11,15 @@ import { Button, Card, Pill } from './ui';
 // Fix times: the person's own edits are the only way to correct a day (rule 4).
 // Every field keeps the auto value; "Back to auto" undoes an edit.
 
-type Editing = { kind: 'start' | 'finish' } | { kind: 'lunchMins' } | { kind: 'job'; row: RouteRow } | null;
+type Editing = { kind: 'start' | 'finish' } | { kind: 'lunchMins' } | { kind: 'addBreak' } | { kind: 'job'; row: RouteRow } | null;
+
+const BREAK_LENGTHS = [15, 20, 30, 45, 60];
 
 export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: boolean; onClose: () => void }) {
-  const { setField, clearField, setJobLabel, clearJobLabel, now, today } = useApp();
+  const { setField, clearField, setJobLabel, clearJobLabel, addBreak, removeBreak, now, today } = useApp();
   const [editing, setEditing] = useState<Editing>(null);
   const [draft, setDraft] = useState(0);
+  const [brkLen, setBrkLen] = useState(30);
   const sh = r.shift;
   const jobs = r.rows.filter((x) => x.kind === 'job');
 
@@ -98,7 +102,7 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
 
           <View style={s.block}>
             <Pressable style={s.row} onPress={() => open({ kind: 'lunchMins' }, sh.lunchMins.final)} accessibilityRole="button">
-              <Text style={s.label}>Lunch</Text>
+              <Text style={s.label}>Break total</Text>
               <Text style={s.value}>{sh.lunchMins.final}m</Text>
               <SourceTag f={sh.lunchMins} />
             </Pressable>
@@ -123,6 +127,71 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
                     <Button title="Back to auto" kind="secondary" onPress={() => clearField(r.day, 'lunchMins').then(() => setEditing(null))} />
                   </View>
                 )}
+              </View>
+            )}
+          </View>
+
+          <View style={s.block}>
+            <View style={s.row}>
+              <Text style={s.label}>Breaks</Text>
+              {r.breaks.length === 0 && <Text style={s.none}>none logged</Text>}
+            </View>
+            {r.breaks.map((b) => (
+              <View key={`${b.source}${b.start}`} style={s.brkRow}>
+                <Text style={s.brkText}>
+                  {clock(fmtTime(b.start))} – {b.open ? 'now' : clock(fmtTime(b.end))}
+                  <Text style={s.none}>  {Math.round((b.end - b.start) / MIN)} min · {b.source === 'you' ? 'you' : 'Smoro'}</Text>
+                </Text>
+                {b.source === 'you' && !b.open && (
+                  <Pressable onPress={() => void removeBreak(r.day, b.start)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove break at ${fmtTime(b.start)}`}>
+                    <Text style={s.remove}>Remove</Text>
+                  </Pressable>
+                )}
+              </View>
+            ))}
+            {editing?.kind !== 'addBreak' ? (
+              <Pressable
+                style={s.addBrk}
+                onPress={() => {
+                  const usual = at(r.day, 0, breaks().from);
+                  const inShift = sh.start.final !== null && usual > sh.start.final ? usual : (sh.start.final ?? usual) + 4 * 60 * MIN;
+                  setBrkLen(BREAK_LENGTHS.includes(breaks().mins) ? breaks().mins : 30);
+                  open({ kind: 'addBreak' }, inShift);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={s.addBrkText}>+ Add a break</Text>
+              </Pressable>
+            ) : (
+              <View style={s.editor}>
+                <Text style={s.sub}>Started</Text>
+                <View style={s.steps}>
+                  {[-60, -15, -5, 5, 15, 60].map((d) => (
+                    <Pressable key={d} style={s.step} onPress={() => setDraft((v) => v + d * MIN)} accessibilityRole="button" accessibilityLabel={`${d > 0 ? 'Later' : 'Earlier'} ${Math.abs(d)} minutes`}>
+                      <Text style={s.stepText}>{Math.abs(d) === 60 ? (d > 0 ? '+1h' : '-1h') : d > 0 ? `+${d}` : d}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={[s.draft, { fontSize: 24 }]} numberOfLines={1} adjustsFontSizeToFit>{clock(fmtTime(draft))} – {clock(fmtTime(draft + brkLen * MIN))}</Text>
+                <Text style={s.sub}>Length</Text>
+                <View style={s.steps}>
+                  {BREAK_LENGTHS.map((m) => (
+                    <Pressable key={m} style={[s.step, brkLen === m && s.stepOn]} onPress={() => setBrkLen(m)} accessibilityRole="button">
+                      <Text style={[s.stepText, brkLen === m && { color: colors.bg }]}>{m}m</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={s.actions}>
+                  <Button
+                    title="Save break"
+                    onPress={async () => {
+                      await addBreak(r.day, draft, draft + brkLen * MIN);
+                      setEditing(null);
+                    }}
+                  />
+                  <View style={{ width: 10 }} />
+                  <Button title="Cancel" kind="secondary" onPress={() => setEditing(null)} />
+                </View>
               </View>
             )}
           </View>
@@ -193,5 +262,12 @@ const s = StyleSheet.create({
   stepText: { fontSize: 16, fontWeight: '700', color: colors.text },
   draft: { fontSize: 32, fontWeight: '800', color: colors.text, textAlign: 'center' },
   actions: { flexDirection: 'row' },
+  none: { fontSize: 15, fontWeight: '600', color: colors.sub },
+  sub: { fontSize: 14, fontWeight: '700', color: colors.sub, textTransform: 'uppercase', letterSpacing: 0.5 },
+  brkRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 10 },
+  brkText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
+  remove: { fontSize: 15, fontWeight: '700', color: colors.orange },
+  addBrk: { paddingBottom: 14 },
+  addBrkText: { fontSize: 17, fontWeight: '800', color: colors.orange },
   hint: { fontSize: 15, color: colors.sub, textAlign: 'center', marginTop: 12, lineHeight: 22 },
 });
