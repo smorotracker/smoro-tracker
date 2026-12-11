@@ -6,6 +6,7 @@ import { DEMO_RATE, setDayRates, setOrdinaryRate, setOvertime } from '../engine/
 import { setTimeZone, timeZone } from '../engine/time';
 import { setWorkWeek } from '../engine/workWeek';
 import type { Settings } from './store';
+import { setBreaks } from '../engine/breaks';
 
 /** The phone's time zone name, e.g. "Australia/Sydney". */
 export function deviceZone(): string | undefined {
@@ -24,4 +25,7 @@ export function applySettings(s: Settings) {
   setDayRates({ sat: s.satRate, sun: s.sunRate, holiday: s.holidayRate });
   setOvertime(s.overtime);
   setWorkWeek(s.workWeek);
+  // Lunch length lived in Work week for a day (10 Dec 2026): carry it over.
+  const oldLunch = (s.workWeek as { lunchMins?: number } | undefined)?.lunchMins;
+  setBreaks({ ...(oldLunch !== undefined ? { mins: oldLunch } : {}), ...s.breaks });
 }

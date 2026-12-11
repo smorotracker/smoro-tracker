@@ -1,7 +1,7 @@
 // JS side of Siri / Shortcuts / Action Button clock on and off. Null on web and in tests.
 import { requireOptionalNativeModule } from 'expo';
 
-export type QueuedClock = { action: 'on' | 'off'; at: number };
+export type QueuedClock = { action: 'on' | 'off' | 'breakStart' | 'breakEnd'; at: number };
 
 type Native = {
   drain(): QueuedClock[];
@@ -14,7 +14,7 @@ const native = requireOptionalNativeModule<Native>('SmoroIntents');
 export function drainClockQueue(): QueuedClock[] {
   if (!native) return [];
   try {
-    return native.drain().filter((q) => (q.action === 'on' || q.action === 'off') && typeof q.at === 'number');
+    return native.drain().filter((q) => ['on', 'off', 'breakStart', 'breakEnd'].includes(q.action) && typeof q.at === 'number');
   } catch {
     return [];
   }

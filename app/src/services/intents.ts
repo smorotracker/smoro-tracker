@@ -4,7 +4,8 @@
 import { drainClockQueue, onClockQueued, QueuedClock } from '../../modules/smoro-intents';
 import { dayKey } from '../engine/time';
 import type { Overrides } from '../engine/types';
-import { clockOffOverrides, clockOnOverrides, setLongShiftReminder } from './clock';
+import { breakEndOverrides, breakStartOverrides, clockOffOverrides, clockOnOverrides, setLongShiftReminder } from './clock';
+import { breaks } from '../engine/breaks';
 import { loadDay } from './days';
 import { getSettings, makeStore } from './store';
 
@@ -12,6 +13,8 @@ import { getSettings, makeStore } from './store';
  *  - Clock on twice: the first one stands.
  *  - Clock off with nothing to finish (no shift, not clocked on): skipped. */
 export function planClock(o: Overrides, q: QueuedClock, hasShift: boolean, autoFinish: number | null, now: number): Overrides | null {
+  if (q.action === 'breakStart') return breaks().quick && (hasShift || o.open) ? breakStartOverrides(o, q.at) : null;
+  if (q.action === 'breakEnd') return breaks().quick ? breakEndOverrides(o, q.at) : null;
   if (q.action === 'on') return o.open ? null : clockOnOverrides(o, q.at);
   if (!o.open && !hasShift) return null;
   if (o.start && o.start.value > q.at) return null; // off before the hand start: a mistake
@@ -39,7 +42,7 @@ async function run(now: number): Promise<number> {
     const o = await store.getOverrides(day);
     let hasShift = !!o.open;
     let autoFinish: number | null = null;
-    if (q.action === 'off') {
+    if (q.action !== 'on') {
       const r = await loadDay(settings, day, now);
       hasShift = !!r.shift;
       autoFinish = r.shift?.finish.auto ?? null;
@@ -47,7 +50,7 @@ async function run(now: number): Promise<number> {
     const next = planClock(o, q, hasShift, autoFinish, now);
     if (!next) continue;
     await store.saveOverrides(day, next);
-    await setLongShiftReminder(q.action === 'on' ? q.at : null);
+    if (q.action === 'on' || q.action === 'off') await setLongShiftReminder(q.action === 'on' ? q.at : null);
     saved++;
   }
   return saved;

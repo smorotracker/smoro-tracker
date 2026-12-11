@@ -1,3 +1,4 @@
+import type { BreakEntry } from './breaks';
 export type PingKind = 'gps' | 'enter' | 'exit';
 
 /** One location reading. t = epoch ms. */
@@ -21,7 +22,7 @@ export type Place = {
   radius: number; // metres
 };
 
-export type RowKind = 'home' | 'shed' | 'wholesaler' | 'job' | 'transit';
+export type RowKind = 'home' | 'shed' | 'wholesaler' | 'job' | 'break' | 'transit';
 
 export type RouteRow = {
   id: string;
@@ -34,6 +35,8 @@ export type RouteRow = {
   leaveEstimated?: boolean;
   jobNumber?: number;
   labelEdited?: boolean;
+  breakWhen?: 'in' | 'out'; // a possible break: inside or outside your usual break time
+  breakState?: 'auto' | 'yes' | 'ask'; // logged by Smoro, you said Yes, or waiting for an answer
   lat?: number;
   lon?: number;
 };
@@ -60,6 +63,8 @@ export type Overrides = {
   lunchMins?: Override<number>;
   jobLabels?: Record<string, Override<number>>; // row id -> job number
   open?: { at: number }; // clocked on by hand and not clocked off yet: the shift stays open whatever GPS sees
+  breaks?: { start: number; end?: number }[]; // breaks started by hand (button, Siri, Action Button)
+  breakAnswers?: Record<string, 'yes' | 'no'>; // "Were you on break?" / "Not a break", by row id
 };
 
 export type DayOffNote = 'Sick' | 'RDO' | 'Holiday' | 'Other';
@@ -114,4 +119,7 @@ export type DayResult = {
   clockedOn?: boolean; // clocked on by hand, still on
   leftWhileOn?: number; // GPS saw them leave work while still clocked on (for the reminder)
   note?: string; // the person's own words about the day (logbook). Never used by the rules.
+  breaks: BreakEntry[]; // breaks Smoro knows about (spotted stops and ones you started)
+  breakAsks: RouteRow[]; // stops waiting for "Were you on break?"
+  onBreak?: BreakEntry; // a hand break still going
 };

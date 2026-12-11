@@ -1,7 +1,7 @@
 import AppIntents
 import Foundation
 
-// "Clock on" and "Clock off" for Siri, the Shortcuts app and the Action Button.
+// "Clock on", "Clock off", "Start break" and "End break" for Siri, the Shortcuts app and the Action Button.
 // Added to the main app target by plugins/withClockIntents.js (App Shortcuts must live there).
 // The intent only notes the action and the time in a small queue. Smoro's JS applies it
 // (modules/smoro-intents) as soon as it runs: right away if the app is open, else the next
@@ -54,6 +54,30 @@ struct ClockOffIntent: AppIntent {
 }
 
 @available(iOS 16.0, *)
+struct StartBreakIntent: AppIntent {
+  static var title: LocalizedStringResource = "Start break"
+  static var description = IntentDescription("Start a break in Smoro now. Your break time comes off your hours.")
+  static var openAppWhenRun: Bool = false
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let t = SmoroClockQueue.add("breakStart")
+    return .result(dialog: IntentDialog(stringLiteral: "Break started at \(SmoroClockQueue.time(t))."))
+  }
+}
+
+@available(iOS 16.0, *)
+struct EndBreakIntent: AppIntent {
+  static var title: LocalizedStringResource = "End break"
+  static var description = IntentDescription("End your break in Smoro now.")
+  static var openAppWhenRun: Bool = false
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let t = SmoroClockQueue.add("breakEnd")
+    return .result(dialog: IntentDialog(stringLiteral: "Break ended at \(SmoroClockQueue.time(t))."))
+  }
+}
+
+@available(iOS 16.0, *)
 struct SmoroShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
@@ -70,6 +94,20 @@ struct SmoroShortcuts: AppShortcutsProvider {
         "Clock off with \(.applicationName)",
         "Clock out with \(.applicationName)",
         "Finish work in \(.applicationName)",
+      ]
+    )
+    AppShortcut(
+      intent: StartBreakIntent(),
+      phrases: [
+        "Start break with \(.applicationName)",
+        "Start my break in \(.applicationName)",
+      ]
+    )
+    AppShortcut(
+      intent: EndBreakIntent(),
+      phrases: [
+        "End break with \(.applicationName)",
+        "End my break in \(.applicationName)",
       ]
     )
   }

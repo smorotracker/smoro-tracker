@@ -77,7 +77,10 @@ Everything else
 - [ ] Siri: "Clock on with Smoro" with the app closed: Siri says the time, the Workday shows it when opened.
 - [ ] Action Button set to the Clock on shortcut: same result. "Clock off with Smoro" sets the finish.
 - [ ] Siri clock on while the app is open: the Workday updates straight away.
-- [ ] Shortcuts app lists Smoro's Clock on and Clock off.
+- [ ] Shortcuts app lists Smoro's Clock on, Clock off, Start break and End break.
+- [ ] Siri: "Start break with Smoro" then "End break with Smoro" with the app closed: the Workday shows the break and hours drop by its length.
+- [ ] Break spotted: stop 20–45 min at a café between two jobs around 12: logged as Break, no question. Same stop at 2:30 pm: one "Were you on break?" notification; Yes and No buttons work from the lock screen.
+- [ ] Real 30 min job at lunchtime logged as a break: "Not a break?" turns it back into a stop.
 - [ ] Car logbook: start with the dash odometer, drive a work day, trips show with km; PDF opens.
 - [ ] Time zones: set the iPhone to Sydney (Settings › General › Date & Time): start, finish and day edges are right. Check a day across the October and April clock change if possible. (Uses Intl time zones in Hermes: if they're missing, Smoro stays on Brisbane time.)
 - [ ] New user: no pay rate set shows "Add your pay rate" on Pay, not $0. The welcome screen's rate step saves it.

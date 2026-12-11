@@ -15,6 +15,7 @@ import { addressFor } from '../services/address';
 import { MapCard } from './map/MapCard';
 import { NoteCard } from './NoteCard';
 import { stopsFor, tripsFor, useReplay } from './map/shared';
+import { breaks } from '../engine/breaks';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const t = (v: number) => clock(fmtTime(v));
@@ -59,7 +60,8 @@ function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
 }
 
 export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean; onTurnOn?: () => void }) {
-  const { answerEarly, settings, clockOn, clockOff, wsAsks, answerWholesaler } = useApp();
+  const { answerEarly, settings, clockOn, clockOff, wsAsks, answerWholesaler, startBreak, endBreak, answerBreak, now } = useApp();
+  const ask = r.breakAsks[0];
   const canClock = isToday && !inSheet && r.status !== 'dayoff';
   const trackingOff = isToday && !settings.demo && !settings.tracking && !r.shift && r.status === 'none';
   const [fixOpen, setFixOpen] = useState(false);
@@ -123,14 +125,47 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
         </View>
       )}
 
+      {ask && !inSheet && (
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Were you on break?</Text>
+          <Text style={s.label}>
+            You stopped {ask.arrive !== undefined ? t(ask.arrive) : ''}{ask.leave !== undefined ? ` – ${t(ask.leave)}` : ''}, between jobs. Yes takes it off your hours.
+          </Text>
+          <View style={s.answerRow}>
+            <Pressable style={s.answer} onPress={() => answerBreak(r.day, ask.id, 'yes')} accessibilityRole="button" accessibilityLabel="Yes, I was on break">
+              <Text style={s.answerText}>Yes</Text>
+            </Pressable>
+            <Pressable style={s.answer} onPress={() => answerBreak(r.day, ask.id, 'no')} accessibilityRole="button" accessibilityLabel="No, I was working">
+              <Text style={s.answerText}>No</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       <View style={s.card}>
         <Text style={s.label}>{isToday ? 'Working time today' : 'Working time'}</Text>
         <Text style={s.big} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{sh ? hm(r.paidMins) : '0h 0m'}</Text>
         {sh && sh.lunchMins.final > 0 && (
           <Text style={s.lunch}>
-            Lunch –{sh.lunchMins.final} min{sh.lunchMins.source === 'you' ? ' · edited' : ''}
+            Break –{sh.lunchMins.final} min{sh.lunchMins.source === 'you' ? ' · edited' : r.breaks.length ? '' : ' · your usual'}
           </Text>
         )}
+        {sh &&
+          r.breaks.map((b) => (
+            <Pressable
+              key={`${b.source}${b.start}`}
+              disabled={b.source !== 'stop' || !b.id}
+              onPress={() => b.id && answerBreak(r.day, b.id, 'no')}
+              accessibilityRole={b.source === 'stop' ? 'button' : 'text'}
+              accessibilityLabel={b.source === 'stop' ? `Break ${t(b.start)} to ${t(b.end)}, logged by Smoro. Tap if it wasn't a break` : undefined}
+            >
+              <Text style={s.breakLine}>
+                {b.open ? `On break since ${t(b.start)} · ${Math.max(0, Math.round((now - b.start) / 60000))} min` : `Break ${t(b.start)} – ${t(b.end)}`}
+                {b.source === 'stop' ? <Text style={s.breakUndo}>  · logged by Smoro · Not a break?</Text> : b.open ? '' : ' · you'}
+                {breaks().paid ? ' · paid' : ''}
+              </Text>
+            </Pressable>
+          ))}
         <StatusPill r={r} off={trackingOff} />
         {trackingOff && (
           <>
@@ -157,6 +192,17 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
               ? `Full day done. Overtime so far: ${hm(r.paidMins - overtimeAfterMins())}`
               : `Full day (${hm(overtimeAfterMins())}) at ${t(fullDayAt(sh))}`}
           </Text>
+        )}
+        {sh && canClock && sh.finish.final === null && breaks().quick && (
+          <Pressable
+            style={[s.breakBtn, r.onBreak && s.breakBtnOn]}
+            onPress={() => void (r.onBreak ? endBreak() : startBreak())}
+            accessibilityRole="button"
+            accessibilityLabel={r.onBreak ? 'End break' : 'Start break'}
+          >
+            <Feather name="coffee" size={20} color={r.onBreak ? colors.bg : colors.orange} />
+            <Text style={[s.breakBtnText, r.onBreak && { color: colors.bg }]}>{r.onBreak ? 'End break' : 'Start break'}</Text>
+          </Pressable>
         )}
         {sh && canClock && sh.finish.final === null && <ClockButton kind="off" onDone={() => void clockOff(sh.finish.auto)} />}
 
@@ -298,7 +344,7 @@ function Timeline({ row, first, last, onPress }: { row: RouteRow; first: boolean
         <Text style={[s.tWhen, current && s.tWhenNow]}>{when}</Text>
         {open && (
           <Text style={s.tMore}>
-            {row.kind === 'job' ? 'Job' : row.kind === 'wholesaler' ? 'Wholesaler' : row.kind === 'shed' ? 'The Shed' : 'Home'}
+            {row.kind === 'job' ? 'Job' : row.kind === 'break' ? (row.breakState === 'ask' ? 'Possible break' : 'Break, taken off your hours') : row.kind === 'wholesaler' ? 'Supplier' : row.kind === 'shed' ? 'Your base' : 'Home'}
             {row.leaveEstimated ? ' · leave time is an estimate' : ''}
             {row.labelEdited ? ' · edited' : ''}
           </Text>
@@ -335,6 +381,11 @@ const s = StyleSheet.create({
   fix: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fixText: { fontSize: 19, fontWeight: '700', color: colors.text },
   answerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  breakLine: { fontSize: 15, color: colors.sub, marginTop: 6 },
+  breakUndo: { color: colors.orange, fontWeight: '700' },
+  breakBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.pill },
+  breakBtnOn: { backgroundColor: colors.orange, borderColor: colors.orange },
+  breakBtnText: { color: colors.orange, fontSize: 17, fontWeight: '800' },
   answer: { flex: 1, backgroundColor: colors.pill, borderRadius: 18, paddingVertical: 14, alignItems: 'center' },
   answerText: { color: colors.orange, fontSize: 18, fontWeight: '800' },
   siteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 18 },

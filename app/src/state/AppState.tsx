@@ -8,7 +8,7 @@ import { dayKey } from '../engine/time';
 import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, peekDay, runCloser } from '../services/days';
 import { proActive, storeAvailable } from '../services/purchases';
-import { clockOffOverrides, clockOnOverrides, setLongShiftReminder } from '../services/clock';
+import { clockOffOverrides, clockOnOverrides, setLongShiftReminder, breakAnswerOverrides, breakEndOverrides, breakStartOverrides } from '../services/clock';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getPhoto, getSettings, makeStore, savePhoto, saveSettings, Settings, WsAsk } from '../services/store';
 import { answerWholesaler } from '../services/wholesalers';
@@ -29,6 +29,9 @@ type Ctx = {
   setField: (day: string, f: TimeField, value: number, auto: number | null) => Promise<void>;
   clockOn: () => Promise<void>; // today, now
   clockOff: (autoFinish: number | null) => Promise<void>; // today, now
+  startBreak: () => Promise<void>; // today, now
+  endBreak: () => Promise<void>;
+  answerBreak: (day: string, rowId: string, a: 'yes' | 'no') => Promise<void>;
   clearField: (day: string, f: TimeField) => Promise<void>;
   setJobLabel: (day: string, rowId: string, n: number, auto: number) => Promise<void>;
   clearJobLabel: (day: string, rowId: string) => Promise<void>;
@@ -209,6 +212,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await editOverrides(dayKey(t), (o) => clockOffOverrides(o, t, autoFinish, t));
       await setLongShiftReminder(null);
     },
+    async startBreak() {
+      const t = Date.now();
+      await editOverrides(dayKey(t), (o) => breakStartOverrides(o, t) ?? o);
+    },
+    async endBreak() {
+      const t = Date.now();
+      await editOverrides(dayKey(t), (o) => breakEndOverrides(o, t) ?? o);
+    },
+    answerBreak: (day, rowId, a) => editOverrides(day, (o) => breakAnswerOverrides(o, rowId, a)),
     setField: (day, f, value, auto) =>
       editOverrides(day, (o) => ({ ...o, [f]: { value, autoAtEdit: auto, at: Date.now() } })),
     clearField: (day, f) =>

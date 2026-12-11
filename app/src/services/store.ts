@@ -5,6 +5,7 @@ import type { WorkWeek } from '../engine/workWeek';
 import type { LatLon } from '../engine/geo';
 import type { LogbookSetup } from '../engine/logbook';
 import type { OvertimeStep } from '../engine/rates';
+import type { BreakSettings } from '../engine/breaks';
 
 /** A possible wholesaler stop waiting for a Yes/No ("Were you at L&H Southport?"). */
 export type WsAsk = { id: string; brand: string; name: string; lat: number; lon: number; arrive: number };
@@ -34,6 +35,7 @@ export type Settings = {
   logbook?: LogbookSetup; // car logbook for tax (Pro)
   wsBrands?: string[]; // supplier brands to look for (Locations); empty = the defaults
   overtime?: OvertimeStep[]; // overtime steps (Profile › Pay); empty = 1.5× for 2 h, then 2×
+  breaks?: Partial<BreakSettings>; // Profile › Breaks; empty = 30 min unpaid, 11:30–1:30, all parts on
   icloudBackup?: boolean; // daily backup to your own iCloud; empty = on
   profileTrade?: string; // e.g. Electrical apprentice
   lock?: boolean; // Face ID to open the app
@@ -47,6 +49,7 @@ export type DayMeta = {
   onSent?: boolean; // "On since" heads-up sent
   offSent?: boolean; // "Off at" heads-up sent
   leftReminded?: boolean; // "Still clocked on?" sent after GPS saw them leave
+  breakAsked?: string[]; // stops already asked "Were you on break?"
 };
 
 export const DEFAULT_SETTINGS: Settings = { tracking: false, holidays: true, demo: true, weekReminder: true, onboarded: false, shiftAlerts: true, pro: false };

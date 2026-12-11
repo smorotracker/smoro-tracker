@@ -1,3 +1,4 @@
+import { BREAK_STOP_MAX, BREAK_STOP_MIN } from './breaks';
 import { centroid, distance, LatLon } from './geo';
 import { RULES } from './rules';
 import { MIN, minuteOfDay } from './time';
@@ -152,15 +153,34 @@ export const stopId = (kind: string, arrive: number) => `${kind}-${minuteOfDay(a
  * Everything else between two main stops is one Transit row.
  * jobOverrides: row id -> hand-set job number (reserved: auto numbering skips it).
  */
-export function buildRows(stops: Visit[], now: number, jobOverrides: Record<string, number> = {}): RouteRow[] {
+export function buildRows(
+  stops: Visit[],
+  now: number,
+  jobOverrides: Record<string, number> = {},
+  breakWindow?: { from: number; to: number }, // set = spot possible breaks
+): RouteRow[] {
   type Main = { v: Visit; row: RouteRow };
+  // A possible break: 20–45 min, not a saved place, not back at a job site, with work before and after.
+  const dw = stops.map((v) => dwellMins(v, now));
+  const isWorkStop = (i: number) => (stops[i].place ? stops[i].place!.kind !== 'home' : dw[i] > BREAK_STOP_MAX);
+  const breakAt = (i: number): 'in' | 'out' | null => {
+    if (!breakWindow || stops[i].place || stops[i].leave === undefined) return null;
+    if (dw[i] < BREAK_STOP_MIN || dw[i] > BREAK_STOP_MAX) return null;
+    const before = stops.slice(0, i).some((_, j) => isWorkStop(j));
+    const after = stops.slice(i + 1).some((_, j) => isWorkStop(i + 1 + j));
+    if (!before || !after) return null;
+    const sameSite = stops.some((o, j) => j !== i && !o.place && dw[j] >= RULES.jobMinMins && distance(o, stops[i]) <= RULES.sameJobSiteM);
+    if (sameSite) return null;
+    const m = minuteOfDay(stops[i].arrive);
+    return m >= breakWindow.from && m <= breakWindow.to ? 'in' : 'out';
+  };
   const mains: Main[] = [];
   const reserved = new Set(Object.values(jobOverrides));
   const jobSites: { site: LatLon; n: number }[] = [];
   let nextN = 1;
 
-  for (const v of stops) {
-    const dwell = dwellMins(v, now);
+  for (const [i, v] of stops.entries()) {
+    const dwell = dw[i];
     const base = {
       arrive: v.arrive,
       leave: v.leave,
@@ -173,6 +193,11 @@ export function buildRows(stops: Visit[], now: number, jobOverrides: Record<stri
       const kind = v.place.kind;
       const pin = kind === 'home' ? 'H' : kind === 'shed' ? 'S' : wholesalerPin(v.place.name);
       mains.push({ v, row: { id: stopId(kind, v.arrive), kind, label: v.place.name, pin, ...base } });
+      continue;
+    }
+    const brk = breakAt(i);
+    if (brk) {
+      mains.push({ v, row: { id: stopId('job', v.arrive), kind: 'break', label: 'Break', pin: 'B', breakWhen: brk, ...base } });
       continue;
     }
     if (dwell < RULES.jobMinMins) continue; // small stop: part of transit

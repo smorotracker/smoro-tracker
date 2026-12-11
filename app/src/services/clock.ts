@@ -25,6 +25,26 @@ export function clockOffOverrides(o: Overrides, at: number, autoFinish: number |
   return n;
 }
 
+/** Start a break by hand. Does nothing if one is already going. */
+export function breakStartOverrides(o: Overrides, at: number): Overrides | null {
+  const list = o.breaks ?? [];
+  if (list.some((b) => b.end === undefined)) return null;
+  return { ...o, breaks: [...list, { start: at }] };
+}
+
+/** End the break that's going. Does nothing if none is. */
+export function breakEndOverrides(o: Overrides, at: number): Overrides | null {
+  const list = o.breaks ?? [];
+  const i = list.findIndex((b) => b.end === undefined);
+  if (i < 0 || at < list[i].start) return null;
+  return { ...o, breaks: list.map((b, j) => (j === i ? { ...b, end: at } : b)) };
+}
+
+/** "Were you on break?" Yes / No, or "Not a break" on a stop Smoro logged. */
+export function breakAnswerOverrides(o: Overrides, rowId: string, a: 'yes' | 'no'): Overrides {
+  return { ...o, breakAnswers: { ...o.breakAnswers, [rowId]: a } };
+}
+
 /** A nudge if a hand clock-on runs past 10 hours (works with GPS off too). */
 export async function setLongShiftReminder(clockedOnAt: number | null) {
   if (Platform.OS === 'web') return;

@@ -5,6 +5,7 @@ import { shiftAlert } from '../engine/insights';
 import { DayResult } from '../engine/types';
 import { clockOffFromReminder, setupClockCategory } from './clock';
 import { answerWholesaler, setupWholesalerCategory } from './wholesalers';
+import { answerBreakFromNotification, setupBreakCategory } from './breaks';
 import { makeStore, Settings } from './store';
 
 // Rule 3: home before 3pm -> ask once "finishing early today?"
@@ -27,6 +28,7 @@ export async function setupNotifications() {
   ]);
   await setupClockCategory();
   await setupWholesalerCategory();
+  await setupBreakCategory();
 }
 
 export async function requestNotificationPermission() {
@@ -77,6 +79,11 @@ export function listenForAnswers(demo: () => boolean, onAnswered: () => void) {
       const saved = await answerWholesaler(wsId, id === 'ws-yes', demo());
       // A new saved place needs its geofence. Loaded here to keep tracking.ts out of this file's imports.
       if (saved) await require('./tracking').refreshFences().catch(() => {});
+      return onAnswered();
+    }
+    const breakId = res.notification.request.content.data?.breakId as string | undefined;
+    if (day && breakId && (id === 'brk-yes' || id === 'brk-no')) {
+      await answerBreakFromNotification(day, breakId, id === 'brk-yes', demo());
       return onAnswered();
     }
     if (!day || (id !== 'yes' && id !== 'no')) return;
