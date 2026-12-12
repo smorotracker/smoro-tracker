@@ -44,7 +44,9 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "replay": "jest src/engine/__tests__/replay.test.ts"
+    "replay": "jest src/engine/__tests__/replay.test.ts",
+    "launch-check": "node scripts/launch-check.js --all",
+    "eas-build-pre-install": "node scripts/launch-check.js"
   },
   "private": true,
   "jest": {

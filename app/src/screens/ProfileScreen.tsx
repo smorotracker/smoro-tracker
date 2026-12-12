@@ -21,6 +21,8 @@ import { fyStart } from '../engine/totals';
 import { shareText } from '../services/share';
 import { PRO_PRICE_SHORT, ProSheet } from '../components/ProSheet';
 import { canLock, pickPhoto, unlock } from '../services/profile';
+import { storeAvailable } from '../services/purchases';
+import { APP_VERSION, PRIVACY_URL, TERMS_URL } from '../config';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 
@@ -303,7 +305,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       <SectionTitle>Smoro Pro</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Pressable onPress={() => setProOpen(true)} accessibilityRole="button">
-          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? 'Preview' : PRO_PRICE_SHORT} last />
+          <Row label={settings.pro ? 'Pro is on' : 'Get Pro'} value={settings.pro ? (storeAvailable() ? 'Active' : 'Preview') : PRO_PRICE_SHORT} last />
         </Pressable>
       </Card>
 
@@ -344,7 +346,17 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <View style={s.brand}>
         <Logo size={28} />
-        <Text style={s.foot}>Smoro · Version 1.0.0</Text>
+        <Text style={s.foot}>Smoro · Version {APP_VERSION}</Text>
+      </View>
+      <View style={s.legal}>
+        {PRIVACY_URL ? (
+          <Pressable onPress={() => void Linking.openURL(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
+            <Text style={s.legalLink}>Privacy Policy</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={() => void Linking.openURL(TERMS_URL)} accessibilityRole="link" hitSlop={8}>
+          <Text style={s.legalLink}>Terms of Use</Text>
+        </Pressable>
       </View>
       <TextSheet field={field} onClose={() => setField(null)} />
       <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} />
@@ -813,6 +825,8 @@ const s = StyleSheet.create({
   again: { alignSelf: 'center', padding: 8, marginTop: 8 },
   againText: { color: colors.orange, fontSize: 16, fontWeight: '700' },
   foot: { fontSize: 13, color: colors.sub, textAlign: 'center' },
+  legal: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 8 },
+  legalLink: { fontSize: 13, color: colors.sub, textDecorationLine: 'underline', paddingVertical: 6 },
   buttons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14 },
   chips: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 14, flexWrap: 'wrap' },
   chip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.line },

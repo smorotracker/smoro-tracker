@@ -16,6 +16,9 @@ public class SmoroIntentsModule: Module {
     /// Everything waiting, oldest first. Empties the queue.
     Function("drain") { () -> [[String: Any]] in
       let d = UserDefaults.standard
+      // Same lock as SmoroClockQueue.add (app target), so read + clear is one step.
+      objc_sync_enter(d)
+      defer { objc_sync_exit(d) }
       let q = d.array(forKey: self.key) as? [[String: Any]] ?? []
       d.removeObject(forKey: self.key)
       return q
