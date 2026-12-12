@@ -14,9 +14,12 @@ enum SmoroClockQueue {
   static func add(_ action: String) -> Date {
     let now = Date()
     let d = UserDefaults.standard
+    // Same lock as SmoroIntentsModule.drain, so a tap that lands while JS is draining isn't lost.
+    objc_sync_enter(d)
     var q = d.array(forKey: key) as? [[String: Any]] ?? []
     q.append(["action": action, "at": now.timeIntervalSince1970 * 1000])
     d.set(q, forKey: key)
+    objc_sync_exit(d)
     NotificationCenter.default.post(name: Notification.Name("SmoroClockQueued"), object: nil)
     return now
   }
@@ -31,9 +34,9 @@ enum SmoroClockQueue {
 
 @available(iOS 16.0, *)
 struct ClockOnIntent: AppIntent {
-  static var title: LocalizedStringResource = "Clock on"
-  static var description = IntentDescription("Start your work day in Smoro now.")
-  static var openAppWhenRun: Bool = false
+  static let title: LocalizedStringResource = "Clock on"
+  static let description = IntentDescription("Start your work day in Smoro now.")
+  static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let t = SmoroClockQueue.add("on")
@@ -43,9 +46,9 @@ struct ClockOnIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct ClockOffIntent: AppIntent {
-  static var title: LocalizedStringResource = "Clock off"
-  static var description = IntentDescription("Finish your work day in Smoro now.")
-  static var openAppWhenRun: Bool = false
+  static let title: LocalizedStringResource = "Clock off"
+  static let description = IntentDescription("Finish your work day in Smoro now.")
+  static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let t = SmoroClockQueue.add("off")
@@ -55,9 +58,9 @@ struct ClockOffIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct StartBreakIntent: AppIntent {
-  static var title: LocalizedStringResource = "Start break"
-  static var description = IntentDescription("Start a break in Smoro now. Your break time comes off your hours.")
-  static var openAppWhenRun: Bool = false
+  static let title: LocalizedStringResource = "Start break"
+  static let description = IntentDescription("Start a break in Smoro now. Your break time comes off your hours.")
+  static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let t = SmoroClockQueue.add("breakStart")
@@ -67,9 +70,9 @@ struct StartBreakIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct EndBreakIntent: AppIntent {
-  static var title: LocalizedStringResource = "End break"
-  static var description = IntentDescription("End your break in Smoro now.")
-  static var openAppWhenRun: Bool = false
+  static let title: LocalizedStringResource = "End break"
+  static let description = IntentDescription("End your break in Smoro now.")
+  static let openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let t = SmoroClockQueue.add("breakEnd")

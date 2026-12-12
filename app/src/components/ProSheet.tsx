@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { buyPro, manageSubscription, PRICE_TEXT, PRO_MONTHLY, PRO_YEARLY, proActive, proPrices, storeAvailable } from '../services/purchases';
+import { PRIVACY_URL, TERMS_URL } from '../config';
 import { useApp } from '../state/AppState';
 import { colors } from '../theme';
 import { Sheet } from './Sheet';
@@ -13,9 +14,6 @@ import { Button } from './ui';
 /** Short price line for rows and buttons. */
 export const PRO_PRICE_SHORT = `${PRICE_TEXT.trialDays} days free`;
 
-// Apple's standard licence (EULA). The privacy policy URL goes here once it's published.
-const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-const PRIVACY_URL = '';
 
 export const PRO_FEATURES: { icon: keyof typeof Feather.glyphMap; text: string }[] = [
   { icon: 'dollar-sign', text: 'Payslip check, and a back-pay request to send your boss' },

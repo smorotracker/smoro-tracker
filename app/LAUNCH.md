@@ -33,12 +33,16 @@ runs on a real iPhone. Everything that can be checked here is checked (88 tests,
    `com.smoro.tracker.pro.monthly` (1 month, A$6.99) and `com.smoro.tracker.pro.yearly` (1 year, A$49.99).
    Give each a 1-week free introductory offer. Add a review screenshot of the Pro sheet.
    Sign the Paid Apps agreement and add bank and tax details (purchases don't work until that's done).
-6. Publish the privacy policy page, put its link in `PRIVACY_URL` (`src/components/ProSheet.tsx`).
+6. Publish the privacy policy page, put its link in `PRIVACY_URL` (`src/config.ts`).
+   It then shows in the Pro sheet and at the bottom of Profile.
    Apple rejects subscription apps without Terms and Privacy links in the app. Terms uses Apple's
    standard EULA (already linked).
 7. Set `STORE_LIVE = true` in `src/services/purchases.ts` and make a new build. Test with a Sandbox
    tester account (App Store Connect › Users and Access › Sandbox). Sandbox renews fast (a month = 5 min).
-8. `eas build --profile production`, then `eas submit`. Fill in the store listing (below).
+8. Add the Esri ArcGIS key to `TILE_URL` (`src/components/map/shared.ts`).
+9. Run `npm run launch-check`. It must say "ready for the App Store". EAS runs the same check
+   before every production build and stops the build if anything above is still missing.
+10. `eas build --profile production`, then `eas submit`. Fill in the store listing (below).
 
 ## Real-iPhone test list (each must pass before release)
 

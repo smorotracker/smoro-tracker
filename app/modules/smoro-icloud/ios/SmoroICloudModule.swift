@@ -75,10 +75,12 @@ public class SmoroICloudModule: Module {
       }
       var coordError: NSError?
       var text: String?
+      var readError: Error?
       NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordError) { u in
-        text = try? String(contentsOf: u, encoding: .utf8)
+        do { text = try String(contentsOf: u, encoding: .utf8) } catch { readError = error }
       }
-      if let e = coordError { throw WriteFailedException(e.localizedDescription) }
+      // A file that is there but can't be read is an error, not "no backup".
+      if let e = coordError ?? readError { throw WriteFailedException(e.localizedDescription) }
       return text
     }
   }
