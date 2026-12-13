@@ -29,12 +29,21 @@ export function HomeSheet({
   snap,
   onSnap,
   children,
+  panel,
+  panelOpen,
 }: {
   height: number; // the space the map and sheet share
   snap: Snap;
   onSnap: (s: Snap) => void;
   children: ReactNode;
+  panel?: ReactNode; // an open page (Fix times, New stop…) shown in place of the tab
+  panelOpen?: boolean;
 }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const scroller = useRef<any>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [panelOpen]);
   const y = useRef(new Animated.Value(snapY(snap, height))).current;
   const yNow = useRef(snapY(snap, height));
   const scrollTop = useRef(0);
@@ -112,13 +121,16 @@ export function HomeSheet({
         <View style={s.handle} />
       </Pressable>
       <ScrollView
+        ref={scroller}
+        keyboardShouldPersistTaps="handled"
         scrollEnabled={atMenu}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
         showsVerticalScrollIndicator={false}
       >
-        {children}
+        <View style={panelOpen ? { display: 'none' } : undefined}>{children}</View>
+        {panel}
       </ScrollView>
     </Animated.View>
   );

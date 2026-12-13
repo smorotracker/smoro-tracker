@@ -13,6 +13,7 @@ import { FixTimesSheet } from './FixTimesSheet';
 import { ProfileButton } from './Avatar';
 import { addressFor } from '../services/address';
 import { MapCard } from './map/MapCard';
+import { useFocusOn } from './MapShell';
 import { NoteCard } from './NoteCard';
 import { stopsFor, tripsFor, useReplay } from './map/shared';
 import { breaks } from '../engine/breaks';
@@ -94,8 +95,13 @@ export function DayView({
   const lastSite = work[work.length - 1];
   const address = useAddress(lastSite);
 
+  const focusOn = useFocusOn();
   const onRowPress = (row: RouteRow) => {
-    if (!replay.playing) return;
+    if (!replay.playing) {
+      // Tap a place: the map glides to it (codie, 13 Dec 2026).
+      if (row.lat !== undefined && row.lon !== undefined) focusOn({ lat: row.lat, lon: row.lon });
+      return;
+    }
     const i = stops.indexOf(row);
     if (i >= 0) replay.jumpToStop(i); // jump there, then carry on
   };

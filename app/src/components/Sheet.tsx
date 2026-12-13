@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
@@ -10,7 +10,93 @@ const native = Platform.OS !== 'web';
 /** How many pop-up sheets are open. The home sheet under them ignores drags while any is. */
 export const openSheets = { count: 0 };
 
-export function Sheet({
+// ---- Inline panels (codie, 13 Dec 2026): no pop-ups over the map ----
+// Inside the map tabs, a Sheet doesn't pop up. It opens as a page inside the main sheet above the map,
+// with its title and Done at the top. Profile (settings) has no host, so its sheets still pop up.
+
+export type Panel = { id: number; order: number; title: string; onClose: () => void; children: ReactNode };
+
+/** Holds the open panels. Only the panel view listens, so updating a panel never re-renders the tab. */
+export class PanelHost {
+  private panels = new Map<number, Panel>();
+  private listeners = new Set<() => void>();
+  constructor(private onAny: (open: boolean) => void) {}
+  set(id: number, p: Panel | null) {
+    const had = this.panels.size > 0;
+    if (p) this.panels.set(id, p);
+    else if (!this.panels.delete(id)) return;
+    this.listeners.forEach((f) => f());
+    if (had !== this.panels.size > 0) this.onAny(this.panels.size > 0);
+  }
+  all(): Panel[] {
+    return [...this.panels.values()].sort((a, b) => a.order - b.order);
+  }
+  /** The newest open panel. */
+  top(): Panel | null {
+    let best: Panel | null = null;
+    this.panels.forEach((p) => (best = !best || p.order > best.order ? p : best));
+    return best;
+  }
+  subscribe(f: () => void) {
+    this.listeners.add(f);
+    return () => void this.listeners.delete(f);
+  }
+}
+
+export const PanelHostCtx = createContext<PanelHost | null>(null);
+let nextId = 1;
+let nextOrder = 1;
+
+function InlineSheet({ host, visible, title, onClose, children }: { host: PanelHost; visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const id = useRef(nextId++).current;
+  const order = useRef(0);
+  // Every render: hand the latest content to the panel view.
+  useEffect(() => {
+    if (visible) {
+      if (!order.current) order.current = nextOrder++;
+      host.set(id, { id, order: order.current, title, onClose, children });
+    } else {
+      order.current = 0;
+      host.set(id, null);
+    }
+  });
+  useEffect(() => () => host.set(id, null), [host, id]);
+  return null;
+}
+
+/**
+ * The open panels, shown inside the main sheet: title and Done, then the content. All stay mounted
+ * (a panel can open another, like Fix times inside a History day); only the newest shows.
+ * Content elements are passed through unchanged, so React skips them when only this view updates.
+ */
+export function PanelView({ host }: { host: PanelHost }) {
+  const [, tick] = useState(0);
+  useEffect(() => host.subscribe(() => tick((n) => n + 1)), [host]);
+  const all = host.all();
+  const top = host.top();
+  return (
+    <>
+      {all.map((p) => (
+        <View key={p.id} style={p !== top ? s.hidden : undefined}>
+          <View style={s.inlineHeader}>
+            <Text style={s.title} numberOfLines={2}>{p.title}</Text>
+            <Pressable onPress={p.onClose} hitSlop={14} accessibilityRole="button">
+              <Text style={s.done}>Done</Text>
+            </Pressable>
+          </View>
+          {p.children}
+        </View>
+      ))}
+    </>
+  );
+}
+
+export function Sheet(props: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const host = useContext(PanelHostCtx);
+  return host ? <InlineSheet host={host} {...props} /> : <ModalSheet {...props} />;
+}
+
+function ModalSheet({
   visible,
   title,
   onClose,
@@ -136,6 +222,8 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 8,
   },
+  hidden: { display: 'none' },
+  inlineHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
