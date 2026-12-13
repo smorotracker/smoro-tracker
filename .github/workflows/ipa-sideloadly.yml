@@ -1,0 +1,88 @@
+# Builds Smoro as an unsigned .ipa file for Sideloadly (no paid Apple account, no secrets).
+# Run it: GitHub > Actions > "iPhone .ipa for Sideloadly" > Run workflow.
+# When it's green, open the run, scroll to "Artifacts", download "Smoro-ipa", unzip it,
+# then drag Smoro.ipa into Sideloadly and sign in with your Apple ID.
+#
+# Free Apple ID limits (Apple's rules, not Smoro's):
+#  - the app stops opening after 7 days: re-install with Sideloadly (your data stays).
+#  - iCloud backup and push need a paid account, so they are switched off in this build.
+name: iPhone .ipa for Sideloadly
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Tests
+        run: npx tsc --noEmit && npx jest --ci
+
+      - name: Make the iOS project
+        env:
+          EXPO_NO_TELEMETRY: 1
+        run: |
+          npx expo prebuild --platform ios --clean --no-install
+          cd ios && pod install
+
+      - name: Remove paid-account-only features (iCloud, push)
+        run: |
+          for f in $(find ios -name "*.entitlements" -not -path "*/Pods/*"); do
+            echo "Cleaning $f"
+            for k in aps-environment com.apple.developer.icloud-container-identifiers \
+                     com.apple.developer.icloud-services com.apple.developer.ubiquity-container-identifiers \
+                     com.apple.developer.icloud-container-environment; do
+              /usr/libexec/PlistBuddy -c "Delete :$k" "$f" 2>/dev/null || true
+            done
+            cat "$f"
+          done
+
+      - name: Build (unsigned)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Workspace $WS, scheme $SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Smoro.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Swift|\*\* (ARCHIVE|BUILD)" || true
+          test -d "$RUNNER_TEMP/Smoro.xcarchive/Products/Applications"
+
+      - name: Show build errors
+        if: failure()
+        run: grep -n -B2 -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -200 || true
+
+      - name: Pack .ipa
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf Payload && mkdir Payload
+          cp -R Smoro.xcarchive/Products/Applications/*.app Payload/
+          zip -qry Smoro.ipa Payload
+          ls -lh Smoro.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smoro-ipa
+          path: ${{ runner.temp }}/Smoro.ipa
+          retention-days: 30
