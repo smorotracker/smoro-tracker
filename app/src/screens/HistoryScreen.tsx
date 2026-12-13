@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Body } from '../components/HomeSheet';
+import { useMapReplay, useShowDayOnMap } from '../components/MapShell';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DayView } from '../components/DayView';
@@ -174,7 +175,9 @@ export function HistoryScreen() {
 function OpenDay({ day }: { day: string }) {
   const { today } = useApp();
   const r = useDay(day);
-  return r ? <DayView r={r} isToday={day === today} inSheet /> : <ActivityIndicator style={{ marginTop: 30 }} color={colors.orange} />;
+  useShowDayOnMap(day); // the map above shows this day while it's open
+  const replay = useMapReplay();
+  return r ? <DayView r={r} isToday={day === today} inSheet outsideReplay={replay ?? undefined} /> : <ActivityIndicator style={{ marginTop: 30 }} color={colors.orange} />;
 }
 
 function TotalsCard() {

@@ -104,6 +104,11 @@ Everything else
 - [ ] VoiceOver: every button reads sensibly.
 - [ ] iPhone SE size and Pro Max size look right.
 
+- Map sheet (PR 51): Fix times, Add a break, Edit place, Day off etc. open INSIDE the tab sheet (Done
+  goes back). Profile/Settings still pops up. Tap a stop or place (list or map dot) and the map glides to it.
+  Before work / day off: saved places only, no Play. Day running: today's stops only. Replay flies
+  every stop on a real busy day with names showing.
+
 ## App Store listing (to fill in)
 
 - Privacy label: "Data Not Collected" (nothing leaves the phone). Must stay true: add no analytics or crash

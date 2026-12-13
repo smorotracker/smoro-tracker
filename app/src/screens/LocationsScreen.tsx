@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Body } from '../components/HomeSheet';
+import { useFocusOn } from '../components/MapShell';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ProfileButton } from '../components/Avatar';
@@ -19,6 +20,7 @@ const RADII = [50, 75, 100, 150, 200, 300];
 export function LocationsScreen() {
   const { places, settings } = useApp();
   const [edit, setEdit] = useState<Place | null>(null);
+  const focusOn = useFocusOn();
   const [addOpen, setAddOpen] = useState(false);
 
   return (
@@ -39,7 +41,10 @@ export function LocationsScreen() {
           {places.map((p, i) => (
             <Pressable
               key={p.id}
-              onPress={() => setEdit(p)}
+              onPress={() => {
+                focusOn({ lat: p.lat, lon: p.lon }); // the map glides to it
+                setEdit(p);
+              }}
               style={[s.row, i < places.length - 1 && s.divider]}
               accessibilityRole="button"
               accessibilityLabel={`${p.name}, ${KIND_LABEL[p.kind]}, ${p.radius} metres. Edit`}

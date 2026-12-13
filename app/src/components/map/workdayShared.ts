@@ -1,7 +1,7 @@
 // Shared by the full-screen Workday map on iPhone (WorkdayMap.native.tsx) and in the preview (WorkdayMap.tsx).
 import { StyleSheet } from 'react-native';
 import { distance } from '../../engine/geo';
-import { Place, RouteRow } from '../../engine/types';
+import { DayResult, Place, RouteRow } from '../../engine/types';
 import { Pin, pinsFor, Trip, useReplay } from './shared';
 
 /** Names pop up once the map shows less than this many km across (codie, 13 Dec 2026). */
@@ -17,6 +17,7 @@ export type WorkdayMapProps = {
   topInset: number; // room for the header over the map
   bottomInset: number; // how much of the map the sheet covers now
   pin: LatLon | null; // pin dropped by holding on the map
+  focus: (LatLon & { n: number }) | null; // glide here when n changes (a location was tapped)
   onHold: (p: LatLon) => void;
   onTouch: () => void; // the map was touched: the sheet drops down out of the way
 };
@@ -46,4 +47,14 @@ export function mapPins(rows: RouteRow[], places: Place[]): Pin[] {
     .filter((pl) => !pins.some((p) => p.named && distance(p, pl) < 200))
     .map((pl) => ({ key: `place-${pl.id}`, text: '', label: pl.name, named: true, lat: pl.lat, lon: pl.lon }));
   return [...pins, ...extra];
+}
+
+/**
+ * What the map shows (codie, 13 Dec 2026): before work or on a day off, every saved place and no stops.
+ * Once the day starts, only the day's stops, until it ends. An open History day shows that day.
+ */
+export function mapContent(r: DayResult | null, places: Place[], pinned: boolean): { rows: RouteRow[]; places: Place[] } {
+  if (pinned && r) return { rows: r.rows, places: [] };
+  const running = !!r?.shift && r.status !== 'dayoff' && r.status !== 'finished' && r.status !== 'closed';
+  return running && r ? { rows: r.rows, places: [] } : { rows: [], places };
 }

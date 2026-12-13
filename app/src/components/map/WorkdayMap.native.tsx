@@ -18,7 +18,7 @@ const LABEL_BOX = 150; // the dot sits in the middle of a 300 pt wide box, the n
 const STOP_ALT = 1500; // metres above a stop when zoomed in
 const ll = (p: { lat: number; lon: number }): LatLng => ({ latitude: p.lat, longitude: p.lon });
 
-export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
+export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, focus, onHold, onTouch }: WorkdayMapProps) {
   const map = useRef<MapView>(null);
   const pins = useMemo(() => mapPins(rows, places), [rows, places]);
   const stops = useMemo(() => stopsFor(rows), [rows]);
@@ -92,6 +92,26 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
 
   useEffect(() => () => void (dipTimer.current && clearTimeout(dipTimer.current)), []);
 
+  // Glide to a place (tapped in a list or on the map): about 1.3 km tall, centred in the part of
+  // the map the sheet doesn't cover.
+  const glideTo = useCallback(
+    (p: { lat: number; lon: number }) => {
+      const h = size.h || 700;
+      const dLat = 0.012;
+      const yv = (topInset + 70 + h - bottomInset) / 2;
+      setMoved(true);
+      map.current?.animateToRegion(
+        { latitude: p.lat - ((h / 2 - yv) / h) * dLat, longitude: p.lon, latitudeDelta: dLat, longitudeDelta: dLat * ((size.w || 390) / h) },
+        700,
+      );
+    },
+    [size, topInset, bottomInset],
+  );
+  useEffect(() => {
+    if (focus) glideTo(focus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.n]);
+
   const onRegion = (r: Region) => {
     setMoving(false);
     // km across the screen
@@ -150,7 +170,7 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
 
         {/* Every stop is a dot. Zoomed in, its name shows beside it. */}
         {pins.map((p) => (
-          <Marker key={`${p.key}-${zoomed ? 'z' : 'd'}`} coordinate={ll(p)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={p.named ? 1 : 2}>
+          <Marker key={`${p.key}-${zoomed ? 'z' : 'd'}`} coordinate={ll(p)} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={p.named ? 1 : 2} onPress={() => glideTo(p)}>
             <View style={zoomed ? s.dotWrap : undefined}>
               <View style={p.named ? s.placeDot : s.jobDot} />
               {zoomed && (
@@ -187,7 +207,7 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
         )}
       </View>
 
-      {stops.length > 0 && (
+      {stops.length >= 2 && (
         <View style={{ position: 'absolute', right: 0, top: topInset }} pointerEvents="box-none">
           <ReplayButton playing={playing} onPress={playing ? replay.stop : replay.start} disabled={!stops.length} />
         </View>

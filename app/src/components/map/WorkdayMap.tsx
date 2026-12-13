@@ -19,7 +19,7 @@ const MIN_S = 200; // most zoomed out
 const MAX_S = 400000; // most zoomed in
 const HOLD_MS = 550;
 
-export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
+export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, focus, onHold, onTouch }: WorkdayMapProps) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const W = size.w || 390;
   const H = size.h || 700;
@@ -51,23 +51,43 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
   }, [pins, trips, W, H, topInset, bottomInset]);
 
   const [userCam, setUserCam] = useState<Cam | null>(null);
+  const [glide, setGlide] = useState(0); // >0: the last move was a glide to a tapped place
+  const dragTo = (c: Cam) => {
+    setGlide(0);
+    setUserCam(c);
+  };
   const { state, playing } = replay;
   useEffect(() => {
     if (playing) setUserCam(null);
   }, [playing]);
   const move = useMemo<Move>(() => {
     if (playing || state) return cameraFor(state, world, stops, trips);
-    if (userCam) return { to: userCam, ms: 0, dip: 0 };
+    if (userCam) return { to: userCam, ms: glide ? 700 : 0, dip: 0 };
     return { to: world.fit, ms: 350, dip: 0 };
-  }, [playing, state, userCam, world, stops, trips]);
+  }, [playing, state, userCam, glide, world, stops, trips]);
   const camKey = state
     ? `replay:${state.phase}:${state.step}`
     : userCam
-      ? 'user'
+      ? glide
+        ? `glide:${glide}`
+        : 'user'
       : `fit:${Math.round(world.fit.x * 1e4)}:${Math.round(world.fit.y * 1e4)}:${Math.round(world.fit.s)}`;
   const cam = useCamera(move, camKey);
   const camRef = useRef(cam);
   camRef.current = cam;
+
+  // Glide to a place: centred in the part of the map the sheet doesn't cover, zoomed in close.
+  const glideTo = (p: { lat: number; lon: number }, n: number) => {
+    const s = Math.max(camRef.current.s, world.stopS);
+    const yv = (topInset + 70 + H - bottomInset) / 2;
+    setGlide(n);
+    setUserCam({ s, x: p.lon * world.k, y: -p.lat - (yv - H / 2) / s });
+  };
+  const glides = useRef(1000);
+  useEffect(() => {
+    if (focus) glideTo(focus, focus.n);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.n]);
 
   // ---- Gestures: drag, pinch, hold ----
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -76,16 +96,16 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
     const el = box.current as unknown as { getBoundingClientRect?: () => { left: number; top: number } } | null;
     return el?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
   };
-  const g = useRef({ start: cam, pinch: 0, moved: false, timer: null as ReturnType<typeof setTimeout> | null });
-  const cb = useRef({ onHold, onTouch, k: world.k, W, H });
-  cb.current = { onHold, onTouch, k: world.k, W, H };
+  const g = useRef({ start: cam, pinch: 0, moved: false, x: 0, y: 0, timer: null as ReturnType<typeof setTimeout> | null });
+  const cb = useRef({ onHold, onTouch, k: world.k, W, H, pins, glideTo });
+  cb.current = { onHold, onTouch, k: world.k, W, H, pins, glideTo };
   const zoomAt = (factor: number, x: number, y: number) => {
     const c = camRef.current;
     const { k, W: w, H: h } = cb.current;
     const s = Math.min(MAX_S, Math.max(MIN_S, c.s * factor));
     const p = unproject(c, k, w, h, x, y);
     // Keep the point under the finger still.
-    setUserCam({ s, x: p.lon * k - (x - w / 2) / s, y: -p.lat - (y - h / 2) / s });
+    dragTo({ s, x: p.lon * k - (x - w / 2) / s, y: -p.lat - (y - h / 2) / s });
   };
   const pinchGap = (ts: { pageX: number; pageY: number }[]) => Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY);
   const responder = useMemo(
@@ -102,6 +122,8 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
           const r = rect();
           const x = e.nativeEvent.pageX - r.left;
           const y = e.nativeEvent.pageY - r.top;
+          st.x = x;
+          st.y = y;
           if (st.timer) clearTimeout(st.timer);
           st.timer = setTimeout(() => {
             st.timer = null;
@@ -133,11 +155,24 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
           }
           if (!st.moved || st.pinch) return;
           const s0 = st.start;
-          setUserCam({ s: s0.s, x: s0.x - gs.dx / s0.s, y: s0.y - gs.dy / s0.s });
+          dragTo({ s: s0.s, x: s0.x - gs.dx / s0.s, y: s0.y - gs.dy / s0.s });
         },
         onPanResponderRelease: () => {
           const st = g.current;
+          const tap = !!st.timer && !st.moved; // let go before the hold fired, without moving
           if (st.timer) clearTimeout(st.timer), (st.timer = null);
+          if (!tap) return;
+          // Tapped a dot: glide to it.
+          const { k, W: w, H: h, pins: ps } = cb.current;
+          const at = projector(camRef.current, k, w, h);
+          let best: { lat: number; lon: number } | null = null;
+          let bestD = 26;
+          for (const p of ps) {
+            const q = at(p);
+            const d = Math.hypot(q.x - st.x, q.y - st.y);
+            if (d < bestD) (best = p), (bestD = d);
+          }
+          if (best) cb.current.glideTo(best, ++glides.current);
         },
         onPanResponderTerminate: () => {
           const st = g.current;
@@ -261,7 +296,7 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
         )}
       </View>
 
-      {stops.length > 0 && (
+      {stops.length >= 2 && (
         <View style={{ position: 'absolute', right: 0, top: topInset }} pointerEvents="box-none">
           <ReplayButton playing={playing} onPress={playing ? replay.stop : replay.start} disabled={!stops.length} />
         </View>
