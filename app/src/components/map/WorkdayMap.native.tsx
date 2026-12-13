@@ -101,12 +101,6 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
 
   const jobScreen = jobPins.map((j) => screen[j.key]).filter(Boolean);
   const current = replay.current(stops);
-  const zoomBy = async (f: number) => {
-    const c = await map.current?.getCamera();
-    if (!c) return;
-    setMoved(true);
-    map.current?.animateCamera({ altitude: (c.altitude ?? 5000) / f, zoom: c.zoom !== undefined ? c.zoom + Math.log2(f) : undefined }, { duration: 250 });
-  };
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -178,12 +172,6 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
       )}
 
       <View style={[mapBtn.column, { top: topInset + 12 }]}>
-        <Pressable style={mapBtn.btn} onPress={() => void zoomBy(2)} accessibilityRole="button" accessibilityLabel="Zoom in">
-          <Feather name="plus" size={20} color={colors.route} />
-        </Pressable>
-        <Pressable style={mapBtn.btn} onPress={() => void zoomBy(0.5)} accessibilityRole="button" accessibilityLabel="Zoom out">
-          <Feather name="minus" size={20} color={colors.route} />
-        </Pressable>
         {moved && (
           <Pressable
             style={mapBtn.btn}

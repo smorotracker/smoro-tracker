@@ -254,12 +254,6 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
       </Svg>
 
       <View style={[mapBtn.column, { top: topInset + 12 }]}>
-        <Pressable style={mapBtn.btn} onPress={() => zoomAt(1.6, W / 2, (topInset + H - bottomInset) / 2)} accessibilityRole="button" accessibilityLabel="Zoom in">
-          <Feather name="plus" size={20} color={colors.route} />
-        </Pressable>
-        <Pressable style={mapBtn.btn} onPress={() => zoomAt(1 / 1.6, W / 2, (topInset + H - bottomInset) / 2)} accessibilityRole="button" accessibilityLabel="Zoom out">
-          <Feather name="minus" size={20} color={colors.route} />
-        </Pressable>
         {userCam && (
           <Pressable style={mapBtn.btn} onPress={() => setUserCam(null)} accessibilityRole="button" accessibilityLabel="Show the whole day">
             <Feather name="maximize" size={18} color={colors.route} />
