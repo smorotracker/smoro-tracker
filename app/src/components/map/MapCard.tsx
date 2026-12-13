@@ -38,20 +38,26 @@ export type Move = { to: Cam; ms: number; dip: number };
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Moves the camera smoothly. dip > 0 zooms out (in log scale) mid-flight. */
-export function useCamera(move: Move) {
+export function useCamera(move: Move, key?: string) {
   const [cam, setCam] = useState<Cam>(move.to);
   const camRef = useRef(cam);
   camRef.current = cam;
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  // Instant moves (dragging the map) apply straight away.
   useEffect(() => {
+    if (move.ms <= 0) setCam(move.to);
+  }, [move]);
+  // Animated moves restart only when `key` changes (e.g. the next replay step). A new layout or a
+  // fresh copy of the day mid-flight just updates the target, so the flight never starts over and stalls.
+  useEffect(() => {
+    if (moveRef.current.ms <= 0) return;
     const from = camRef.current;
-    const { to, ms, dip } = move;
-    if (ms <= 0) {
-      setCam(to);
-      return;
-    }
+    const { ms, dip } = moveRef.current;
     let raf = 0;
     const t0 = Date.now();
     const tick = () => {
+      const to = moveRef.current.to;
       const t = Math.min(1, (Date.now() - t0) / ms);
       const e = ease(t);
       const logS = Math.log(from.s) + (Math.log(to.s) - Math.log(from.s)) * e - dip * Math.sin(Math.PI * t);
@@ -60,7 +66,8 @@ export function useCamera(move: Move) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [move]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key ?? move]);
   return cam;
 }
 

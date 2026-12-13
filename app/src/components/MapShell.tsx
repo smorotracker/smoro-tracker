@@ -8,8 +8,11 @@ import { colors } from '../theme';
 import { AddStopSheet } from './AddStopSheet';
 import { HomeSheet, Snap, snapY } from './HomeSheet';
 import { tripsFor, useReplay } from './map/shared';
+import { MapStatus } from './map/MapStatus';
 import { WorkdayMap } from './map/WorkdayMap';
 import type { LatLon } from './map/workdayShared';
+
+const TOP = 100; // room for the tracking status at the top of the map
 
 type Shell = { replay: ReturnType<typeof useReplay> | null };
 const ShellCtx = createContext<Shell>({ replay: null });
@@ -50,12 +53,13 @@ export function MapShell({ tab, children }: { tab: string; children: ReactNode }
           places={places}
           trips={trips}
           replay={replay}
-          topInset={8}
+          topInset={TOP}
           bottomInset={h ? h - snapY(snap, h) : 300}
           pin={pin}
           onHold={onHold}
           onTouch={onTouch}
         />
+        <MapStatus r={r} />
         {h > 0 && (
           <HomeSheet key={tab} height={h} snap={snap} onSnap={setSnap}>
             {children}

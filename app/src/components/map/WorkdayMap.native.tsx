@@ -177,7 +177,7 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
         </Svg>
       )}
 
-      <View style={[mapBtn.column, { top: topInset + 64 }]}>
+      <View style={[mapBtn.column, { top: topInset + 12 }]}>
         <Pressable style={mapBtn.btn} onPress={() => void zoomBy(2)} accessibilityRole="button" accessibilityLabel="Zoom in">
           <Feather name="plus" size={20} color={colors.route} />
         </Pressable>

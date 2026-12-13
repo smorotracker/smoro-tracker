@@ -60,7 +60,12 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
     if (userCam) return { to: userCam, ms: 0, dip: 0 };
     return { to: world.fit, ms: 350, dip: 0 };
   }, [playing, state, userCam, world, stops, trips]);
-  const cam = useCamera(move);
+  const camKey = state
+    ? `replay:${state.phase}:${state.step}`
+    : userCam
+      ? 'user'
+      : `fit:${Math.round(world.fit.x * 1e4)}:${Math.round(world.fit.y * 1e4)}:${Math.round(world.fit.s)}`;
+  const cam = useCamera(move, camKey);
   const camRef = useRef(cam);
   camRef.current = cam;
 
@@ -248,7 +253,7 @@ export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset,
         )}
       </Svg>
 
-      <View style={[mapBtn.column, { top: topInset + 64 }]}>
+      <View style={[mapBtn.column, { top: topInset + 12 }]}>
         <Pressable style={mapBtn.btn} onPress={() => zoomAt(1.6, W / 2, (topInset + H - bottomInset) / 2)} accessibilityRole="button" accessibilityLabel="Zoom in">
           <Feather name="plus" size={20} color={colors.route} />
         </Pressable>
