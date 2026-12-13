@@ -86,6 +86,9 @@ Everything else
 - [ ] Break spotted: stop 20–45 min at a café between two jobs around 12: logged as Break, no question. Same stop at 2:30 pm: one "Were you on break?" notification; Yes and No buttons work from the lock screen.
 - [ ] Fix times › Add a break on a past day: hours drop by its length; Remove puts them back.
 - [ ] Real 30 min job at lunchtime logged as a break: "Not a break?" turns it back into a stop.
+- [ ] Workday map: fills the screen, sheet drags smoothly between menu, half and map; touching the map drops the sheet; route line redraws after you pan.
+- [ ] Map dots: names only show once zoomed in (under ~4.5 km across), and the dot stays on the place.
+- [ ] Hold on the map: pin drops, New stop opens; Add stop shows it on the day; Fix times › Remove takes it away; Save place adds a Location.
 - [ ] Car logbook: start with the dash odometer, drive a work day, trips show with km; PDF opens.
 - [ ] Time zones: set the iPhone to Sydney (Settings › General › Date & Time): start, finish and day edges are right. Check a day across the October and April clock change if possible. (Uses Intl time zones in Hermes: if they're missing, Smoro stays on Brisbane time.)
 - [ ] New user: no pay rate set shows "Add your pay rate" on Pay, not $0. The welcome screen's rate step saves it.

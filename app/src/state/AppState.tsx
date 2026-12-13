@@ -5,10 +5,10 @@ import { autoCloudBackup } from '../services/icloud';
 import { applyClockQueue, onClockQueued } from '../services/intents';
 import { RULES } from '../engine/rules';
 import { dayKey } from '../engine/time';
-import { DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
+import { AddedStop, DayOffNote, DayResult, Overrides, Ping, Place, PlaceKind } from '../engine/types';
 import { loadDay, peekDay, runCloser } from '../services/days';
 import { proActive, storeAvailable } from '../services/purchases';
-import { clockOffOverrides, clockOnOverrides, setLongShiftReminder, breakAddOverrides, breakAnswerOverrides, breakRemoveOverrides, breakEndOverrides, breakStartOverrides } from '../services/clock';
+import { addStopOverrides, removeStopOverrides, clockOffOverrides, clockOnOverrides, setLongShiftReminder, breakAddOverrides, breakAnswerOverrides, breakRemoveOverrides, breakEndOverrides, breakStartOverrides } from '../services/clock';
 import { answerEarlyHome, askEarlyHome, listenForAnswers, requestNotificationPermission, setupNotifications, setWeekReminder } from '../services/notify';
 import { DEFAULT_SETTINGS, getPhoto, getSettings, makeStore, savePhoto, saveSettings, Settings, WsAsk } from '../services/store';
 import { answerWholesaler } from '../services/wholesalers';
@@ -43,6 +43,9 @@ type Ctx = {
   setNote: (day: string, note: string) => Promise<void>;
   setPayslip: (weekStart: string, hours: number | null) => Promise<void>;
   addPlaceHere: (name: string, kind: PlaceKind) => Promise<boolean>;
+  addPlaceAt: (name: string, kind: PlaceKind, lat: number, lon: number) => Promise<void>; // from a pin on the map
+  addStop: (day: string, stop: AddedStop) => Promise<void>; // hold on the map
+  removeStop: (day: string, arrive: number) => Promise<void>;
   updatePlace: (id: string, patch: Partial<Pick<Place, 'name' | 'kind' | 'radius'>>) => Promise<void>;
   photo: string | null;
   wsAsks: WsAsk[]; // "Were you at L&H Southport?" waiting for an answer
@@ -223,6 +226,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await editOverrides(dayKey(t), (o) => breakEndOverrides(o, t) ?? o);
     },
     answerBreak: (day, rowId, a) => editOverrides(day, (o) => breakAnswerOverrides(o, rowId, a)),
+    addStop: (day, stop) => editOverrides(day, (o) => addStopOverrides(o, stop) ?? o),
+    removeStop: (day, arrive) => editOverrides(day, (o) => removeStopOverrides(o, arrive)),
     addBreak: (day, start, end) => editOverrides(day, (o) => breakAddOverrides(o, start, end) ?? o),
     removeBreak: (day, start) => editOverrides(day, (o) => breakRemoveOverrides(o, start)),
     setField: (day, f, value, auto) =>
@@ -270,6 +275,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async addPlaceHere(name, kind) {
       const pos = await currentPosition();
       if (!pos) return false;
+      await ctx.addPlaceAt(name, kind, pos.lat, pos.lon);
+      return true;
+    },
+    async addPlaceAt(name, kind, lat, lon) {
+      const pos = { lat, lon };
       const st = store();
       const list = await st.getPlaces();
       const radius = kind === 'wholesaler' ? RULES.wholesalerRadiusM : 100;
@@ -278,7 +288,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPlaces(next);
       if (!settingsRef.current.demo) await refreshFences();
       bump();
-      return true;
     },
     async removePlace(id) {
       const st = store();

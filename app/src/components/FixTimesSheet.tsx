@@ -16,7 +16,7 @@ type Editing = { kind: 'start' | 'finish' } | { kind: 'lunchMins' } | { kind: 'a
 const BREAK_LENGTHS = [15, 20, 30, 45, 60];
 
 export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: boolean; onClose: () => void }) {
-  const { setField, clearField, setJobLabel, clearJobLabel, addBreak, removeBreak, now, today } = useApp();
+  const { setField, clearField, setJobLabel, clearJobLabel, addBreak, removeBreak, removeStop, now, today } = useApp();
   const [editing, setEditing] = useState<Editing>(null);
   const [draft, setDraft] = useState(0);
   const [brkLen, setBrkLen] = useState(30);
@@ -195,6 +195,25 @@ export function FixTimesSheet({ r, visible, onClose }: { r: DayResult; visible: 
               </View>
             )}
           </View>
+
+          {(r.addedStops ?? []).length > 0 && (
+            <View style={s.block}>
+              <View style={s.row}>
+                <Text style={s.label}>Stops you added</Text>
+              </View>
+              {(r.addedStops ?? []).map((st) => (
+                <View key={st.arrive} style={s.brkRow}>
+                  <Text style={s.brkText}>
+                    {clock(fmtTime(st.arrive))} – {clock(fmtTime(st.leave))}
+                    <Text style={s.none}>  from the map</Text>
+                  </Text>
+                  <Pressable onPress={() => void removeStop(r.day, st.arrive)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove stop at ${fmtTime(st.arrive)}`}>
+                    <Text style={s.remove}>Remove</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          )}
 
           {jobs.map((row) => (
             <View key={row.id} style={s.block}>
