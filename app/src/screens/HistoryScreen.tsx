@@ -1,7 +1,7 @@
-import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Feather } from '@expo/vector-icons';
+import { Body } from '../components/HomeSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DayView } from '../components/DayView';
 import { Sheet } from '../components/Sheet';
 import { Card, Pill, SectionTitle } from '../components/ui';
@@ -73,7 +73,7 @@ export function HistoryScreen() {
 
   return (
     <View style={{ flex: 1 }} {...(mode === 'week' ? pan.panHandlers : {})}>
-      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
+      <Body>
         <View style={[s.header, s.headRow]}>
           <Text style={s.h1}>History</Text>
           <View style={s.seg}>
@@ -161,7 +161,7 @@ export function HistoryScreen() {
         </Animated.View>
         </>
         )}
-      </ScrollView>
+      </Body>
 
       <Sheet visible={!!openKey} title={openKey ? fmtDayLong(openKey) : ''} onClose={() => setOpenKey(null)}>
         {openKey && <OpenDay day={openKey} />}

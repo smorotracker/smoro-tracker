@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
+import { Body } from '../components/HomeSheet';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ProfileButton } from '../components/Avatar';
 import { Sheet } from '../components/Sheet';
-import { TAB_BAR_SPACE } from '../components/TabBar';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { Place, PlaceKind } from '../engine/types';
 import { brandsFor, WHOLESALER_BRANDS } from '../engine/wholesalers';
@@ -22,7 +22,7 @@ export function LocationsScreen() {
   const [addOpen, setAddOpen] = useState(false);
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
+    <Body>
       <View style={s.header}>
         <Text style={s.h1}>Locations</Text>
         <ProfileButton />
@@ -66,7 +66,7 @@ export function LocationsScreen() {
 
       <EditPlaceSheet place={edit} onClose={() => setEdit(null)} />
       <AddPlaceSheet visible={addOpen} onClose={() => setAddOpen(false)} />
-    </ScrollView>
+    </Body>
   );
 }
 

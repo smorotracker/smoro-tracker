@@ -7,6 +7,9 @@ import { colors } from '../theme';
 
 const native = Platform.OS !== 'web';
 
+/** How many pop-up sheets are open. The home sheet under them ignores drags while any is. */
+export const openSheets = { count: 0 };
+
 export function Sheet({
   visible,
   title,
@@ -32,6 +35,14 @@ export function Sheet({
       .then((r) => (reduce.current = r))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!shown) return;
+    openSheets.count += 1;
+    return () => {
+      openSheets.count -= 1;
+    };
+  }, [shown]);
 
   useEffect(() => {
     if (visible) {

@@ -1,7 +1,8 @@
 // Shared by the full-screen Workday map on iPhone (WorkdayMap.native.tsx) and in the preview (WorkdayMap.tsx).
 import { StyleSheet } from 'react-native';
-import { RouteRow } from '../../engine/types';
-import { Trip, useReplay } from './shared';
+import { distance } from '../../engine/geo';
+import { Place, RouteRow } from '../../engine/types';
+import { Pin, pinsFor, Trip, useReplay } from './shared';
 
 /** Names pop up once the map shows less than this many km across (codie, 13 Dec 2026). */
 export const LABELS_UNDER_KM = 4.5;
@@ -10,6 +11,7 @@ export type LatLon = { lat: number; lon: number };
 
 export type WorkdayMapProps = {
   rows: RouteRow[];
+  places: Place[]; // saved places, shown as dots too
   trips: Trip[];
   replay: ReturnType<typeof useReplay>;
   topInset: number; // room for the header over the map
@@ -36,3 +38,12 @@ export const mapBtn = StyleSheet.create({
 });
 
 export const pinColour = '#F25C54';
+
+/** Today's stops, plus every saved place (Locations) not already on the day, as plain dots. */
+export function mapPins(rows: RouteRow[], places: Place[]): Pin[] {
+  const pins = pinsFor(rows);
+  const extra = places
+    .filter((pl) => !pins.some((p) => p.named && distance(p, pl) < 200))
+    .map((pl) => ({ key: `place-${pl.id}`, text: '', label: pl.name, named: true, lat: pl.lat, lon: pl.lon }));
+  return [...pins, ...extra];
+}
