@@ -59,7 +59,22 @@ function StatusPill({ r, off }: { r: DayResult; off?: boolean }) {
   );
 }
 
-export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayResult; isToday: boolean; afterWork?: ReactNode; inSheet?: boolean; onTurnOn?: () => void }) {
+export function DayView({
+  r,
+  isToday,
+  afterWork,
+  inSheet,
+  onTurnOn,
+  outsideReplay,
+}: {
+  r: DayResult;
+  isToday: boolean;
+  afterWork?: ReactNode;
+  inSheet?: boolean;
+  onTurnOn?: () => void;
+  /** Workday: the map is the full-screen one behind this sheet, with its own replay (codie, 13 Dec 2026). */
+  outsideReplay?: ReturnType<typeof useReplay>;
+}) {
   const { answerEarly, settings, clockOn, clockOff, wsAsks, answerWholesaler, startBreak, endBreak, answerBreak, now } = useApp();
   const ask = r.breakAsks[0];
   const canClock = isToday && !inSheet && r.status !== 'dayoff';
@@ -67,7 +82,8 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
   const [fixOpen, setFixOpen] = useState(false);
   const [offOpen, setOffOpen] = useState(false);
   const trips = useMemo(() => tripsFor(r.rows, r.path), [r.rows, r.path]);
-  const replay = useReplay(trips);
+  const ownReplay = useReplay(trips);
+  const replay = outsideReplay ?? ownReplay;
   const stops = useMemo(() => stopsFor(r.rows), [r.rows]);
   const sh = r.shift;
   const route = [...r.rows].reverse(); // latest on top, Home at the bottom
@@ -250,7 +266,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
 
       {afterWork}
 
-      {r.status !== 'dayoff' && (
+      {r.status !== 'dayoff' && (!outsideReplay || lastSite) && (
         <View style={s.card}>
           {lastSite && (
             <View style={s.siteRow}>
@@ -264,7 +280,7 @@ export function DayView({ r, isToday, afterWork, inSheet, onTurnOn }: { r: DayRe
               </Pressable>
             </View>
           )}
-          <MapCard rows={r.rows} path={r.path} trips={trips} replay={replay} />
+          {!outsideReplay && <MapCard rows={r.rows} path={r.path} trips={trips} replay={replay} />}
         </View>
       )}
 

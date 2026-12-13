@@ -5,6 +5,7 @@ import { RULES } from './rules';
 import { buildRows, buildVisits, joinStops } from './stops';
 import { at, dayEnd, dayStart, fmtTime, isWeekday, MIN, minuteOfDay } from './time';
 import {
+  AddedStop,
   DayOff,
   DayResult,
   Field,
@@ -74,6 +75,22 @@ function makePath(pings: Ping[], from: number, to: number): PathPoint[] {
 type Auto = { rows: RouteRow[]; path: PathPoint[]; start: number | null; finish: number | null; finishEstimated: boolean; homeAfter?: RouteRow };
 
 /** The auto part: what the pings alone say. */
+/**
+ * Stops added by hand (hold on the map): GPS readings inside the stop's times are swapped for
+ * readings at the pin, every 2 minutes, so every rule treats it like a stop GPS saw.
+ */
+export function withAddedStops(pings: Ping[], added: AddedStop[] | undefined): Ping[] {
+  if (!added?.length) return pings;
+  const inside = (t: number) => added.some((s) => t >= s.arrive && t <= s.leave);
+  const out = pings.filter((p) => !inside(p.t));
+  for (const s of added) {
+    if (!(s.leave > s.arrive)) continue;
+    for (let t = s.arrive; t < s.leave; t += 2 * MIN) out.push({ t, lat: s.lat, lon: s.lon, acc: 5 });
+    out.push({ t: s.leave, lat: s.lat, lon: s.lon, acc: 5 });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 function autoDay(input: DayInput, cutoff: number): Auto {
   const { day, places, now, overrides } = input;
   const start = dayStart(day);
@@ -82,7 +99,10 @@ function autoDay(input: DayInput, cutoff: number): Auto {
   const ongoing = now < end || cutoff < end;
   // From the Muse tracker (Spec 017): a fuzzy fix can't prove where they were. GPS readings
   // worse than this are left out of stops and times. Fence enter/exit events always count.
-  const pings = input.pings.filter((p) => p.t < Math.min(end, cutoff) && (p.kind === 'enter' || p.kind === 'exit' || p.acc === undefined || p.acc <= RULES.maxAccuracyM));
+  const pings = withAddedStops(
+    input.pings.filter((p) => p.t < Math.min(end, cutoff) && (p.kind === 'enter' || p.kind === 'exit' || p.acc === undefined || p.acc <= RULES.maxAccuracyM)),
+    overrides?.addedStops,
+  ).filter((p) => p.t < Math.min(end, cutoff));
 
   const visits = buildVisits(pings, places, ongoing);
   const stops = joinStops(visits, Math.min(now, cutoff));
@@ -150,6 +170,7 @@ export function computeDay(input: DayInput): DayResult {
     skipped,
     breaks: [],
     breakAsks: [],
+    ...(overrides?.addedStops?.length ? { addedStops: overrides.addedStops } : {}),
   };
 
   // Rule 9: day off. Full day = no tracking at all.

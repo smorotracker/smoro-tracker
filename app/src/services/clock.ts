@@ -4,7 +4,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { fmtTime } from '../engine/time';
-import type { DayResult, Overrides } from '../engine/types';
+import type { AddedStop, DayResult, Overrides } from '../engine/types';
 import { clock } from '../theme';
 import { makeStore, Settings } from './store';
 
@@ -113,4 +113,16 @@ export async function clockOffFromReminder(day: string, left: number, demo: bool
   if (!o.open) return;
   await store.saveOverrides(day, clockOffOverrides(o, left, left));
   await setLongShiftReminder(null);
+}
+
+/** A stop added by holding on the map. Times must make sense; it replaces any added stop it overlaps. */
+export function addStopOverrides(o: Overrides, s: AddedStop): Overrides | null {
+  if (!(s.leave > s.arrive)) return null;
+  const list = (o.addedStops ?? []).filter((x) => !(x.arrive < s.leave && s.arrive < x.leave));
+  return { ...o, addedStops: [...list, s].sort((a, b) => a.arrive - b.arrive) };
+}
+
+/** Take an added stop away again (by its arrive time). */
+export function removeStopOverrides(o: Overrides, arrive: number): Overrides {
+  return { ...o, addedStops: (o.addedStops ?? []).filter((x) => x.arrive !== arrive) };
 }

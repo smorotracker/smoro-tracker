@@ -65,7 +65,11 @@ export type Overrides = {
   open?: { at: number }; // clocked on by hand and not clocked off yet: the shift stays open whatever GPS sees
   breaks?: { start: number; end?: number }[]; // breaks started by hand (button, Siri, Action Button)
   breakAnswers?: Record<string, 'yes' | 'no'>; // "Were you on break?" / "Not a break", by row id
+  addedStops?: AddedStop[]; // stops added by holding on the map (codie, 13 Dec 2026)
 };
+
+/** A stop the person added by hand: the day is worked out as if GPS saw them there. */
+export type AddedStop = { lat: number; lon: number; arrive: number; leave: number };
 
 export type DayOffNote = 'Sick' | 'RDO' | 'Holiday' | 'Other';
 
@@ -122,4 +126,5 @@ export type DayResult = {
   breaks: BreakEntry[]; // breaks Smoro knows about (spotted stops and ones you started)
   breakAsks: RouteRow[]; // stops waiting for "Were you on break?"
   onBreak?: BreakEntry; // a hand break still going
+  addedStops?: AddedStop[]; // stops added by holding on the map
 };
