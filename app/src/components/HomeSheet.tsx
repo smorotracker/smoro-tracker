@@ -4,13 +4,19 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, NativeScrollEvent, NativeSyntheticEvent, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors } from '../theme';
+import { openSheets } from './Sheet';
 import { TAB_BAR_SPACE } from './TabBar';
 
 export type Snap = 'menu' | 'half' | 'map';
 
 const TOP_GAP = 6; // fully open: this much map still shows at the top
-const PEEK = TAB_BAR_SPACE + 150; // sheet down: the handle, the date and the top of the hours card
+const PEEK = TAB_BAR_SPACE + 44; // sheet down: just the handle above the tab bar
 const native = Platform.OS !== 'web';
+
+/** A tab's content: the home sheet already scrolls, so this is a plain view. */
+export function Body({ children }: { children: ReactNode }) {
+  return <View>{children}</View>;
+}
 
 export function snapY(snap: Snap, h: number) {
   if (snap === 'menu') return TOP_GAP;
@@ -63,6 +69,7 @@ export function HomeSheet({
       return order.reduce((best, s2) => (Math.abs(snapY(s2, h) - aim) < Math.abs(snapY(best, h) - aim) ? s2 : best), 'half' as Snap);
     };
     const grab = (dx: number, dy: number) => {
+      if (openSheets.count > 0) return false;
       if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return false;
       // Fully open: the menu scrolls, unless it's at the top and you pull down.
       if (cb.current.snap === 'menu') return dy > 0 && scrollTop.current <= 0;

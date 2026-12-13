@@ -11,16 +11,16 @@ import { colors } from '../../theme';
 import { MapCredit, ReplayButton, ReplayLabel } from './ReplayLabel';
 import { RouteLine } from './RouteLine';
 import type { Pt } from './routePath';
-import { hasDip, pinsFor, stopsFor, TILE_URL, TRIP_COLOUR, TRIP_FADED, tripLook } from './shared';
-import { LABELS_UNDER_KM, mapBtn, pinColour, WorkdayMapProps } from './workdayShared';
+import { hasDip, stopsFor, TILE_URL, TRIP_COLOUR, TRIP_FADED, tripLook } from './shared';
+import { LABELS_UNDER_KM, mapBtn, mapPins, pinColour, WorkdayMapProps } from './workdayShared';
 
 const LABEL_BOX = 150; // the dot sits in the middle of a 300 pt wide box, the name on its right
 const STOP_ALT = 1500; // metres above a stop when zoomed in
 const ll = (p: { lat: number; lon: number }): LatLng => ({ latitude: p.lat, longitude: p.lon });
 
-export function WorkdayMap({ rows, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
+export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
   const map = useRef<MapView>(null);
-  const pins = useMemo(() => pinsFor(rows), [rows]);
+  const pins = useMemo(() => mapPins(rows, places), [rows, places]);
   const stops = useMemo(() => stopsFor(rows), [rows]);
   const jobPins = useMemo(() => pins.filter((p) => !p.named), [pins]);
   const seed = useMemo(() => jobPins.map((j) => j.key).join('|'), [jobPins]);

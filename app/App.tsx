@@ -6,6 +6,7 @@ import { Onboarding } from './src/components/Onboarding';
 import { Tab, TabBar } from './src/components/TabBar';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { Logo } from './src/components/Logo';
+import { MapShell } from './src/components/MapShell';
 import { Button } from './src/components/ui';
 import { LocationsScreen } from './src/screens/LocationsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -63,11 +64,13 @@ function Main() {
   }
   return (
     <ProfileNav.Provider value={() => setProfile(true)}>
-      <FadeIn key={tab}>
-        {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} onOpenSettings={() => setProfile(true)} />}
-        {tab === 'history' && <HistoryScreen />}
-        {tab === 'locations' && <LocationsScreen />}
-      </FadeIn>
+      <MapShell tab={tab}>
+        <FadeIn key={tab}>
+          {tab === 'today' && <TodayScreen onOpenWeek={() => setTab('history')} onOpenSettings={() => setProfile(true)} />}
+          {tab === 'history' && <HistoryScreen />}
+          {tab === 'locations' && <LocationsScreen />}
+        </FadeIn>
+      </MapShell>
       <TabBar tab={tab} onChange={setTab} />
       <WarmUp />
     </ProfileNav.Provider>

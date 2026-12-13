@@ -11,19 +11,19 @@ import { Cam, GoldCoastLayer, M_PER_DEG, MAP_FONT, projector, unproject, viewKm 
 import { cameraFor, Move, useCamera } from './MapCard';
 import { ReplayButton, ReplayLabel } from './ReplayLabel';
 import { RouteLine } from './RouteLine';
-import { DOT, LABEL_FONT, labelBox, labelWidth, pinsFor, placeLabels, stopsFor, TRIP_COLOUR, TRIP_FADED, tripLook } from './shared';
-import { LABELS_UNDER_KM, mapBtn, pinColour, WorkdayMapProps } from './workdayShared';
+import { DOT, LABEL_FONT, labelBox, labelWidth, placeLabels, stopsFor, TRIP_COLOUR, TRIP_FADED, tripLook } from './shared';
+import { LABELS_UNDER_KM, mapBtn, mapPins, pinColour, WorkdayMapProps } from './workdayShared';
 
 const STOP_METRES = 1500;
 const MIN_S = 200; // most zoomed out
 const MAX_S = 400000; // most zoomed in
 const HOLD_MS = 550;
 
-export function WorkdayMap({ rows, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
+export function WorkdayMap({ rows, places, trips, replay, topInset, bottomInset, pin, onHold, onTouch }: WorkdayMapProps) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const W = size.w || 390;
   const H = size.h || 700;
-  const pins = useMemo(() => pinsFor(rows), [rows]);
+  const pins = useMemo(() => mapPins(rows, places), [rows, places]);
   const stops = useMemo(() => stopsFor(rows), [rows]);
   const jobPins = useMemo(() => pins.filter((p) => !p.named), [pins]);
   const placePins = useMemo(() => pins.filter((p) => p.named), [pins]);
